@@ -1,0 +1,440 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net — default-deny everything not explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES (Eight Pillars)
+    // =========================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'benjaminclaveiii@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION BLUEPRINTS (Anti-Update-Gap — called on create & update)
+    // =========================================================================
+    function isValidLeagueArchiveCore(data) {
+      return data.keys().hasAll([
+          'schemaVersion',
+          'isPublic',
+          'premierRows',
+          'relegationRows',
+          'championshipRows',
+          'uclRows',
+          'cupRows',
+          'clubsData',
+          'clubPlayers',
+          'ownerUid',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schemaVersion',
+          'isPublic',
+          'premierRows',
+          'relegationRows',
+          'championshipRows',
+          'uclRows',
+          'cupRows',
+          'clubsData',
+          'clubPlayers',
+          'ownerUid',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.schemaVersion is int
+        && data.schemaVersion == 1
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.premierRows is map
+        && data.premierRows.size() <= 100
+        && data.relegationRows is map
+        && data.relegationRows.size() <= 100
+        && data.championshipRows is map
+        && data.championshipRows.size() <= 100
+        && data.uclRows is map
+        && data.uclRows.size() <= 100
+        && data.cupRows is map
+        && data.cupRows.size() <= 100
+        && data.clubsData is list
+        && data.clubsData.size() <= 250
+        && (data.clubsData.size() == 0 || (data.clubsData[0] is string && data.clubsData[0].size() <= 80))
+        && data.clubPlayers is map
+        && data.clubPlayers.size() <= 250
+        && isValidId(data.ownerUid)
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidClubProfile(data) {
+      return data.keys().hasAll([
+          'isPublic',
+          'clubName',
+          'emblem',
+          'primaryColor',
+          'secondaryColor',
+          'planet',
+          'sector',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'isPublic',
+          'clubName',
+          'emblem',
+          'primaryColor',
+          'secondaryColor',
+          'planet',
+          'sector',
+          'customImage',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.clubName is string
+        && data.clubName.size() >= 1
+        && data.clubName.size() <= 80
+        && data.emblem is string
+        && data.emblem.size() >= 1
+        && data.emblem.size() <= 32
+        && data.emblem in [
+          'sunburst', 'starbird', 'cog', 'mythosaur', 'saber',
+          'wing', 'nova', 'citadel', 'trident', 'crest'
+        ]
+        && isValidHexColor(data.primaryColor)
+        && isValidHexColor(data.secondaryColor)
+        && data.planet is string
+        && data.planet.size() >= 1
+        && data.planet.size() <= 80
+        && data.sector is string
+        && data.sector.size() >= 1
+        && data.sector.size() <= 40
+        && data.sector in [
+          'Core Worlds', 'Mid Rim', 'Outer Rim', 'Hutt Space', 'Unknown Regions'
+        ]
+        && (
+          !('customImage' in data) ||
+          (
+            data.customImage is string &&
+            data.customImage.size() <= 300000 &&
+            data.customImage.matches('^data:image/(png|jpeg|jpg|webp|gif|svg\\+xml);base64,.*$')
+          )
+        )
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidFullSeasonTableDoc(data) {
+      return data.keys().hasAll([
+          'isPublic',
+          'league',
+          'seasonIndex',
+          'rows',
+          'clientUpdatedAt',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'isPublic',
+          'league',
+          'seasonIndex',
+          'matchday',
+          'rows',
+          'clientUpdatedAt',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.league is string
+        && data.league.size() <= 20
+        && data.league in ['premier', 'championship']
+        && data.seasonIndex is int
+        && data.seasonIndex >= 0
+        && data.seasonIndex <= 99
+        && (!('matchday' in data) || (data.matchday is string && data.matchday.size() <= 40))
+        && data.rows is list
+        && data.rows.size() >= 1
+        && data.rows.size() <= 40
+        && data.rows[0] is map
+        && data.clientUpdatedAt is string
+        && data.clientUpdatedAt.size() >= 1
+        && data.clientUpdatedAt.size() <= 40
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCupSeasonArchiveDoc(data) {
+      return data.keys().hasAll([
+          'isPublic',
+          'competition',
+          'seasonIndex',
+          'rounds',
+          'clientUpdatedAt',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'isPublic',
+          'competition',
+          'seasonIndex',
+          'title',
+          'groups',
+          'rounds',
+          'clientUpdatedAt',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.competition is string
+        && data.competition.size() <= 10
+        && data.competition in ['ucl', 'cup']
+        && data.seasonIndex is int
+        && data.seasonIndex >= 0
+        && data.seasonIndex <= 99
+        && (!('title' in data) || (data.title is string && data.title.size() <= 100))
+        && (
+          !('groups' in data) ||
+          (data.groups is list && data.groups.size() <= 16 && (data.groups.size() == 0 || data.groups[0] is map))
+        )
+        && data.rounds is list
+        && data.rounds.size() <= 8
+        && (data.rounds.size() == 0 || data.rounds[0] is map)
+        && data.clientUpdatedAt is string
+        && data.clientUpdatedAt.size() >= 1
+        && data.clientUpdatedAt.size() <= 40
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // =========================================================================
+    // COLLECTION RULES
+    // =========================================================================
+
+    // 1. Primary League Archive Core (/archive/main)
+    match /archive/{archiveId} {
+      allow get: if isValidId(archiveId)
+        && archiveId == 'main'
+        && (resource == null || existing().isPublic == true);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(archiveId)
+        && archiveId == 'main'
+        && isValidLeagueArchiveCore(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(archiveId)
+        && archiveId == 'main'
+        && isValidLeagueArchiveCore(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action: Admin sync of core archive datasets
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'premierRows',
+              'relegationRows',
+              'championshipRows',
+              'uclRows',
+              'cupRows',
+              'clubsData',
+              'clubPlayers',
+              'updatedBy',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(archiveId)
+        && archiveId == 'main'
+        && isAdmin();
+    }
+
+    // 2. Individual Club Profiles & Emblems (/clubProfiles/{clubId})
+    match /clubProfiles/{clubId} {
+      allow get: if isValidId(clubId)
+        && (resource == null || existing().isPublic == true);
+      allow list: if existing().isPublic == true;
+
+      allow create: if isSignedIn()
+        && isValidId(clubId)
+        && isValidClubProfile(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(clubId)
+        && isValidClubProfile(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action: Admin updates club identity or crest
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'clubName',
+              'emblem',
+              'primaryColor',
+              'secondaryColor',
+              'planet',
+              'sector',
+              'customImage',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(clubId)
+        && isAdmin();
+    }
+
+    // 3. Full Season Standings Tables (/fullTables/{tableId})
+    match /fullTables/{tableId} {
+      allow get: if isValidId(tableId)
+        && (resource == null || existing().isPublic == true);
+      allow list: if existing().isPublic == true;
+
+      allow create: if isSignedIn()
+        && isValidId(tableId)
+        && tableId.matches('^(premier|championship)_[0-9]{1,2}$')
+        && isValidFullSeasonTableDoc(incoming())
+        && tableId == (incoming().league + '_' + string(incoming().seasonIndex))
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(tableId)
+        && tableId.matches('^(premier|championship)_[0-9]{1,2}$')
+        && isValidFullSeasonTableDoc(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().league == existing().league
+        && incoming().seasonIndex == existing().seasonIndex
+        && (
+          // Action: Admin updates full table rows or matchday
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'matchday',
+              'rows',
+              'clientUpdatedAt',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(tableId)
+        && isAdmin();
+    }
+
+    // 4. Cup Brackets & Group Archives (/cupTournaments/{cupId})
+    match /cupTournaments/{cupId} {
+      allow get: if isValidId(cupId)
+        && (resource == null || existing().isPublic == true);
+      allow list: if existing().isPublic == true;
+
+      allow create: if isSignedIn()
+        && isValidId(cupId)
+        && cupId.matches('^(ucl|cup)_[0-9]{1,2}$')
+        && isValidCupSeasonArchiveDoc(incoming())
+        && cupId == (incoming().competition + '_' + string(incoming().seasonIndex))
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(cupId)
+        && cupId.matches('^(ucl|cup)_[0-9]{1,2}$')
+        && isValidCupSeasonArchiveDoc(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().competition == existing().competition
+        && incoming().seasonIndex == existing().seasonIndex
+        && (
+          // Action: Admin updates cup bracket rounds or groups
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'groups',
+              'rounds',
+              'clientUpdatedAt',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(cupId)
+        && isAdmin();
+    }
+
+    // 5. Trusted Admin Registry (/admins/{adminUid}) — Strictly Client Read-Only for Own UID
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "LeagueArchiveCore": {
+      "title": "LeagueArchiveCore",
+      "description": "Core Leonida league archive document containing non-empty season podium/relegation/cup maps, master club list, and player rosters.",
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "description": "Archive schema version (1)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Marks the archive readable by public visitors."
+        },
+        "premierRows": {
+          "type": "object",
+          "description": "Map of season index strings (0..99) to 22-cell Vice City Elite Top 3 rows."
+        },
+        "relegationRows": {
+          "type": "object",
+          "description": "Map of season index strings (0..99) to 22-cell Vice City Elite Relegation rows."
+        },
+        "championshipRows": {
+          "type": "object",
+          "description": "Map of season index strings (0..99) to 22-cell Port Gellhorn Regional Top 3 rows."
+        },
+        "uclRows": {
+          "type": "object",
+          "description": "Map of season index strings (0..99) to 7-cell Leonida State Heist rows."
+        },
+        "cupRows": {
+          "type": "object",
+          "description": "Map of season index strings (0..99) to 7-cell Sprunk Cup rows."
+        },
+        "clubsData": {
+          "type": "array",
+          "description": "Master list of registered club names (max 250)."
+        },
+        "clubPlayers": {
+          "type": "object",
+          "description": "Map of club names to 5-slot player roster arrays."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the archive owner."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the last verified admin editor."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the cloud archive was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest cloud archive save."
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "isPublic",
+        "premierRows",
+        "relegationRows",
+        "championshipRows",
+        "uclRows",
+        "cupRows",
+        "clubsData",
+        "clubPlayers",
+        "ownerUid",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClubProfile": {
+      "title": "ClubProfile",
+      "description": "Individual club identity document including emblem, Vice City colors, home neighborhood, district, and optional uploaded crest image.",
+      "type": "object",
+      "properties": {
+        "isPublic": {
+          "type": "boolean",
+          "description": "Marks the club identity readable by public visitors."
+        },
+        "clubName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Uppercase canonical club name."
+        },
+        "emblem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "enum": [
+            "sunburst",
+            "starbird",
+            "cog",
+            "mythosaur",
+            "saber",
+            "wing",
+            "nova",
+            "citadel",
+            "trident",
+            "crest"
+          ],
+          "description": "Procedural emblem identifier."
+        },
+        "primaryColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Primary hex color."
+        },
+        "secondaryColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Secondary hex color."
+        },
+        "planet": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Leonida home neighborhood name."
+        },
+        "sector": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "enum": [
+            "Core Worlds",
+            "Mid Rim",
+            "Outer Rim",
+            "Hutt Space",
+            "Unknown Regions"
+          ],
+          "description": "Leonida district sector key."
+        },
+        "customImage": {
+          "type": "string",
+          "maxLength": 300000,
+          "description": "Optional compact base64 data:image/* crest URL (under 300KB)."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the archive owner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "isPublic",
+        "clubName",
+        "emblem",
+        "primaryColor",
+        "secondaryColor",
+        "planet",
+        "sector",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FullSeasonTableDoc": {
+      "title": "FullSeasonTableDoc",
+      "description": "Full standings table for a single league division and season.",
+      "type": "object",
+      "properties": {
+        "isPublic": {
+          "type": "boolean",
+          "description": "Marks the standings table readable by public visitors."
+        },
+        "league": {
+          "type": "string",
+          "enum": ["premier", "championship"],
+          "maxLength": 20,
+          "description": "Division identifier."
+        },
+        "seasonIndex": {
+          "type": "integer",
+          "description": "Zero-based season index (0..99)."
+        },
+        "matchday": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional matchday label."
+        },
+        "rows": {
+          "type": "array",
+          "description": "Ordered standings row objects (1..40 clubs)."
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO date string for display in table metadata."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the archive owner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "isPublic",
+        "league",
+        "seasonIndex",
+        "rows",
+        "clientUpdatedAt",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CupSeasonArchiveDoc": {
+      "title": "CupSeasonArchiveDoc",
+      "description": "Full knockout bracket and optional group tables for a single cup competition season.",
+      "type": "object",
+      "properties": {
+        "isPublic": {
+          "type": "boolean",
+          "description": "Marks the cup archive readable by public visitors."
+        },
+        "competition": {
+          "type": "string",
+          "enum": ["ucl", "cup"],
+          "maxLength": 10,
+          "description": "Cup competition identifier."
+        },
+        "seasonIndex": {
+          "type": "integer",
+          "description": "Zero-based season index (0..99)."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Optional custom tournament title."
+        },
+        "groups": {
+          "type": "array",
+          "description": "Optional group stage standings arrays (max 16 groups)."
+        },
+        "rounds": {
+          "type": "array",
+          "description": "Knockout bracket round objects (max 8 rounds)."
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO date string for display."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the archive owner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "isPublic",
+        "competition",
+        "seasonIndex",
+        "rounds",
+        "clientUpdatedAt",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Read-only admin roster document managed exclusively out-of-band in Firebase Console.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "maxLength": 16,
+          "description": "Admin role tag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/archive/{archiveId}": {
+      "schema": { "$ref": "#/entities/LeagueArchiveCore" },
+      "description": "Primary league archive core document (single document at /archive/main)."
+    },
+    "/clubProfiles/{clubId}": {
+      "schema": { "$ref": "#/entities/ClubProfile" },
+      "description": "Per-club identity metadata and optional uploaded crest images."
+    },
+    "/fullTables/{tableId}": {
+      "schema": { "$ref": "#/entities/FullSeasonTableDoc" },
+      "description": "Full standings tables keyed by `${league}_${seasonIndex}`."
+    },
+    "/cupTournaments/{cupId}": {
+      "schema": { "$ref": "#/entities/CupSeasonArchiveDoc" },
+      "description": "Cup brackets and group stages keyed by `${competition}_${seasonIndex}`."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin UID registry (strictly client read-only for own UID, zero client writes)."
+    }
+  }
+}

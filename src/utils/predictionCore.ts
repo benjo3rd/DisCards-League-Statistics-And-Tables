@@ -22,8 +22,50 @@ export interface CupFormatDescriptor {
   groupSize: number;
   qualifiersPerGroup: number;
   doubleRoundRobinGroups: boolean;
+  /** Empirical share of Vice City Elite clubs in archived fields (0..1), null if unknown */
+  empiricalEliteShare: number | null;
   label: string;
   sourceNote: string;
+}
+
+export interface LeagueExpertWeights {
+  multiSeason: number;
+  momentum: number;
+  parity: number;
+}
+
+export interface CupExpertWeights {
+  leaguePower: number;
+  cupSpecialist: number;
+  momentum: number;
+  parity: number;
+}
+
+export interface CupCalibrationConfig {
+  weights: CupExpertWeights;
+  logisticScale: number;
+  matchChaosSigma: number;
+  tierGapScale: number;
+  pedigreeScale: number;
+  probTemperature: number;
+  evaluatedSeasons: number;
+  evaluatedMatches: number;
+  baselineLogLoss: number | null;
+  calibratedLogLoss: number | null;
+  baselineWinnerBrier: number | null;
+  calibratedWinnerBrier: number | null;
+  winnerInTop5Rate: number;
+}
+
+export interface CupBacktestAudit {
+  seasonIndex: number;
+  cupType: 'heist' | 'sprunk';
+  predictedFav: string;
+  predictedFavWinPct: number;
+  actualWinner: string;
+  actualWinnerPredRank: number | null;
+  actualWinnerWinPct: number | null;
+  matchLogLoss: number | null;
 }
 
 export interface SeasonBacktestAudit {
@@ -149,7 +191,31 @@ export interface ModelHyperparams {
   heistLogisticScale: number;
   sprunkLogisticScale: number;
   cupPedigreeScale: number;
+  /** Independent per-match knockout/group chaos shock σ for Leonida State Heist */
+  heistMatchChaos: number;
+  /** Independent per-match knockout chaos shock σ for Sprunk Cup */
+  sprunkMatchChaos: number;
+  /** Learned fraction of league tierGap that actually applies in Heist / Sprunk */
+  heistTierGapScale: number;
+  sprunkTierGapScale: number;
+  /** Learned probability sharpness temperature (>1 flattens overconfident favorites) */
+  leagueProbTemp: number;
+  heistProbTemp: number;
+  sprunkProbTemp: number;
 }
+
+export const DEFAULT_LEAGUE_EXPERT_WEIGHTS: LeagueExpertWeights = {
+  multiSeason: 0.62,
+  momentum: 0.24,
+  parity: 0.14,
+};
+
+export const DEFAULT_CUP_EXPERT_WEIGHTS: CupExpertWeights = {
+  leaguePower: 0.34,
+  cupSpecialist: 0.30,
+  momentum: 0.16,
+  parity: 0.20,
+};
 
 export const DEFAULT_MODEL_HYPERPARAMS: ModelHyperparams = {
   recencyDecay: 0.64,
@@ -167,9 +233,16 @@ export const DEFAULT_MODEL_HYPERPARAMS: ModelHyperparams = {
   drawRate: 0.26,
   promotedBoost: 1.0,
   relegatedPenalty: 0.6,
-  heistLogisticScale: 11.0,
-  sprunkLogisticScale: 13.4,
+  heistLogisticScale: 12.2,
+  sprunkLogisticScale: 14.2,
   cupPedigreeScale: 0.95,
+  heistMatchChaos: 4.2,
+  sprunkMatchChaos: 5.0,
+  heistTierGapScale: 0.72,
+  sprunkTierGapScale: 0.65,
+  leagueProbTemp: 1.0,
+  heistProbTemp: 1.12,
+  sprunkProbTemp: 1.18,
 };
 
 export interface CalibratedParamDelta {
@@ -212,9 +285,13 @@ export interface ModelCalibrationSummary {
   errorReductionPct: number;
   brierReductionPct: number;
   params: ModelHyperparams;
+  leagueWeights: LeagueExpertWeights;
+  heistConfig: CupCalibrationConfig;
+  sprunkConfig: CupCalibrationConfig;
   paramDeltas: CalibratedParamDelta[];
   insights: string[];
   seasonAudit: SeasonBacktestAudit[];
+  cupAudit: CupBacktestAudit[];
 }
 
 export interface PreSeasonForecastResult {
@@ -314,10 +391,29 @@ export interface ClubProfile {
   gellhornTitles: number;
   heistWins: number;
   heistFinals: number;
+  heistSemis: number;
   sprunkWins: number;
   sprunkFinals: number;
+  sprunkSemis: number;
   /** Cross-division chronological Cup Match Elo delta centered around 0 */
   cupEloDelta: number;
+  /** Pure decoupled Leonida State Heist Elo delta (never overwritten by league PPG) */
+  heistEloDelta: number;
+  /** Pure decoupled Sprunk Cup Elo delta (never overwritten by league PPG) */
+  sprunkEloDelta: number;
+  /** Heist group-stage survival tracking (catches league giants who get grouped) */
+  heistGroupApps: number;
+  heistGroupQuals: number;
+  /** Pure knockout tie W-L records per competition */
+  heistKoWins: number;
+  heistKoLosses: number;
+  sprunkKoWins: number;
+  sprunkKoLosses: number;
+  /** Cross-tier / underdog upset performance delta */
+  giantKillerDelta: number;
+  /** Fast-decaying 1-2 season cup form momentum */
+  recentHeistMomentum: number;
+  recentSprunkMomentum: number;
   cupMatchesPlayed: number;
   shootoutWins: number;
   shootoutPlayed: number;
@@ -328,6 +424,8 @@ export interface ClubProfile {
   recentSprunkScore: number;
   recentMajorScore: number;
   basePower: number;
+  /** Fast-decaying last 1-2 seasons league momentum + underlying GD score */
+  recentLeaguePower: number;
   /** Glicko-style rating uncertainty (±σ) */
   ratingUncertainty: number;
   ratingBreakdown: RatingBreakdown;
@@ -674,10 +772,49 @@ export function detectCupFormat(
       groupSize: 0,
       qualifiersPerGroup: 0,
       doubleRoundRobinGroups: false,
+      empiricalEliteShare: null,
       label: 'Open Knockout Draw',
       sourceNote: 'Default format (archive brackets to auto-detect)',
     };
   }
+
+  // Estimate empirical share of Vice City Elite clubs participating in archived seasons
+  let elitePartTotal = 0;
+  let allPartTotal = 0;
+  for (const { seasonIndex, archive } of archivedSeasons.slice(-5)) {
+    const eliteSet = new Set<string>();
+    const ft = state.fullTables?.[`premier_${seasonIndex}`];
+    if (ft?.rows?.length) {
+      ft.rows.forEach((r) => {
+        const c = cleanClubName(r.club, false);
+        if (c) eliteSet.add(c);
+      });
+    }
+    if (eliteSet.size === 0) continue;
+    const partSet = new Set<string>();
+    archive.groups?.forEach((g) =>
+      g.rows.forEach((r) => {
+        const c = cleanClubName(r.club, false);
+        if (c) partSet.add(c);
+      })
+    );
+    archive.rounds?.forEach((rd) =>
+      rd.matches.forEach((m) => {
+        const h = cleanClubName(m.homeClub, false);
+        const a = cleanClubName(m.awayClub, false);
+        if (h && h !== 'BYE') partSet.add(h);
+        if (a && a !== 'BYE') partSet.add(a);
+      })
+    );
+    if (partSet.size >= 4) {
+      partSet.forEach((c) => {
+        allPartTotal++;
+        if (eliteSet.has(c)) elitePartTotal++;
+      });
+    }
+  }
+  const empiricalEliteShare =
+    allPartTotal >= 8 ? Math.max(0.2, Math.min(1.0, elitePartTotal / allPartTotal)) : null;
 
   const recentGroupArcs = archivedSeasons.filter((a) => (a.archive.groups?.length ?? 0) >= 2);
   if (recentGroupArcs.length > 0) {
@@ -718,6 +855,7 @@ export function detectCupFormat(
       groupSize: avgSize,
       qualifiersPerGroup: avgQual,
       doubleRoundRobinGroups: doubleRR,
+      empiricalEliteShare,
       label: `${groupCount}×${avgSize} Groups + ${koTeams}-Team Knockouts`,
       sourceNote: `Auto-detected from ${srcSpan} archive`,
     };
@@ -762,6 +900,7 @@ export function detectCupFormat(
       groupSize: 0,
       qualifiersPerGroup: 0,
       doubleRoundRobinGroups: false,
+      empiricalEliteShare,
       label: 'Elite-Seeded Knockout Bracket',
       sourceNote: `Auto-detected from ${srcSpan} archive`,
     };
@@ -773,6 +912,7 @@ export function detectCupFormat(
     groupSize: 0,
     qualifiersPerGroup: 0,
     doubleRoundRobinGroups: false,
+    empiricalEliteShare,
     label: 'Open All-Tier Knockout',
     sourceNote: `Auto-detected from ${srcSpan} archive`,
   };
@@ -799,9 +939,22 @@ export function collectRawClubProfiles(
         gellhornTitles: 0,
         heistWins: 0,
         heistFinals: 0,
+        heistSemis: 0,
         sprunkWins: 0,
         sprunkFinals: 0,
+        sprunkSemis: 0,
         cupEloDelta: 0,
+        heistEloDelta: 0,
+        sprunkEloDelta: 0,
+        heistGroupApps: 0,
+        heistGroupQuals: 0,
+        heistKoWins: 0,
+        heistKoLosses: 0,
+        sprunkKoWins: 0,
+        sprunkKoLosses: 0,
+        giantKillerDelta: 0,
+        recentHeistMomentum: 0,
+        recentSprunkMomentum: 0,
         cupMatchesPlayed: 0,
         shootoutWins: 0,
         shootoutPlayed: 0,
@@ -810,6 +963,7 @@ export function collectRawClubProfiles(
         recentSprunkScore: 0,
         recentMajorScore: 0,
         basePower: 70,
+        recentLeaguePower: 70,
         ratingUncertainty: 4.5,
         ratingBreakdown: {
           leagueForm: 0,
@@ -825,14 +979,19 @@ export function collectRawClubProfiles(
     return p;
   };
 
-  // Running chronological Elo per club (centered around 1500 for Elite, 1380 for Gellhorn)
+  // Track 1: Blended chronological Elo (anchored to league standing)
   const runningElo = new Map<string, number>();
+  // Track 2 & 3: Completely DECOUPLED Pure Heist Elo and Pure Sprunk Elo (NEVER reset by league PPG!)
+  const pureHeistElo = new Map<string, number>();
+  const pureSprunkElo = new Map<string, number>();
   const clubTierHint = new Map<string, LeagueId>();
   const getElo = (club: string) => {
     const existing = runningElo.get(club);
     if (existing !== undefined) return existing;
     return clubTierHint.get(club) === 'championship' ? 1380 : 1500;
   };
+  const getPureHeistElo = (club: string) => pureHeistElo.get(club) ?? 1500;
+  const getPureSprunkElo = (club: string) => pureSprunkElo.get(club) ?? 1500;
 
   const legacySlots = [
     { clubIdx: 1, mpIdx: 2, wIdx: 3, dIdx: 4, lIdx: 5, gdIdx: 6, ptsIdx: 7 },
@@ -847,10 +1006,16 @@ export function collectRawClubProfiles(
 
   // Strictly process seasons < targetSeasonIndex chronologically (zero future leakage)
   for (let s = 0; s < targetSeasonIndex; s++) {
-    // Subtle mean-reversion on running Cup Elo at season boundary
+    // Mild off-season mean-reversion on all 3 tracks (pure cup tracks revert gently toward neutral 1500)
     runningElo.forEach((val, key) => {
       const anchor = clubTierHint.get(key) === 'championship' ? 1390 : 1500;
       runningElo.set(key, val * 0.82 + anchor * 0.18);
+    });
+    pureHeistElo.forEach((val, key) => {
+      pureHeistElo.set(key, val * 0.88 + 1500 * 0.12);
+    });
+    pureSprunkElo.forEach((val, key) => {
+      pureSprunkElo.set(key, val * 0.88 + 1500 * 0.12);
     });
 
     // --- Vice City Elite ---
@@ -1108,10 +1273,12 @@ export function collectRawClubProfiles(
       }
     }
 
-    // --- Cross-Division Cup Match Elo & Cup Pedigree ---
+    // --- Cross-Division Cup Match Elo, Decoupled Pure Cup Elo & Cup Pedigree ---
     const ageDecayForElo = Math.pow(0.76, Math.max(0, targetSeasonIndex - 1 - s));
+    const fastMomentumDecay = Math.pow(0.52, Math.max(0, targetSeasonIndex - 1 - s));
 
     const applyCupMatchElo = (
+      cupType: 'heist' | 'sprunk',
       home: string,
       away: string,
       winner: string,
@@ -1153,12 +1320,48 @@ export function collectRawClubProfiles(
       runningElo.set(home, eloH + delta);
       runningElo.set(away, eloA - delta);
 
+      // Update completely DECOUPLED pure cup Elo track (immune to league resets)
+      const pureMap = cupType === 'heist' ? pureHeistElo : pureSprunkElo;
+      const pureH = cupType === 'heist' ? getPureHeistElo(home) : getPureSprunkElo(home);
+      const pureA = cupType === 'heist' ? getPureHeistElo(away) : getPureSprunkElo(away);
+      const pureExpH = 1 / (1 + Math.pow(10, (pureA - pureH) / 400));
+      const pureDelta = (kBase * 1.15) * marginMult * (actualH - pureExpH);
+      pureMap.set(home, pureH + pureDelta);
+      pureMap.set(away, pureA - pureDelta);
+
       // Accumulate recency-weighted cup Elo performance delta on rating scale (~25 Elo = 1 rating pt)
       const ratingStep = (delta / 25) * ageDecayForElo;
       pH.cupEloDelta += ratingStep;
       pA.cupEloDelta -= ratingStep;
       pH.cupMatchesPlayed++;
       pA.cupMatchesPlayed++;
+
+      // Track knockout W-L & giant-killer surprise signal relative to league expectation
+      const surpriseH = actualH - expectedH;
+      pH.giantKillerDelta += surpriseH * ageDecayForElo * 1.6;
+      pA.giantKillerDelta -= surpriseH * ageDecayForElo * 1.6;
+
+      if (cupType === 'heist') {
+        if (winner === home) {
+          pH.heistKoWins++;
+          pA.heistKoLosses++;
+        } else if (winner === away) {
+          pA.heistKoWins++;
+          pH.heistKoLosses++;
+        }
+        pH.recentHeistMomentum += (pureDelta / 22) * fastMomentumDecay;
+        pA.recentHeistMomentum -= (pureDelta / 22) * fastMomentumDecay;
+      } else {
+        if (winner === home) {
+          pH.sprunkKoWins++;
+          pA.sprunkKoLosses++;
+        } else if (winner === away) {
+          pA.sprunkKoWins++;
+          pH.sprunkKoLosses++;
+        }
+        pH.recentSprunkMomentum += (pureDelta / 22) * fastMomentumDecay;
+        pA.recentSprunkMomentum -= (pureDelta / 22) * fastMomentumDecay;
+      }
     };
 
     // Leonida State Heist
@@ -1175,18 +1378,22 @@ export function collectRawClubProfiles(
         const p = getOrCreate(u1);
         p.heistWins++;
         p.heistFinals++;
+        p.heistSemis++;
+        p.recentHeistMomentum += 2.6 * fastMomentumDecay;
         p.trophyEvents.push({ seasonIndex: s, majorWeight: 6.0, heistWeight: 6.0, sprunkWeight: 0 });
       }
       if (u2) {
         creditedHeistFinalists.add(u2);
         const p = getOrCreate(u2);
         p.heistFinals++;
+        p.heistSemis++;
+        p.recentHeistMomentum += 1.2 * fastMomentumDecay;
         p.trophyEvents.push({ seasonIndex: s, majorWeight: 2.0, heistWeight: 2.5, sprunkWeight: 0 });
       }
     }
 
     if (heistArchive) {
-      // Process knockout matches chronologically for cross-division Elo
+      // Process knockout matches chronologically for cross-division & pure Heist Elo
       heistArchive.rounds?.forEach((rd) => {
         const kWeight = rd.code === 'F' ? 30 : rd.code === 'SF' ? 26 : rd.code === 'QF' ? 23 : 20;
         rd.matches.forEach((m) => {
@@ -1203,23 +1410,47 @@ export function collectRawClubProfiles(
           }
           if (rd.code === 'F') processedHeistFinalMatch = true;
           if (winner) {
-            applyCupMatchElo(h, a, winner, hs, as, isPens, kWeight);
+            applyCupMatchElo('heist', h, a, winner, hs, as, isPens, kWeight);
           }
         });
       });
 
-      // Group stage performance signal (relative to group average PPG & GD)
+      // Group stage performance signal (feeds BOTH cross-division Elo AND pure Heist Elo + survival stats)
       heistArchive.groups?.forEach((g) => {
         if (g.rows.length < 2) return;
         const avgGroupPts =
           g.rows.reduce((acc, r) => acc + (r.pts || 0), 0) / Math.max(1, g.rows.length);
-        g.rows.forEach((r) => {
+        const avgGroupElo =
+          g.rows.reduce((acc, r) => {
+            const c = cleanClubName(r.club, false);
+            return acc + (c ? getPureHeistElo(c) : 1500);
+          }, 0) / Math.max(1, g.rows.length);
+        const explicitQuals = g.rows.filter((r) => r.qualified).length;
+        const fallbackQualCut = explicitQuals > 0 ? explicitQuals : Math.min(2, g.rows.length - 1);
+
+        g.rows.forEach((r, rIdx) => {
           const c = cleanClubName(r.club, false);
           if (!c) return;
           const p = getOrCreate(c);
           const mp = Math.max(1, r.mp || g.rows.length - 1);
           const ptsAbove = (r.pts - avgGroupPts) / mp;
-          p.cupEloDelta += Math.max(-0.9, Math.min(0.9, ptsAbove * 0.85)) * ageDecayForElo;
+          const groupStep = Math.max(-0.9, Math.min(0.9, ptsAbove * 0.85));
+          p.cupEloDelta += groupStep * ageDecayForElo;
+          // Directly update pure Heist Elo for group dominance or group elimination
+          const curPure = getPureHeistElo(c);
+          const groupEloDelta = Math.max(-28, Math.min(28, ptsAbove * 26 + (avgGroupElo - curPure) * 0.08));
+          pureHeistElo.set(c, curPure + groupEloDelta);
+          p.recentHeistMomentum += groupStep * 1.15 * fastMomentumDecay;
+
+          // Track group survival vs. getting grouped
+          const survived = explicitQuals > 0 ? Boolean(r.qualified) : (r.pos || rIdx + 1) <= fallbackQualCut;
+          p.heistGroupApps++;
+          if (survived) {
+            p.heistGroupQuals++;
+          } else if (clubTierHint.get(c) === 'premier') {
+            // League favorites getting grouped reduces giant-killer / clutch credibility
+            p.giantKillerDelta -= 0.55 * ageDecayForElo;
+          }
         });
       });
 
@@ -1249,13 +1480,16 @@ export function collectRawClubProfiles(
         if (res.stage === 'W' && !creditedHeistFinalists.has(club)) {
           p.heistWins++;
           p.heistFinals++;
+          p.heistSemis++;
           majorW = 6.0;
           heistW = 6.0;
         } else if (res.stage === 'F' && !creditedHeistFinalists.has(club)) {
           p.heistFinals++;
+          p.heistSemis++;
           majorW = 2.0;
           heistW = 2.5;
         } else if (res.stage === 'SF') {
+          p.heistSemis++;
           majorW = 0.65;
           heistW = 1.6;
         } else if (res.stage === 'QF') {
@@ -1265,7 +1499,7 @@ export function collectRawClubProfiles(
         } else if (res.stage === 'R32' || res.stage === 'PRELIM') {
           heistW = 0.1;
         } else if (res.stage === 'GRP') {
-          heistW = -0.3;
+          heistW = -0.45;
         }
         if (res.groupPos === 1 && res.groupQualified) {
           heistW += 0.35;
@@ -1285,7 +1519,7 @@ export function collectRawClubProfiles(
         const hs = parseStatNumber(uRow[2]);
         const as = parseStatNumber(uRow[3]);
         const isPens = Boolean((uRow[5] ?? '').trim() || (uRow[6] ?? '').trim());
-        applyCupMatchElo(u1, u2, u1, hs, as, isPens, 28);
+        applyCupMatchElo('heist', u1, u2, u1, hs, as, isPens, 28);
       }
     }
 
@@ -1303,12 +1537,16 @@ export function collectRawClubProfiles(
         const p = getOrCreate(c1);
         p.sprunkWins++;
         p.sprunkFinals++;
+        p.sprunkSemis++;
+        p.recentSprunkMomentum += 2.4 * fastMomentumDecay;
         p.trophyEvents.push({ seasonIndex: s, majorWeight: 3.0, heistWeight: 0, sprunkWeight: 4.5 });
       }
       if (c2) {
         creditedSprunkFinalists.add(c2);
         const p = getOrCreate(c2);
         p.sprunkFinals++;
+        p.sprunkSemis++;
+        p.recentSprunkMomentum += 1.1 * fastMomentumDecay;
         p.trophyEvents.push({ seasonIndex: s, majorWeight: 0.8, heistWeight: 0, sprunkWeight: 1.8 });
       }
     }
@@ -1330,7 +1568,7 @@ export function collectRawClubProfiles(
           }
           if (rd.code === 'F') processedSprunkFinalMatch = true;
           if (winner) {
-            applyCupMatchElo(h, a, winner, hs, as, isPens, kWeight);
+            applyCupMatchElo('sprunk', h, a, winner, hs, as, isPens, kWeight);
           }
         });
       });
@@ -1354,13 +1592,16 @@ export function collectRawClubProfiles(
         if (res.stage === 'W' && !creditedSprunkFinalists.has(club)) {
           p.sprunkWins++;
           p.sprunkFinals++;
+          p.sprunkSemis++;
           majorW = 3.0;
           sprunkW = 4.5;
         } else if (res.stage === 'F' && !creditedSprunkFinalists.has(club)) {
           p.sprunkFinals++;
+          p.sprunkSemis++;
           majorW = 0.8;
           sprunkW = 1.8;
         } else if (res.stage === 'SF') {
+          p.sprunkSemis++;
           majorW = 0.35;
           sprunkW = 1.15;
         } else if (res.stage === 'QF') {
@@ -1368,7 +1609,7 @@ export function collectRawClubProfiles(
         } else if (res.stage === 'R16') {
           sprunkW = 0.25;
         } else if (res.stage === 'R32' || res.stage === 'PRELIM') {
-          sprunkW = -0.15;
+          sprunkW = -0.2;
         }
         if (majorW !== 0 || sprunkW !== 0) {
           p.trophyEvents.push({ seasonIndex: s, majorWeight: majorW, heistWeight: 0, sprunkWeight: sprunkW });
@@ -1383,12 +1624,12 @@ export function collectRawClubProfiles(
         const hs = parseStatNumber(cupRow[2]);
         const as = parseStatNumber(cupRow[3]);
         const isPens = Boolean((cupRow[5] ?? '').trim() || (cupRow[6] ?? '').trim());
-        applyCupMatchElo(c1, c2, c1, hs, as, isPens, 24);
+        applyCupMatchElo('sprunk', c1, c2, c1, hs, as, isPens, 24);
       }
     }
   }
 
-  // Finalize per-club Bayesian-shrunk draw propensity relative to global draw rate
+  // Finalize per-club Bayesian-shrunk draw propensity and decoupled pure cup Elo deltas
   const globalDrawRate = globalMp >= 20 ? globalDraws / globalMp : DEFAULT_MODEL_HYPERPARAMS.drawRate;
   profiles.forEach((prof, club) => {
     const dt = clubDrawTotals.get(club);
@@ -1397,8 +1638,13 @@ export function collectRawClubProfiles(
       const shrunkRate = (dt.d + 45 * globalDrawRate) / (dt.mp + 45);
       prof.drawBias = Math.max(-0.065, Math.min(0.065, shrunkRate - globalDrawRate));
     }
-    // Clamp cup Elo delta cleanly to realistic bounds
+    // Clamp cross-division & decoupled pure cup Elo deltas to clean bounds
     prof.cupEloDelta = Math.max(-8.0, Math.min(8.0, prof.cupEloDelta));
+    prof.heistEloDelta = Math.max(-10.0, Math.min(10.0, (getPureHeistElo(club) - 1500) / 22));
+    prof.sprunkEloDelta = Math.max(-10.0, Math.min(10.0, (getPureSprunkElo(club) - 1500) / 22));
+    prof.giantKillerDelta = Math.max(-5.5, Math.min(5.5, prof.giantKillerDelta));
+    prof.recentHeistMomentum = Math.max(-5.5, Math.min(5.5, prof.recentHeistMomentum));
+    prof.recentSprunkMomentum = Math.max(-5.5, Math.min(5.5, prof.recentSprunkMomentum));
   });
 
   return profiles;
@@ -1543,6 +1789,37 @@ export function scoreClubProfiles(
       Math.min(6.0, Math.round(Math.sqrt(baseSampleSigma * baseSampleSigma + volSigma * volSigma) * 10) / 10 + Math.round(gapSigma * 10) / 10)
     );
 
+    // Fast-decaying 1-2 season league momentum + underlying GD score (for Momentum Expert)
+    let fastWeightSum = 0;
+    let fastScoreSum = 0;
+    for (let i = 0; i < history.length; i++) {
+      const rec = history[i];
+      const age = Math.max(1, targetSeasonIndex - rec.seasonIndex);
+      const fw = Math.pow(0.42, age - 1) * (rec.source === 'fulltable' ? 1.0 : 0.85);
+      const tierBase = rec.tier === 'premier' ? 71.0 : gellhornBase;
+      const gdImplied = rec.seasonMeanPpg + 0.56 * (rec.gdPerMatch - rec.seasonMeanGd);
+      const blendedPpg = rec.ppg * 0.55 + gdImplied * 0.45;
+      const sc =
+        tierBase +
+        (blendedPpg - rec.seasonMeanPpg) * params.ppgWeight +
+        Math.max(-6.5, Math.min(6.5, (rec.gdPerMatch - rec.seasonMeanGd) * params.gdWeight * 1.12));
+      fastScoreSum += sc * fw;
+      fastWeightSum += fw;
+    }
+    const recentLeaguePower = Math.max(
+      48,
+      Math.min(
+        95.5,
+        Math.round(
+          ((fastWeightSum > 0
+            ? (fastScoreSum + priorAnchor * 0.35) / (fastWeightSum + 0.35)
+            : priorAnchor) +
+            Math.max(-2.8, Math.min(2.8, formDelta * 0.22))) *
+            10
+        ) / 10
+      )
+    );
+
     const clampedPower = Math.max(48, Math.min(95.5, Math.round(rawPower * 10) / 10));
 
     scored.set(club, {
@@ -1552,6 +1829,7 @@ export function scoreClubProfiles(
       recentHeistScore,
       recentSprunkScore,
       basePower: clampedPower,
+      recentLeaguePower,
       ratingUncertainty: Math.min(6.2, Math.round(ratingUncertainty * 10) / 10),
       ratingBreakdown: {
         leagueForm: Math.round((shrunkenLeagueForm - priorAnchor) * 10) / 10,
@@ -1576,15 +1854,27 @@ export function buildClubProfiles(
   return scoreClubProfiles(raw, targetSeasonIndex, params);
 }
 
-export function getEffectiveDivisionRatingAndSigma(
+/**
+ * Computes the 3 League Expert ratings (Multi-Season Power, Momentum/GD Surge, Parity)
+ * and their adaptive ensemble blend for a club in its division.
+ */
+export function computeLeagueExpertRatings(
   club: string,
   origin: ClubOriginStatus,
   league: LeagueId,
   profiles: Map<string, ClubProfile>,
-  params: ModelHyperparams
-): { rating: number; sigma: number } {
+  params: ModelHyperparams,
+  weights: LeagueExpertWeights = DEFAULT_LEAGUE_EXPERT_WEIGHTS
+): {
+  multiSeason: number;
+  momentum: number;
+  parity: number;
+  ensemble: number;
+  sigma: number;
+} {
   const prof = profiles.get(club);
   const gellhornBase = 71.0 - params.tierGap;
+  const divisionAnchor = league === 'premier' ? 71.0 : gellhornBase;
   const defaultBase =
     league === 'premier'
       ? origin === 'promoted'
@@ -1594,19 +1884,170 @@ export function getEffectiveDivisionRatingAndSigma(
       ? gellhornBase + Math.max(1.5, params.tierGap * 0.45)
       : gellhornBase;
 
-  let rating = prof ? prof.basePower : defaultBase;
+  let multiSeason = prof ? prof.basePower : defaultBase;
+  let momentum = prof ? prof.recentLeaguePower : defaultBase;
   let sigma = prof ? prof.ratingUncertainty : 4.8;
 
   if (league === 'premier' && origin === 'promoted') {
-    rating = Math.min(rating + params.promotedBoost, 76.5);
-    // Newly promoted clubs carry extra tier-transition uncertainty
+    multiSeason = Math.min(multiSeason + params.promotedBoost, 76.5);
+    momentum = Math.min(momentum + params.promotedBoost * 1.1, 77.5);
     sigma = Math.min(6.4, Math.round((sigma + 0.85) * 10) / 10);
   } else if (league === 'championship' && origin === 'relegated') {
-    rating = Math.min(Math.max(rating - params.relegatedPenalty, gellhornBase + 1.2), 74.5);
+    multiSeason = Math.min(Math.max(multiSeason - params.relegatedPenalty, gellhornBase + 1.2), 74.5);
+    momentum = Math.min(Math.max(momentum - params.relegatedPenalty, gellhornBase + 0.8), 74.5);
     sigma = Math.min(6.2, Math.round((sigma + 0.65) * 10) / 10);
   }
 
-  return { rating, sigma };
+  // Parity expert shrinks extreme spread back toward the division mean
+  const parity = divisionAnchor + (multiSeason - divisionAnchor) * 0.62;
+  const wSum = Math.max(1e-6, weights.multiSeason + weights.momentum + weights.parity);
+  const ensemble = Math.max(
+    46,
+    Math.min(
+      96,
+      (multiSeason * weights.multiSeason +
+        momentum * weights.momentum +
+        parity * weights.parity) /
+        wSum
+    )
+  );
+
+  return { multiSeason, momentum, parity, ensemble, sigma };
+}
+
+export function getEffectiveDivisionRatingAndSigma(
+  club: string,
+  origin: ClubOriginStatus,
+  league: LeagueId,
+  profiles: Map<string, ClubProfile>,
+  params: ModelHyperparams,
+  weights: LeagueExpertWeights = DEFAULT_LEAGUE_EXPERT_WEIGHTS
+): { rating: number; sigma: number } {
+  const res = computeLeagueExpertRatings(club, origin, league, profiles, params, weights);
+  return { rating: res.ensemble, sigma: res.sigma };
+}
+
+/**
+ * Computes the 4 competing Cup Expert ratings (all centered near 70.0) and their
+ * adaptive meta-ensemble blend for Leonida State Heist or Sprunk Cup.
+ *
+ * 1. leaguePower: League basePower adjusted by learned cross-tier cup gap scale.
+ * 2. cupSpecialist: 100% DECOUPLED from league standing — Pure Cup Elo, group/KO survival,
+ *    competition-specific pedigree, and giant-killer delta.
+ * 3. momentum: Fast-decaying 1-2 season league + cup surge.
+ * 4. parity: Flat high-upset tournament prior compressing favorite dominance.
+ */
+export function computeCupExpertRatings(
+  club: string,
+  tier: LeagueId,
+  cupType: 'heist' | 'sprunk',
+  profiles: Map<string, ClubProfile>,
+  params: ModelHyperparams,
+  config?: CupCalibrationConfig
+): {
+  leaguePower: number;
+  cupSpecialist: number;
+  momentum: number;
+  parity: number;
+  ensemble: number;
+} {
+  const prof = profiles.get(club);
+  const tierGapScale =
+    config?.tierGapScale ??
+    (cupType === 'heist' ? params.heistTierGapScale : params.sprunkTierGapScale);
+  const pedigreeScale = config?.pedigreeScale ?? params.cupPedigreeScale;
+  const weights = config?.weights ?? DEFAULT_CUP_EXPERT_WEIGHTS;
+
+  const fullGellhornBase = 71.0 - params.tierGap;
+  const cupGellhornBase = 71.0 - params.tierGap * tierGapScale;
+
+  // Expert 1: League Power Transfer (respects learned cross-tier cup gap compression)
+  let leaguePower: number;
+  if (prof) {
+    if (tier === 'championship') {
+      // Preserve club's relative strength within Gellhorn while adjusting cross-tier gap
+      const relWithinTier = prof.basePower - fullGellhornBase;
+      leaguePower = cupGellhornBase + relWithinTier;
+    } else {
+      leaguePower = prof.basePower;
+    }
+  } else {
+    leaguePower = tier === 'premier' ? 71.0 : cupGellhornBase;
+  }
+  leaguePower = Math.max(46, Math.min(96, leaguePower));
+
+  // Expert 2: Pure Cup Specialist & Decoupled Knockout Elo (ZERO league standing dependency!)
+  const pureEloDelta =
+    cupType === 'heist' ? prof?.heistEloDelta ?? 0 : prof?.sprunkEloDelta ?? 0;
+  const rawPedigree =
+    cupType === 'heist'
+      ? (prof?.recentHeistScore ?? 0) * 0.72 +
+        (prof?.heistWins ?? 0) * 0.85 +
+        (prof?.heistSemis ?? 0) * 0.25
+      : (prof?.recentSprunkScore ?? 0) * 0.68 +
+        (prof?.sprunkWins ?? 0) * 0.78 +
+        (prof?.sprunkSemis ?? 0) * 0.22;
+  const koWins = cupType === 'heist' ? prof?.heistKoWins ?? 0 : prof?.sprunkKoWins ?? 0;
+  const koLosses = cupType === 'heist' ? prof?.heistKoLosses ?? 0 : prof?.sprunkKoLosses ?? 0;
+  const koRateAdj = ((koWins + 1.5) / (koWins + koLosses + 3.0) - 0.5) * 9.0;
+
+  let groupSurvivalAdj = 0;
+  if (cupType === 'heist' && prof && prof.heistGroupApps > 0) {
+    // Penalizes clubs that repeatedly get grouped; rewards consistent group qualifiers
+    const shrunkSurvival = (prof.heistGroupQuals + 1.2) / (prof.heistGroupApps + 2.4);
+    groupSurvivalAdj = (shrunkSurvival - 0.5) * 7.5;
+  }
+  const giantKillerAdj = (prof?.giantKillerDelta ?? 0) * 0.85;
+
+  const cupSpecialist = Math.max(
+    48,
+    Math.min(
+      95,
+      70.0 +
+        pureEloDelta * 1.05 +
+        Math.max(-3.5, Math.min(7.5, rawPedigree * pedigreeScale)) +
+        koRateAdj +
+        groupSurvivalAdj +
+        giantKillerAdj
+    )
+  );
+
+  // Expert 3: Recent Form & Cup Breakthrough Momentum (1-2 season fast horizon)
+  const recentCupMom =
+    cupType === 'heist' ? prof?.recentHeistMomentum ?? 0 : prof?.recentSprunkMomentum ?? 0;
+  const recentLeagueAdj = prof
+    ? tier === 'championship'
+      ? cupGellhornBase + (prof.recentLeaguePower - fullGellhornBase)
+      : prof.recentLeaguePower
+    : leaguePower;
+  const momentum = Math.max(
+    48,
+    Math.min(95, recentLeagueAdj * 0.55 + (70.0 + recentCupMom * 1.9 + pureEloDelta * 0.45) * 0.45)
+  );
+
+  // Expert 4: Flat Parity / Upset-Adjusted Prior (heavily compresses favorite advantage)
+  const parity = Math.max(
+    56,
+    Math.min(82, 70.0 + (leaguePower - 70.0) * 0.24 + pureEloDelta * 0.22 + giantKillerAdj * 0.35)
+  );
+
+  const wSum = Math.max(
+    1e-6,
+    weights.leaguePower + weights.cupSpecialist + weights.momentum + weights.parity
+  );
+  const ensemble = Math.max(
+    46,
+    Math.min(
+      96,
+      (leaguePower * weights.leaguePower +
+        cupSpecialist * weights.cupSpecialist +
+        momentum * weights.momentum +
+        parity * weights.parity) /
+        wSum
+    )
+  );
+
+  return { leaguePower, cupSpecialist, momentum, parity, ensemble };
 }
 
 export function getActualLeagueResults(

@@ -1,15 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Film, Pause, Play, RotateCcw } from 'lucide-react';
+import { BarChart3, Film, LineChart, Pause, Play, RotateCcw } from 'lucide-react';
 import type { AppState, RaceMetric, StarWarsTheme } from '../types';
 import { computeRaceTimeline, formatCoef, formatMoneyGained } from '../utils/analytics';
 import { getClubMeta } from '../utils/clubIdentity';
 import { exportBarRaceGif } from '../utils/imageExport';
+import {
+  MAX_RACE_TRAJECTORY_CLUBS,
+  buildRaceTrajectorySeries,
+  computeRaceRankLookup,
+  exportRaceTrajectoryGif,
+  getRankedClubsForWindow,
+  type RaceTrajectoryYAxis,
+} from '../utils/raceTrajectory';
 import { ClubCrest } from './ClubCrest';
+import { RaceTrajectoryStage } from './RaceTrajectoryStage';
 import { HoloStagePedestal } from './StarWarsHud';
+
+type RaceViewMode = 'bars' | 'trajectory';
 
 interface BarChartRaceViewProps {
   state: AppState;
   theme: StarWarsTheme;
+  onInspectClub?: (clubName: string) => void;
+  onOpenSeasonSummary?: (seasonIndex: number) => void;
 }
 
 const METRIC_OPTIONS: { value: RaceMetric; label: string }[] = [
@@ -23,47 +36,164 @@ const METRIC_OPTIONS: { value: RaceMetric; label: string }[] = [
   { value: 'runner_ups', label: 'SILVERWARE HEARTBREAKS (2ND PLACES)' },
 ];
 
-export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({ state, theme }) => {
+export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
+  state,
+  theme,
+  onInspectClub,
+  onOpenSeasonSummary,
+}) => {
   const timeline = useMemo(() => computeRaceTimeline(state), [state]);
+  const [viewMode, setViewMode] = useState<RaceViewMode>('bars');
+  const [yAxis, setYAxis] = useState<RaceTrajectoryYAxis>('value');
   const [metric, setMetric] = useState<RaceMetric>('coefficient');
   const [startSzn, setStartSzn] = useState(0);
   const [endSzn, setEndSzn] = useState(timeline.maxRaceSzn);
   const [currentSzn, setCurrentSzn] = useState(0);
+  const [playheadSeason, setPlayheadSeason] = useState(timeline.maxRaceSzn);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(900);
   const [exportingGif, setExportingGif] = useState(false);
   const [gifProgress, setGifProgress] = useState(0);
+  const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
+  const [isCustomClubs, setIsCustomClubs] = useState(false);
 
   const timerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const playheadRef = useRef<number>(timeline.maxRaceSzn);
+
+  const setPlayheadSynced = (nextFloat: number) => {
+    playheadRef.current = nextFloat;
+    setPlayheadSeason(nextFloat);
+    const floored = Math.min(endSzn, Math.max(startSzn, Math.floor(nextFloat + 0.001)));
+    setCurrentSzn(floored);
+  };
 
   useEffect(() => {
     setEndSzn(timeline.maxRaceSzn);
     setStartSzn((prev) => Math.min(prev, timeline.maxRaceSzn));
     setCurrentSzn((prev) => Math.min(prev, timeline.maxRaceSzn));
+    setPlayheadSeason((prev) => {
+      const clamped = Math.min(prev, timeline.maxRaceSzn);
+      playheadRef.current = clamped;
+      return clamped;
+    });
   }, [timeline.maxRaceSzn]);
 
+  // Archive-wide rank lookup & ranked window clubs for Trajectory mode
+  const rankLookup = useMemo(
+    () => computeRaceRankLookup(timeline, metric),
+    [timeline, metric]
+  );
+
+  const rankedWindowClubs = useMemo(
+    () => getRankedClubsForWindow(timeline, metric, startSzn, endSzn, rankLookup),
+    [timeline, metric, startSzn, endSzn, rankLookup]
+  );
+
+  // Auto-populate Top 6 clubs when not using a manual custom selection
   useEffect(() => {
-    if (!isPlaying) {
-      if (timerRef.current) window.clearInterval(timerRef.current);
-      timerRef.current = null;
+    if (isCustomClubs) {
+      // Keep custom clubs pruned to valid clubs in the archive
+      const validSet = new Set(timeline.clubs);
+      setSelectedClubs((prev) => prev.filter((c) => validSet.has(c)));
       return;
     }
+    const withPoints = rankedWindowClubs.filter((r) => r.endValue > 0 || r.peakValue > 0);
+    const source = withPoints.length > 0 ? withPoints : rankedWindowClubs;
+    setSelectedClubs(
+      source.slice(0, MAX_RACE_TRAJECTORY_CLUBS).map((r) => r.club)
+    );
+  }, [rankedWindowClubs, isCustomClubs, timeline.clubs]);
 
-    timerRef.current = window.setInterval(() => {
-      setCurrentSzn((prev) => {
-        if (prev >= endSzn) {
-          setIsPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, speedMs);
+  const trajectorySeries = useMemo(
+    () =>
+      buildRaceTrajectorySeries(
+        timeline,
+        metric,
+        yAxis,
+        startSzn,
+        endSzn,
+        selectedClubs,
+        rankLookup
+      ),
+    [timeline, metric, yAxis, startSzn, endSzn, selectedClubs, rankLookup]
+  );
+
+  // Playback loop: discrete interval for Bar Race, smooth rAF curve sweep for Trajectory
+  useEffect(() => {
+    if (timerRef.current) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (rafRef.current) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    if (!isPlaying) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (viewMode === 'bars' || prefersReducedMotion) {
+      timerRef.current = window.setInterval(() => {
+        setCurrentSzn((prev) => {
+          if (prev >= endSzn) {
+            setIsPlaying(false);
+            playheadRef.current = endSzn;
+            setPlayheadSeason(endSzn);
+            return prev;
+          }
+          const next = prev + 1;
+          playheadRef.current = next;
+          setPlayheadSeason(next);
+          return next;
+        });
+      }, speedMs);
+
+      return () => {
+        if (timerRef.current) window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      };
+    }
+
+    // Continuous smooth requestAnimationFrame sweep for Trajectory mode
+    let lastTs: number | null = null;
+    const seasonsPerMs = 1 / Math.max(200, speedMs);
+
+    const step = (ts: number) => {
+      if (lastTs === null) {
+        lastTs = ts;
+      }
+      const dt = Math.min(80, Math.max(0, ts - lastTs));
+      lastTs = ts;
+
+      const next = playheadRef.current + dt * seasonsPerMs;
+      if (next >= endSzn) {
+        playheadRef.current = endSzn;
+        setPlayheadSeason(endSzn);
+        setCurrentSzn(endSzn);
+        setIsPlaying(false);
+        rafRef.current = null;
+        return;
+      }
+
+      playheadRef.current = next;
+      setPlayheadSeason(next);
+      const floored = Math.min(endSzn, Math.max(startSzn, Math.floor(next + 0.001)));
+      setCurrentSzn((prev) => (prev === floored ? prev : floored));
+      rafRef.current = window.requestAnimationFrame(step);
+    };
+
+    rafRef.current = window.requestAnimationFrame(step);
 
     return () => {
-      if (timerRef.current) window.clearInterval(timerRef.current);
-      timerRef.current = null;
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     };
-  }, [isPlaying, endSzn, speedMs]);
+  }, [isPlaying, viewMode, startSzn, endSzn, speedMs]);
 
   const standings = useMemo(() => {
     const items = timeline.clubs
@@ -85,48 +215,148 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({ state, theme
   const activeMetricLabel =
     METRIC_OPTIONS.find((m) => m.value === metric)?.label || 'LEADERBOARD';
 
+  const handleSwitchMode = (nextMode: RaceViewMode) => {
+    if (nextMode === viewMode) return;
+    setIsPlaying(false);
+    setViewMode(nextMode);
+    if (nextMode === 'trajectory') {
+      // Reveal full arc immediately on entering Trajectory mode for zero-latency inspection
+      playheadRef.current = endSzn;
+      setPlayheadSeason(endSzn);
+      setCurrentSzn(endSzn);
+    }
+  };
+
   const handleTogglePlay = () => {
     if (isPlaying) {
       setIsPlaying(false);
     } else {
-      if (currentSzn >= endSzn) setCurrentSzn(startSzn);
+      if (viewMode === 'trajectory') {
+        if (playheadRef.current >= endSzn - 1e-3) {
+          setPlayheadSynced(startSzn);
+        }
+      } else if (currentSzn >= endSzn) {
+        setPlayheadSynced(startSzn);
+      }
       setIsPlaying(true);
     }
   };
 
   const handleReset = () => {
     setIsPlaying(false);
-    setCurrentSzn(startSzn);
+    setPlayheadSynced(startSzn);
   };
 
-  const handleExportRaceGif = async () => {
+  const handleToggleClub = (club: string) => {
+    setIsCustomClubs(true);
+    setSelectedClubs((prev) => {
+      if (prev.includes(club)) {
+        return prev.filter((c) => c !== club);
+      }
+      if (prev.length >= MAX_RACE_TRAJECTORY_CLUBS) {
+        return [...prev.slice(1), club];
+      }
+      return [...prev, club];
+    });
+  };
+
+  const handleSetClubs = (clubs: string[], isCustom: boolean) => {
+    setIsCustomClubs(isCustom);
+    setSelectedClubs(clubs.slice(0, MAX_RACE_TRAJECTORY_CLUBS));
+  };
+
+  const handleExportGif = async () => {
     if (exportingGif) return;
+    if (viewMode === 'trajectory' && trajectorySeries.every((s) => s.points.length === 0)) {
+      return;
+    }
     setIsPlaying(false);
     setExportingGif(true);
     setGifProgress(0);
     try {
-      await exportBarRaceGif(
-        timeline,
-        metric,
-        activeMetricLabel,
-        startSzn,
-        endSzn,
-        speedMs,
-        theme,
-        setGifProgress,
-        state.clubMeta
-      );
+      if (viewMode === 'trajectory') {
+        await exportRaceTrajectoryGif({
+          metric,
+          metricLabel: activeMetricLabel,
+          yAxis,
+          theme,
+          startSzn,
+          endSzn,
+          speedMs,
+          series: trajectorySeries,
+          clubMeta: state.clubMeta,
+          onProgress: setGifProgress,
+        });
+      } else {
+        await exportBarRaceGif(
+          timeline,
+          metric,
+          activeMetricLabel,
+          startSzn,
+          endSzn,
+          speedMs,
+          theme,
+          setGifProgress,
+          state.clubMeta
+        );
+      }
     } finally {
       setExportingGif(false);
       setGifProgress(0);
     }
   };
 
+  const exportDisabled =
+    exportingGif ||
+    (viewMode === 'trajectory' && trajectorySeries.every((s) => s.points.length === 0));
+
   return (
     <div className="space-y-4">
       {/* Controls Panel */}
       <div className="sw-panel p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
+          {/* Segmented Mode Switch: Bar Race | Trajectory */}
+          <div
+            className="inline-flex items-center p-0.5 rounded-[2px] border shrink-0"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.06)',
+              borderColor: 'rgba(255, 255, 255, 0.14)',
+            }}
+            role="tablist"
+            aria-label="Race visualization mode"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'bars'}
+              onClick={() => handleSwitchMode('bars')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0"
+              style={
+                viewMode === 'bars'
+                  ? { backgroundColor: '#ffffff', color: 'var(--sw-on-primary)' }
+                  : { color: 'rgba(255, 255, 255, 0.74)' }
+              }
+            >
+              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+              <span>Bar Race</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'trajectory'}
+              onClick={() => handleSwitchMode('trajectory')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0"
+              style={
+                viewMode === 'trajectory'
+                  ? { backgroundColor: '#ffffff', color: 'var(--sw-on-primary)' }
+                  : { color: 'rgba(255, 255, 255, 0.74)' }
+              }
+            >
+              <LineChart className="w-3.5 h-3.5 shrink-0" />
+              <span>Trajectory</span>
+            </button>
+          </div>
+
           <select
             value={metric}
             onChange={(e) => {
@@ -134,7 +364,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({ state, theme
               setMetric(e.target.value as RaceMetric);
             }}
             aria-label="Race metric"
-            className="sw-input px-3 py-2 text-xs font-mono-tech font-bold flex-1 min-w-[220px]"
+            className="sw-input px-3 py-2 text-xs font-mono-tech font-bold flex-1 min-w-[210px]"
           >
             {METRIC_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -149,9 +379,14 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({ state, theme
               value={startSzn}
               onChange={(e) => {
                 const v = parseInt(e.target.value, 10);
+                setIsPlaying(false);
                 setStartSzn(v);
                 if (v > endSzn) setEndSzn(v);
-                if (currentSzn < v) setCurrentSzn(v);
+                if (currentSzn < v) {
+                  playheadRef.current = v;
+                  setPlayheadSeason(v);
+                  setCurrentSzn(v);
+                }
               }}
               className="sw-input px-2.5 py-2 text-xs font-mono-tech font-bold"
             >
@@ -167,9 +402,14 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({ state, theme
               value={endSzn}
               onChange={(e) => {
                 const v = parseInt(e.target.value, 10);
+                setIsPlaying(false);
                 setEndSzn(v);
                 if (v < startSzn) setStartSzn(v);
-                if (currentSzn > v) setCurrentSzn(v);
+                if (currentSzn > v || viewMode === 'trajectory') {
+                  playheadRef.current = v;
+                  setPlayheadSeason(v);
+                  setCurrentSzn(v);
+                }
               }}
               className="sw-input px-2.5 py-2 text-xs font-mono-tech font-bold"
             >
@@ -211,12 +451,16 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({ state, theme
             </button>
             <button
               type="button"
-              disabled={exportingGif}
-              onClick={() => void handleExportRaceGif()}
+              disabled={exportDisabled}
+              onClick={() => void handleExportGif()}
               className="sw-btn-confirm inline-flex items-center gap-1.5 px-4 py-2 text-xs whitespace-nowrap disabled:opacity-55"
             >
               <Film className="w-3.5 h-3.5" />
-              {exportingGif ? `Encoding GIF ${gifProgress}%` : 'Export Race GIF'}
+              {exportingGif
+                ? `Encoding GIF ${gifProgress}%`
+                : viewMode === 'trajectory'
+                  ? 'Export Trajectory GIF'
+                  : 'Export Race GIF'}
             </button>
           </div>
         </div>
@@ -233,7 +477,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({ state, theme
             value={currentSzn}
             onChange={(e) => {
               setIsPlaying(false);
-              setCurrentSzn(parseInt(e.target.value, 10));
+              setPlayheadSynced(parseInt(e.target.value, 10));
             }}
             aria-label="Season timeline scrubber"
             className="sw-scrubber flex-1"
@@ -247,7 +491,27 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({ state, theme
         </div>
       </div>
 
-      {/* Animated Race Stage — 1:1 Parity with Website & Exported GIF */}
+      {/* Active Visualization Stage: Bar Race OR Trajectory */}
+      {viewMode === 'trajectory' ? (
+        <RaceTrajectoryStage
+          metric={metric}
+          metricLabel={activeMetricLabel}
+          yAxis={yAxis}
+          onChangeYAxis={setYAxis}
+          startSzn={startSzn}
+          endSzn={endSzn}
+          playheadSeason={playheadSeason}
+          isPlaying={isPlaying}
+          series={trajectorySeries}
+          rankedWindowClubs={rankedWindowClubs}
+          selectedClubs={selectedClubs}
+          onToggleClub={handleToggleClub}
+          onSetClubs={handleSetClubs}
+          clubMeta={state.clubMeta}
+          onInspectClub={onInspectClub}
+          onOpenSeasonSummary={onOpenSeasonSummary}
+        />
+      ) : (
       <div className="sw-panel sw-holo-stage overflow-hidden">
         {/* Elevated Panel Header Bar */}
         <div
@@ -435,6 +699,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({ state, theme
           </div>
         </div>
       </div>
+      )}
 
       <HoloStagePedestal label="Ocean Beach, Vice City" />
     </div>

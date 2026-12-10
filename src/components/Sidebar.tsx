@@ -10,6 +10,8 @@ import {
   Flame,
   HardDrive,
   History,
+  LogIn,
+  LogOut,
   Medal,
   ScanLine,
   Smartphone,
@@ -79,8 +81,13 @@ interface SidebarProps {
   activeCategory: CategoryId;
   activeTab: TabId;
   displayPrefs: DisplayPrefs;
-  saveLabel: 'ready' | 'saved';
+  saveLabel: 'ready' | 'saved' | 'saving' | 'cloud_saved' | 'cloud_error';
   showClearButton: boolean;
+  isAdmin?: boolean;
+  authEmail?: string | null;
+  authBusy?: boolean;
+  onSignInOwner?: () => void;
+  onSignOutOwner?: () => void;
   onSelectTab: (category: CategoryId, tab: TabId) => void;
   onChangeTheme: (theme: StarWarsTheme) => void;
   onToggleSound: () => void;
@@ -108,6 +115,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   displayPrefs,
   saveLabel,
   showClearButton,
+  isAdmin = false,
+  authEmail = null,
+  authBusy = false,
+  onSignInOwner,
+  onSignOutOwner,
   onSelectTab,
   onChangeTheme,
   onToggleSound,
@@ -212,15 +224,47 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )}
             </button>
 
-            {/* Backup */}
+            {/* Backup & Cloud Sync */}
             <button
               type="button"
               onClick={onOpenDataSync}
               className="sw-btn hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap"
             >
               <HardDrive className="w-3.5 h-3.5 shrink-0" />
-              Backup
+              Cloud / Backup
             </button>
+
+            {/* Owner Google Sign-In / Sign-Out (hidden in file:// offline mode) */}
+            {typeof window !== 'undefined' &&
+              window.location.protocol !== 'file:' &&
+              (authEmail ? (
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={onSignOutOwner}
+                  title={`Signed in as ${authEmail}${isAdmin ? ' (Owner — Cloud Edit Enabled)' : ' (Read-Only)'} — click to sign out`}
+                  className="sw-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap disabled:opacity-55"
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: isAdmin ? 'var(--sw-promo)' : 'var(--sw-muted)' }}
+                    aria-hidden="true"
+                  />
+                  <span className="hidden md:inline">{isAdmin ? 'Owner' : 'Viewer'}</span>
+                  <LogOut className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={onSignInOwner}
+                  title="Sign in with Google as archive owner to save edits live to Firebase"
+                  className="sw-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap disabled:opacity-55"
+                >
+                  <LogIn className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden md:inline">Owner Login</span>
+                </button>
+              ))}
 
             {/* Standalone Offline .HTML Download */}
             {typeof window !== 'undefined' && window.location.protocol !== 'file:' ? (
@@ -269,12 +313,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </nav>
 
           <div className="flex items-center gap-3 shrink-0 text-xs">
+            {saveLabel === 'saving' && (
+              <span
+                className="font-mono-tech font-semibold hidden sm:inline"
+                style={{ color: 'var(--sw-muted)' }}
+              >
+                Syncing…
+              </span>
+            )}
+            {saveLabel === 'cloud_saved' && (
+              <span
+                className="font-mono-tech font-semibold hidden sm:inline"
+                style={{ color: 'var(--sw-promo)' }}
+              >
+                Cloud Saved
+              </span>
+            )}
             {saveLabel === 'saved' && (
               <span
                 className="font-mono-tech font-semibold hidden sm:inline"
                 style={{ color: 'var(--sw-promo)' }}
               >
                 Saved
+              </span>
+            )}
+            {saveLabel === 'cloud_error' && (
+              <span
+                className="font-mono-tech font-semibold hidden sm:inline"
+                style={{ color: 'var(--sw-danger)' }}
+              >
+                Sync Error
               </span>
             )}
             {showClearButton && (

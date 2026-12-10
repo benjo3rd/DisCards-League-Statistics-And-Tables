@@ -3,7 +3,11 @@ import { cleanClubName, parseStatNumber } from './analytics';
 import {
   buildClubProfiles,
   collectRawClubProfiles,
+  computeCupExpertRatings,
+  computeLeagueExpertRatings,
   createRng,
+  DEFAULT_CUP_EXPERT_WEIGHTS,
+  DEFAULT_LEAGUE_EXPERT_WEIGHTS,
   DEFAULT_MODEL_HYPERPARAMS,
   detectCupFormat,
   getActualLeagueResults,
@@ -16,7 +20,11 @@ import {
   type CalibratedParamDelta,
   type ClubOriginStatus,
   type ClubProfile,
+  type CupBacktestAudit,
+  type CupCalibrationConfig,
+  type CupExpertWeights,
   type CupFormatDescriptor,
+  type LeagueExpertWeights,
   type MidSeasonForecastResult,
   type MidSeasonProjectedRow,
   type ModelCalibrationSummary,
@@ -32,10 +40,16 @@ import {
 } from './predictionCore';
 
 export {
+  DEFAULT_CUP_EXPERT_WEIGHTS,
+  DEFAULT_LEAGUE_EXPERT_WEIGHTS,
   DEFAULT_MODEL_HYPERPARAMS,
   type CalibratedParamDelta,
   type ClubOriginStatus,
+  type CupBacktestAudit,
+  type CupCalibrationConfig,
+  type CupExpertWeights,
   type CupFormatDescriptor,
+  type LeagueExpertWeights,
   type MidSeasonForecastResult,
   type MidSeasonProjectedRow,
   type ModelCalibrationSummary,
@@ -51,16 +65,21 @@ export {
 };
 
 /* ============================================================================
- * STAGE 2: COUPLED WALK-FORWARD PROBABILISTIC CALIBRATION & BACKTEST ENGINE
+ * STAGE 2: ADAPTIVE MULTI-EXPERT WALK-FORWARD CALIBRATION & META-LEARNING (v3)
  * Zero future leakage: fold s uses strictly seasons < s.
- * Minimizes Points RMSE + Rank MAE + Probabilistic Brier Score (Title/Top-3/Rel)
- * + Cup Knockout Log-Loss with adaptive L2 regularization.
+ * Balanced 2-4 season regime adaptation via Online Hedge / BMA exponential
+ * weighting across competing experts for Leagues, Heist (UCL), and Sprunk Cup.
  * ========================================================================== */
+
+/** Balanced 2-4 season regime decay (~2.3 season half-life -> pivots smoothly in 2-4 seasons) */
+const CUP_REGIME_DECAY = 0.74;
+const LEAGUE_REGIME_DECAY = 0.78;
 
 interface CalibrationLeagueFold {
   seasonIndex: number;
   league: LeagueId;
   weight: number;
+  regimeWeight: number;
   rawProfiles: Map<string, ClubProfile>;
   clubs: { club: string; origin: ClubOriginStatus }[];
   actuals: Map<string, { pos: number; pts: number; mp: number }>;
@@ -73,8 +92,22 @@ interface CalibrationCupMatchSample {
   winner: string;
   loser: string;
   isPens: boolean;
+  stageWeight: number;
+  regimeWeight: number;
   rawProfiles: Map<string, ClubProfile>;
   tierMap: Map<string, LeagueId>;
+}
+
+interface CalibrationCupSeasonFold {
+  seasonIndex: number;
+  cupType: 'heist' | 'sprunk';
+  regimeWeight: number;
+  field: { club: string; tier: LeagueId }[];
+  winner: string | null;
+  runnerUp: string | null;
+  semiFinalists: Set<string>;
+  groupParticipants: { club: string; qualified: boolean; groupSize: number; qualSpots: number }[];
+  rawProfiles: Map<string, ClubProfile>;
 }
 
 interface FoldEvalMetrics {
@@ -94,7 +127,7 @@ interface FoldEvalMetrics {
 const CALIBRATION_CACHE = new Map<string, ModelCalibrationSummary>();
 
 function buildCalibrationFingerprint(state: AppState, cutoffSeasonIndex: number): string {
-  const parts: string[] = [`v2:c:${cutoffSeasonIndex}`];
+  const parts: string[] = [`v3:c:${cutoffSeasonIndex}`];
   for (let s = 0; s < cutoffSeasonIndex; s++) {
     const pf = state.fullTables?.[`premier_${s}`];
     if (pf) {
@@ -145,12 +178,13 @@ function pairOutcomeProbs(
   params: ModelHyperparams
 ): { pWinA: number; pDraw: number; pWinB: number } {
   const diff = ratingA - ratingB;
+  const effScale = Math.max(4.5, params.logisticScale * params.leagueProbTemp);
   const pairDrawBase = Math.max(
     0.13,
     Math.min(0.38, params.drawRate + (drawBiasA + drawBiasB) * 0.45)
   );
   const pDraw = Math.max(0.1, pairDrawBase * Math.exp(-(diff * diff) / 390));
-  const pWinGivenDecisive = 1 / (1 + Math.exp(-diff / params.logisticScale));
+  const pWinGivenDecisive = 1 / (1 + Math.exp(-diff / effScale));
   const pWinA = (1 - pDraw) * pWinGivenDecisive;
   const pWinB = Math.max(0, 1 - pDraw - pWinA);
   return { pWinA, pDraw, pWinB };
@@ -158,13 +192,13 @@ function pairOutcomeProbs(
 
 /**
  * Closed-form analytical league evaluation + variance-propagated Gaussian Brier Score.
- * Evaluates Points RMSE, Rank MAE, Spearman ρ, Title/Top-3/Relegation Brier Score,
- * and Hit Rates in < 0.25ms per candidate without inner Monte Carlo noise.
+ * Supports evaluating either the Adaptive League Ensemble or an individual League Expert.
  */
 function evaluateLeagueFoldsAnalytical(
   folds: CalibrationLeagueFold[],
   params: ModelHyperparams,
-  buildAudit = false
+  buildAudit = false,
+  leagueWeights: LeagueExpertWeights = DEFAULT_LEAGUE_EXPERT_WEIGHTS
 ): FoldEvalMetrics {
   let weightedSqErr = 0;
   let weightedAbsErr = 0;
@@ -201,7 +235,8 @@ function evaluateLeagueFoldsAnalytical(
         fold.clubs[i].origin,
         fold.league,
         scored,
-        params
+        params,
+        leagueWeights
       );
       ratings[i] = eff.rating;
       sigmas[i] = eff.sigma;
@@ -248,7 +283,8 @@ function evaluateLeagueFoldsAnalytical(
 
         // Derivative of expected points w.r.t. club rating
         const pDec = pWinA / Math.max(1e-6, 1 - pDraw);
-        const dpdr = ((1 - pDraw) * pDec * (1 - pDec)) / params.logisticScale;
+        const effScale = Math.max(4.5, params.logisticScale * params.leagueProbTemp);
+        const dpdr = ((1 - pDraw) * pDec * (1 - pDec)) / effScale;
         const dEdR = 3 * dpdr * foldRoundScale;
         ptsSlope[i] += dEdR;
         ptsSlope[j] += dEdR;
@@ -479,11 +515,28 @@ function evaluateLeagueFoldsAnalytical(
   };
 }
 
-function evaluateCupLogLoss(
-  samples: CalibrationCupMatchSample[],
-  params: ModelHyperparams
-): { rawLogLoss: number; regLoss: number } {
-  if (samples.length === 0) return { rawLogLoss: 0, regLoss: 0 };
+/**
+ * Multi-stage analytical evaluation for a single cup competition (Heist or Sprunk).
+ * Combines:
+ *   1. Knockout tie advancement Log-Loss (accounting for per-match chaos shock σ_match)
+ *   2. Tournament-level Winner & Finalist Softmax Log-Loss + Brier Score (penalizes bloated favorites!)
+ *   3. Group-stage qualification Brier / Log-Loss (directly catches favorites getting grouped!)
+ * All weighted by balanced 2-4 season regime recency decay (CUP_REGIME_DECAY = 0.74).
+ */
+function evaluateCupCompetitionMultiStage(
+  cupType: 'heist' | 'sprunk',
+  matchSamples: CalibrationCupMatchSample[],
+  seasonFolds: CalibrationCupSeasonFold[],
+  params: ModelHyperparams,
+  config: CupCalibrationConfig,
+  expertOverride?: keyof CupExpertWeights
+): {
+  compositeLoss: number;
+  matchLogLoss: number | null;
+  winnerBrier: number | null;
+  winnerInTop5Rate: number;
+  audit: CupBacktestAudit[];
+} {
   const profileCache = new Map<number, Map<string, ClubProfile>>();
   const getScored = (seasonIndex: number, raw: Map<string, ClubProfile>) => {
     let sc = profileCache.get(seasonIndex);
@@ -494,49 +547,384 @@ function evaluateCupLogLoss(
     return sc;
   };
 
-  let logLossSum = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const smp = samples[i];
+  const getRating = (
+    club: string,
+    tier: LeagueId,
+    scored: Map<string, ClubProfile>
+  ): number => {
+    const exp = computeCupExpertRatings(club, tier, cupType, scored, params, config);
+    return expertOverride ? exp[expertOverride] : exp.ensemble;
+  };
+
+  // Effective per-tie logistic scale incorporating per-match knockout chaos σ_match and temperature
+  // Variance convolution: logistic variance ≈ (π²/3)*s², per-match Gaussian diff variance = 2*σ_match²
+  const matchDiffVar = 2 * config.matchChaosSigma * config.matchChaosSigma;
+  const effTieScale =
+    Math.sqrt(config.logisticScale * config.logisticScale + matchDiffVar * 0.304) *
+    config.probTemperature;
+
+  // 1. Knockout Match Log-Loss (recency & stage weighted)
+  let matchLossSum = 0;
+  let matchWeightSum = 0;
+  const seasonMatchLoss = new Map<number, { sum: number; w: number }>();
+
+  for (let i = 0; i < matchSamples.length; i++) {
+    const smp = matchSamples[i];
     const scored = getScored(smp.seasonIndex, smp.rawProfiles);
-    const scale =
-      smp.cupType === 'heist' ? params.heistLogisticScale : params.sprunkLogisticScale;
-
-    const getCupR = (club: string) => {
-      const prof = scored.get(club);
-      const tier = smp.tierMap.get(club) ?? 'premier';
-      const defaultBase = tier === 'premier' ? 71.0 : Math.max(54, 71.0 - params.tierGap - 1.5);
-      const basePower = prof ? prof.basePower : defaultBase;
-      const rawPed =
-        smp.cupType === 'heist'
-          ? (prof?.recentHeistScore ?? 0) * 0.5 + (prof?.heistWins ?? 0) * 0.6
-          : (prof?.recentSprunkScore ?? 0) * 0.44 + (prof?.sprunkWins ?? 0) * 0.48;
-      const ped = rawPed * params.cupPedigreeScale;
-      const cupEloExtra = (prof?.cupEloDelta ?? 0) * 0.22;
-      return Math.min(98, Math.max(46, basePower + Math.max(-2.2, Math.min(6.5, ped)) + cupEloExtra));
-    };
-
-    const diff = getCupR(smp.winner) - getCupR(smp.loser);
-    // Include realistic knockout shootout compression when predicting knockout advancement
+    const tierW = smp.tierMap.get(smp.winner) ?? 'premier';
+    const tierL = smp.tierMap.get(smp.loser) ?? 'premier';
+    const diff = getRating(smp.winner, tierW, scored) - getRating(smp.loser, tierL, scored);
     const pRegDraw = Math.max(0.12, params.drawRate * Math.exp(-(diff * diff) / 390));
-    const pRegWin = (1 - pRegDraw) / (1 + Math.exp(-diff / scale));
-    const pShootoutWin = 1 / (1 + Math.exp(-diff / (scale * 1.9)));
-    const pAdvance = Math.max(0.02, Math.min(0.98, pRegWin + pRegDraw * pShootoutWin));
-    logLossSum += -Math.log(pAdvance);
+    const pRegWin = (1 - pRegDraw) / (1 + Math.exp(-diff / effTieScale));
+    const pShootoutWin = 1 / (1 + Math.exp(-diff / (effTieScale * 1.85)));
+    const pAdvance = Math.max(0.025, Math.min(0.975, pRegWin + pRegDraw * pShootoutWin));
+    const nll = -Math.log(pAdvance);
+    const w = smp.regimeWeight * smp.stageWeight;
+    matchLossSum += w * nll;
+    matchWeightSum += w;
+
+    const acc = seasonMatchLoss.get(smp.seasonIndex) || { sum: 0, w: 0 };
+    acc.sum += smp.stageWeight * nll;
+    acc.w += smp.stageWeight;
+    seasonMatchLoss.set(smp.seasonIndex, acc);
+  }
+  const matchLogLoss = matchWeightSum > 0 ? matchLossSum / matchWeightSum : null;
+
+  // 2. Tournament Winner / Finalist Softmax Log-Loss + Group Qualification Loss
+  let tourneyLossSum = 0;
+  let tourneyWeightSum = 0;
+  let winnerBrierSum = 0;
+  let winnerBrierWeight = 0;
+  let groupLossSum = 0;
+  let groupWeightSum = 0;
+  let top5Hits = 0;
+  let winnerSeasonsChecked = 0;
+  const audit: CupBacktestAudit[] = [];
+
+  // Multi-round compounding factor: ~4-5 elimination stages amplify single-match rating edges
+  const tourneyLogitScale = Math.max(3.6, effTieScale * 0.42);
+
+  for (let f = 0; f < seasonFolds.length; f++) {
+    const fold = seasonFolds[f];
+    if (fold.field.length < 4) continue;
+    const scored = getScored(fold.seasonIndex, fold.rawProfiles);
+
+    // Compute analytical tournament winner probability distribution across the field
+    const ratings = fold.field.map((item) => getRating(item.club, item.tier, scored));
+    const maxR = Math.max(...ratings);
+    const exps = ratings.map((r) => Math.exp((r - maxR) / tourneyLogitScale));
+    const sumExp = exps.reduce((a, b) => a + b, 0);
+    const winProbs = exps.map((e) => Math.max(1e-4, e / Math.max(1e-9, sumExp)));
+
+    // Sort field by projected winner probability
+    const order = fold.field.map((_, idx) => idx).sort((a, b) => winProbs[b] - winProbs[a]);
+    const rankOf = new Map<string, number>();
+    const probOf = new Map<string, number>();
+    order.forEach((idx, rank) => {
+      rankOf.set(fold.field[idx].club, rank + 1);
+      probOf.set(fold.field[idx].club, winProbs[idx]);
+    });
+
+    if (fold.winner && probOf.has(fold.winner)) {
+      const pWin = probOf.get(fold.winner)!;
+      const wRank = rankOf.get(fold.winner)!;
+      winnerSeasonsChecked++;
+      if (wRank <= 5) top5Hits++;
+
+      // Normalized winner log-loss relative to uniform 1/N so different field sizes are comparable
+      const uniformNll = Math.log(fold.field.length);
+      let sLoss = -Math.log(pWin) / Math.max(1.5, uniformNll);
+
+      // Include runner-up & semi-finalist log-loss when available so deep runs inform calibration
+      if (fold.runnerUp && probOf.has(fold.runnerUp)) {
+        const pRu = Math.min(0.95, probOf.get(fold.runnerUp)! * 1.9);
+        sLoss = sLoss * 0.72 + (-Math.log(Math.max(1e-3, pRu)) / Math.max(1.5, uniformNll)) * 0.28;
+      }
+
+      // Multi-club Winner Brier Score (heavily penalizes placing 35% on a favorite who doesn't win!)
+      let brier = 0;
+      for (let i = 0; i < fold.field.length; i++) {
+        const y = fold.field[i].club === fold.winner ? 1 : 0;
+        const d = winProbs[i] - y;
+        brier += d * d;
+      }
+      winnerBrierSum += fold.regimeWeight * brier;
+      winnerBrierWeight += fold.regimeWeight;
+
+      tourneyLossSum += fold.regimeWeight * (sLoss + brier * 0.85);
+      tourneyWeightSum += fold.regimeWeight;
+
+      const favIdx = order[0];
+      const sml = seasonMatchLoss.get(fold.seasonIndex);
+      audit.push({
+        seasonIndex: fold.seasonIndex,
+        cupType,
+        predictedFav: fold.field[favIdx].club,
+        predictedFavWinPct: Math.round(winProbs[favIdx] * 1000) / 10,
+        actualWinner: fold.winner,
+        actualWinnerPredRank: wRank,
+        actualWinnerWinPct: Math.round(pWin * 1000) / 10,
+        matchLogLoss: sml && sml.w > 0 ? Math.round((sml.sum / sml.w) * 1000) / 1000 : null,
+      });
+    }
+
+    // Group stage survival calibration (penalizes favorites getting grouped!)
+    if (fold.groupParticipants.length >= 4) {
+      const grpRatings = fold.groupParticipants.map((gp) => {
+        const tier = fold.field.find((x) => x.club === gp.club)?.tier ?? 'premier';
+        return getRating(gp.club, tier, scored);
+      });
+      const meanGrpR = grpRatings.reduce((a, b) => a + b, 0) / grpRatings.length;
+      let gNll = 0;
+      for (let i = 0; i < fold.groupParticipants.length; i++) {
+        const gp = fold.groupParticipants[i];
+        const baseRate = gp.qualSpots / Math.max(2, gp.groupSize);
+        const baseLogit = Math.log(Math.max(0.05, baseRate) / Math.max(0.05, 1 - baseRate));
+        const logit = baseLogit + (grpRatings[i] - meanGrpR) / Math.max(4.5, effTieScale * 0.72);
+        const pQual = Math.max(0.05, Math.min(0.95, 1 / (1 + Math.exp(-logit))));
+        gNll += gp.qualified ? -Math.log(pQual) : -Math.log(1 - pQual);
+      }
+      groupLossSum += fold.regimeWeight * (gNll / fold.groupParticipants.length);
+      groupWeightSum += fold.regimeWeight;
+    }
   }
 
-  const rawLogLoss = logLossSum / samples.length;
-  const regStrength = 0.035 / Math.sqrt(Math.max(1, samples.length / 12));
-  const zH = (params.heistLogisticScale - DEFAULT_MODEL_HYPERPARAMS.heistLogisticScale) / 4.5;
-  const zS = (params.sprunkLogisticScale - DEFAULT_MODEL_HYPERPARAMS.sprunkLogisticScale) / 5.5;
-  const zP = (params.cupPedigreeScale - DEFAULT_MODEL_HYPERPARAMS.cupPedigreeScale) / 0.55;
+  const tourneyLoss = tourneyWeightSum > 0 ? tourneyLossSum / tourneyWeightSum : null;
+  const groupLoss = groupWeightSum > 0 ? groupLossSum / groupWeightSum : null;
+  const winnerBrier = winnerBrierWeight > 0 ? winnerBrierSum / winnerBrierWeight : null;
+  const winnerInTop5Rate =
+    winnerSeasonsChecked > 0 ? Math.round((top5Hits / winnerSeasonsChecked) * 1000) / 10 : 0;
+
+  // Dynamic blend of all available cup evidence (match ties + tournament winners/finalists + group exits)
+  let compositeNum = 0;
+  let compositeDen = 0;
+  if (matchLogLoss !== null) {
+    compositeNum += 0.45 * matchLogLoss;
+    compositeDen += 0.45;
+  }
+  if (tourneyLoss !== null) {
+    compositeNum += 0.38 * tourneyLoss;
+    compositeDen += 0.38;
+  }
+  if (groupLoss !== null) {
+    compositeNum += 0.17 * groupLoss;
+    compositeDen += 0.17;
+  }
+  const compositeLoss = compositeDen > 0 ? compositeNum / compositeDen : 0.693;
+
+  return { compositeLoss, matchLogLoss, winnerBrier, winnerInTop5Rate, audit };
+}
+
+function defaultCupConfig(cupType: 'heist' | 'sprunk', params: ModelHyperparams): CupCalibrationConfig {
   return {
-    rawLogLoss,
-    regLoss: rawLogLoss + regStrength * (zH * zH + zS * zS + zP * zP),
+    weights: { ...DEFAULT_CUP_EXPERT_WEIGHTS },
+    logisticScale: cupType === 'heist' ? params.heistLogisticScale : params.sprunkLogisticScale,
+    matchChaosSigma: cupType === 'heist' ? params.heistMatchChaos : params.sprunkMatchChaos,
+    tierGapScale: cupType === 'heist' ? params.heistTierGapScale : params.sprunkTierGapScale,
+    pedigreeScale: params.cupPedigreeScale,
+    probTemperature: cupType === 'heist' ? params.heistProbTemp : params.sprunkProbTemp,
+    evaluatedSeasons: 0,
+    evaluatedMatches: 0,
+    baselineLogLoss: null,
+    calibratedLogLoss: null,
+    baselineWinnerBrier: null,
+    calibratedWinnerBrier: null,
+    winnerInTop5Rate: 0,
   };
+}
+
+/**
+ * Online Adaptive Hedge + Multi-Stage Coordinate Calibrator for a single Cup Competition.
+ * Automatically shifts expert weights over 2-4 seasons based on real out-of-sample performance
+ * (both match ties AND group/tournament winner Brier & Log-Loss) while keeping an exploration
+ * floor (>= 0.06) so League Power automatically climbs back if league giants dominate later!
+ */
+function calibrateSingleCupCompetition(
+  cupType: 'heist' | 'sprunk',
+  matchSamples: CalibrationCupMatchSample[],
+  seasonFolds: CalibrationCupSeasonFold[],
+  params: ModelHyperparams
+): { config: CupCalibrationConfig; audit: CupBacktestAudit[] } {
+  const baseCfg = defaultCupConfig(cupType, DEFAULT_MODEL_HYPERPARAMS);
+  if (matchSamples.length < 2 && seasonFolds.length < 2) {
+    return { config: defaultCupConfig(cupType, params), audit: [] };
+  }
+
+  // Baseline evaluation using legacy league-heavy static defaults (for honest comparison)
+  const legacyBaselineCfg: CupCalibrationConfig = {
+    ...baseCfg,
+    weights: { leaguePower: 0.78, cupSpecialist: 0.14, momentum: 0.08, parity: 0.0 },
+    matchChaosSigma: 1.5,
+    tierGapScale: 1.0,
+    probTemperature: 1.0,
+  };
+  const baselineEval = evaluateCupCompetitionMultiStage(
+    cupType,
+    matchSamples,
+    seasonFolds,
+    DEFAULT_MODEL_HYPERPARAMS,
+    legacyBaselineCfg
+  );
+
+  // Step A: Score each of the 4 competing Cup Experts individually out-of-sample (balanced 2-4S decay)
+  const workingCfg: CupCalibrationConfig = defaultCupConfig(cupType, params);
+  const expertKeys: (keyof CupExpertWeights)[] = [
+    'leaguePower',
+    'cupSpecialist',
+    'momentum',
+    'parity',
+  ];
+  const expertLosses: Record<keyof CupExpertWeights, number> = {
+    leaguePower: 0.7,
+    cupSpecialist: 0.7,
+    momentum: 0.7,
+    parity: 0.7,
+  };
+
+  for (const key of expertKeys) {
+    const ev = evaluateCupCompetitionMultiStage(
+      cupType,
+      matchSamples,
+      seasonFolds,
+      params,
+      workingCfg,
+      key
+    );
+    expertLosses[key] = ev.compositeLoss;
+  }
+
+  // Online Hedge Softmax with sample-size-aware learning rate η + 0.06 exploration floor
+  const effectiveSeasons = Math.max(seasonFolds.length, matchSamples.length / 8);
+  const eta = Math.min(7.5, 2.2 + effectiveSeasons * 0.65);
+  const minLoss = Math.min(...expertKeys.map((k) => expertLosses[k]));
+  const rawW: Record<keyof CupExpertWeights, number> = {
+    leaguePower: 0,
+    cupSpecialist: 0,
+    momentum: 0,
+    parity: 0,
+  };
+  let rawSum = 0;
+  for (const k of expertKeys) {
+    const prior = DEFAULT_CUP_EXPERT_WEIGHTS[k];
+    const w = prior * Math.exp(-eta * Math.max(0, expertLosses[k] - minLoss));
+    rawW[k] = w;
+    rawSum += w;
+  }
+  const floor = 0.06;
+  const freeMass = 1 - floor * expertKeys.length;
+  workingCfg.weights = {
+    leaguePower: floor + freeMass * (rawW.leaguePower / Math.max(1e-9, rawSum)),
+    cupSpecialist: floor + freeMass * (rawW.cupSpecialist / Math.max(1e-9, rawSum)),
+    momentum: floor + freeMass * (rawW.momentum / Math.max(1e-9, rawSum)),
+    parity: floor + freeMass * (rawW.parity / Math.max(1e-9, rawSum)),
+  };
+
+  // Step B: Fine-tune simplex expert weights + per-cup physics (matchChaosSigma, logisticScale, tierGapScale, pedigreeScale, probTemperature)
+  const evalWithReg = (cfg: CupCalibrationConfig) => {
+    const ev = evaluateCupCompetitionMultiStage(cupType, matchSamples, seasonFolds, params, cfg);
+    const regStrength = 0.018 / Math.sqrt(Math.max(1, effectiveSeasons / 3));
+    const zScale = (cfg.logisticScale - baseCfg.logisticScale) / 5.5;
+    const zChaos = (cfg.matchChaosSigma - baseCfg.matchChaosSigma) / 3.0;
+    const zTier = (cfg.tierGapScale - baseCfg.tierGapScale) / 0.4;
+    const zPed = (cfg.pedigreeScale - baseCfg.pedigreeScale) / 0.55;
+    const zTemp = (cfg.probTemperature - baseCfg.probTemperature) / 0.45;
+    const reg = regStrength * (zScale * zScale + zChaos * zChaos + zTier * zTier + zPed * zPed + zTemp * zTemp);
+    return { ...ev, regLoss: ev.compositeLoss + reg };
+  };
+
+  let bestEval = evalWithReg(workingCfg);
+
+  const normalizeCupWeights = (w: CupExpertWeights): CupExpertWeights => {
+    const cL = Math.max(0.05, Math.min(0.82, w.leaguePower));
+    const cS = Math.max(0.05, Math.min(0.82, w.cupSpecialist));
+    const cM = Math.max(0.05, Math.min(0.70, w.momentum));
+    const cP = Math.max(0.05, Math.min(0.75, w.parity));
+    const s = cL + cS + cM + cP;
+    return { leaguePower: cL / s, cupSpecialist: cS / s, momentum: cM / s, parity: cP / s };
+  };
+
+  const scalarSpace: {
+    key: 'logisticScale' | 'matchChaosSigma' | 'tierGapScale' | 'pedigreeScale' | 'probTemperature';
+    min: number;
+    max: number;
+    steps: number[];
+  }[] = [
+    { key: 'matchChaosSigma', min: 1.5, max: 9.5, steps: [1.8, 0.75, 0.3] },
+    { key: 'probTemperature', min: 0.78, max: 2.15, steps: [0.28, 0.12, 0.05] },
+    { key: 'tierGapScale', min: 0.2, max: 1.15, steps: [0.22, 0.1, 0.04] },
+    { key: 'logisticScale', min: 7.5, max: 22.0, steps: [2.4, 0.95, 0.35] },
+    { key: 'pedigreeScale', min: 0.25, max: 1.9, steps: [0.3, 0.12, 0.05] },
+  ];
+
+  for (let pass = 0; pass < 3; pass++) {
+    // Tune cup physics scalars
+    for (let d = 0; d < scalarSpace.length; d++) {
+      const dim = scalarSpace[d];
+      const step = dim.steps[pass];
+      const cur = workingCfg[dim.key];
+      for (const dir of [-1, 1]) {
+        const nextVal = Math.max(dim.min, Math.min(dim.max, cur + dir * step));
+        if (Math.abs(nextVal - cur) < 1e-6) continue;
+        const cand: CupCalibrationConfig = { ...workingCfg, [dim.key]: nextVal };
+        const ev = evalWithReg(cand);
+        if (ev.regLoss < bestEval.regLoss - 1e-4) {
+          workingCfg[dim.key] = nextVal;
+          bestEval = ev;
+        }
+      }
+    }
+
+    // Fine-tune expert weights directly on the simplex
+    const wStep = pass === 0 ? 0.12 : pass === 1 ? 0.05 : 0.02;
+    for (const k of expertKeys) {
+      for (const dir of [-1, 1]) {
+        const nextWeights = normalizeCupWeights({
+          ...workingCfg.weights,
+          [k]: workingCfg.weights[k] + dir * wStep,
+        });
+        const cand: CupCalibrationConfig = { ...workingCfg, weights: nextWeights };
+        const ev = evalWithReg(cand);
+        if (ev.regLoss < bestEval.regLoss - 1e-4) {
+          workingCfg.weights = nextWeights;
+          bestEval = ev;
+        }
+      }
+    }
+  }
+
+  // Round weights cleanly for display while maintaining exact sum = 1
+  const rL = Math.round(workingCfg.weights.leaguePower * 100) / 100;
+  const rS = Math.round(workingCfg.weights.cupSpecialist * 100) / 100;
+  const rM = Math.round(workingCfg.weights.momentum * 100) / 100;
+  const rP = Math.max(0.05, Math.round((1 - rL - rS - rM) * 100) / 100);
+  const rSum = rL + rS + rM + rP;
+  workingCfg.weights = {
+    leaguePower: rL / rSum,
+    cupSpecialist: rS / rSum,
+    momentum: rM / rSum,
+    parity: rP / rSum,
+  };
+
+  workingCfg.evaluatedSeasons = seasonFolds.length;
+  workingCfg.evaluatedMatches = matchSamples.length;
+  workingCfg.baselineLogLoss =
+    baselineEval.matchLogLoss !== null ? Math.round(baselineEval.matchLogLoss * 1000) / 1000 : null;
+  workingCfg.calibratedLogLoss =
+    bestEval.matchLogLoss !== null ? Math.round(bestEval.matchLogLoss * 1000) / 1000 : null;
+  workingCfg.baselineWinnerBrier =
+    baselineEval.winnerBrier !== null ? Math.round(baselineEval.winnerBrier * 1000) / 1000 : null;
+  workingCfg.calibratedWinnerBrier =
+    bestEval.winnerBrier !== null ? Math.round(bestEval.winnerBrier * 1000) / 1000 : null;
+  workingCfg.winnerInTop5Rate = bestEval.winnerInTop5Rate;
+
+  return { config: workingCfg, audit: bestEval.audit };
 }
 
 function buildLearnedInsights(
   params: ModelHyperparams,
+  leagueWeights: LeagueExpertWeights,
+  heistConfig: CupCalibrationConfig,
+  sprunkConfig: CupCalibrationConfig,
   empiricalDrawRate: number | null,
   evaluatedSeasons: number,
   errorReductionPct: number,
@@ -545,47 +933,52 @@ function buildLearnedInsights(
 ): string[] {
   const insights: string[] = [];
 
+  // Highlight cup regime learning clearly (directly answering league vs cup specialist vs chaos!)
+  if (heistConfig.evaluatedSeasons >= 2 || heistConfig.evaluatedMatches >= 4) {
+    const hLeaguePct = Math.round(heistConfig.weights.leaguePower * 100);
+    const hSpecPct = Math.round(heistConfig.weights.cupSpecialist * 100);
+    const hParityPct = Math.round(heistConfig.weights.parity * 100);
+    if (hSpecPct + hParityPct >= 55) {
+      insights.push(
+        `Heist (UCL) upset regime active: League power trimmed to ${hLeaguePct}% while Cup Specialists (${hSpecPct}%) & Parity (${hParityPct}%) lead with ±${heistConfig.matchChaosSigma.toFixed(1)} match chaos.`
+      );
+    } else if (hLeaguePct >= 45) {
+      insights.push(
+        `Heist (UCL) hierarchy regime: League dominance transfers strongly (${hLeaguePct}% weight) into knockout rounds.`
+      );
+    }
+  }
+
+  if (sprunkConfig.evaluatedSeasons >= 2 || sprunkConfig.evaluatedMatches >= 4) {
+    const sLeaguePct = Math.round(sprunkConfig.weights.leaguePower * 100);
+    const sSpecPct = Math.round(sprunkConfig.weights.cupSpecialist * 100);
+    const sParityPct = Math.round(sprunkConfig.weights.parity * 100);
+    if (sSpecPct + sParityPct >= 55) {
+      insights.push(
+        `Sprunk Cup giant-killer regime: League weight reduced to ${sLeaguePct}% (Cup Specialists ${sSpecPct}% · Parity ${sParityPct}% · Tier gap ${Math.round(sprunkConfig.tierGapScale * 100)}%).`
+      );
+    }
+  }
+
   if (params.seasonVolatility >= DEFAULT_MODEL_HYPERPARAMS.seasonVolatility + 0.65) {
     insights.push(
-      `High season-to-season volatility detected (±${params.seasonVolatility.toFixed(1)} rating shock) — title & relegation odds widened to curb overconfidence.`
+      `High league volatility (±${params.seasonVolatility.toFixed(1)} shock) — title & relegation odds widened to prevent overconfidence.`
     );
-  } else if (params.seasonVolatility <= DEFAULT_MODEL_HYPERPARAMS.seasonVolatility - 0.65) {
+  } else if (leagueWeights.momentum >= 0.36) {
     insights.push(
-      `Stable league hierarchy detected (±${params.seasonVolatility.toFixed(1)} season shock) — top clubs sustain form reliably year to year.`
+      `Fast-shifting league meta: Recent Momentum expert rose to ${Math.round(leagueWeights.momentum * 100)}% over the last 2–4 seasons.`
+    );
+  } else if (leagueWeights.multiSeason >= 0.68) {
+    insights.push(
+      `Stable dynasty era: Multi-Season Power leads league projections (${Math.round(leagueWeights.multiSeason * 100)}% weight).`
     );
   }
 
   if (params.gdWeight >= DEFAULT_MODEL_HYPERPARAMS.gdWeight + 0.55) {
     insights.push(
-      `Goal difference strongly outperforms raw points for predicting next season (${params.gdWeight.toFixed(1)} GD weight, luck reversion ${params.reversionWeight.toFixed(1)}).`
+      `Goal difference strongly outperforms raw points for forecasting next season (${params.gdWeight.toFixed(1)} GD weight, luck reversion ${params.reversionWeight.toFixed(1)}).`
     );
-  } else if (params.ppgWeight >= DEFAULT_MODEL_HYPERPARAMS.ppgWeight + 0.9) {
-    insights.push(
-      `Points-per-game carries stronger repeatability than goal margin in your league (${params.ppgWeight.toFixed(1)} PPG weight).`
-    );
-  }
-
-  if (params.recencyDecay >= DEFAULT_MODEL_HYPERPARAMS.recencyDecay + 0.06) {
-    insights.push(
-      `Dynasty persistence: multi-season track record holds higher weight (${Math.round(params.recencyDecay * 100)}% retention).`
-    );
-  } else if (params.recencyDecay <= DEFAULT_MODEL_HYPERPARAMS.recencyDecay - 0.06) {
-    insights.push(
-      `Fast-shifting meta: most recent season dominates club power (${Math.round(params.recencyDecay * 100)}% retention).`
-    );
-  }
-
-  if (params.tierGap >= DEFAULT_MODEL_HYPERPARAMS.tierGap + 0.9) {
-    insights.push(
-      `Steeper Elite-to-Gellhorn gap (${params.tierGap.toFixed(1)} rating pts) calibrated from promoted & cross-tier results.`
-    );
-  } else if (params.tierGap <= DEFAULT_MODEL_HYPERPARAMS.tierGap - 0.9) {
-    insights.push(
-      `Competitive pyramid: Port Gellhorn clubs bridge closer to Elite strength (${params.tierGap.toFixed(1)} rating gap).`
-    );
-  }
-
-  if (empiricalDrawRate !== null && Math.abs(empiricalDrawRate - DEFAULT_MODEL_HYPERPARAMS.drawRate) >= 0.025) {
+  } else if (empiricalDrawRate !== null && Math.abs(empiricalDrawRate - DEFAULT_MODEL_HYPERPARAMS.drawRate) >= 0.025) {
     insights.push(
       `Empirical draw rate calibrated to ${(params.drawRate * 100).toFixed(1)}% (raw ${(empiricalDrawRate * 100).toFixed(1)}%).`
     );
@@ -597,7 +990,7 @@ function buildLearnedInsights(
 
   if (insights.length === 0) {
     insights.push(
-      `Probabilistic calibration active across ${evaluatedSeasons} prior seasons (${
+      `Adaptive multi-expert calibration active across ${evaluatedSeasons} prior seasons (${
         errorReductionPct > 0 || brierReductionPct > 0
           ? `${errorReductionPct.toFixed(1)}% error gain · ${brierReductionPct.toFixed(1)}% Brier gain`
           : 'well-calibrated fit'
@@ -620,14 +1013,14 @@ function buildParamDeltas(params: ModelHyperparams): CalibratedParamDelta[] {
     { key: 'seasonVolatility', label: 'Season Shock (±σ)', decimals: 1 },
     { key: 'ppgWeight', label: 'PPG Weight', decimals: 1 },
     { key: 'gdWeight', label: 'GD Signal', decimals: 1 },
-    { key: 'reversionWeight', label: 'Luck Reversion', decimals: 1 },
     { key: 'tierGap', label: 'Division Gap', decimals: 1, suffix: ' pts' },
-    { key: 'logisticScale', label: 'League Parity', decimals: 1 },
     { key: 'drawRate', label: 'Draw Rate', decimals: 1, suffix: '%', scale: 100 },
-    { key: 'cupEloWeight', label: 'Cup Elo Signal', decimals: 2 },
-    { key: 'pedigreeWeight', label: 'Trophy Pedigree', decimals: 2 },
-    { key: 'heistLogisticScale', label: 'Heist Parity', decimals: 1 },
-    { key: 'sprunkLogisticScale', label: 'Sprunk Parity', decimals: 1 },
+    { key: 'heistMatchChaos', label: 'Heist Chaos (±σ)', decimals: 1 },
+    { key: 'sprunkMatchChaos', label: 'Sprunk Chaos (±σ)', decimals: 1 },
+    { key: 'heistTierGapScale', label: 'Heist Tier Gap', decimals: 0, suffix: '%', scale: 100 },
+    { key: 'sprunkTierGapScale', label: 'Sprunk Tier Gap', decimals: 0, suffix: '%', scale: 100 },
+    { key: 'heistProbTemp', label: 'Heist Flatness', decimals: 2, suffix: '×' },
+    { key: 'sprunkProbTemp', label: 'Sprunk Flatness', decimals: 2, suffix: '×' },
   ];
 
   return defs.map((d) => {
@@ -652,6 +1045,7 @@ export function calibratePredictionModel(
   const heistFormat = detectCupFormat(state, 'ucl', Math.max(1, cutoffSeasonIndex));
 
   if (!enabled || cutoffSeasonIndex <= 1) {
+    const defParams = { ...DEFAULT_MODEL_HYPERPARAMS };
     return {
       enabled,
       isCalibrated: false,
@@ -677,14 +1071,18 @@ export function calibratePredictionModel(
       calibratedCupLogLoss: null,
       errorReductionPct: 0,
       brierReductionPct: 0,
-      params: { ...DEFAULT_MODEL_HYPERPARAMS },
-      paramDeltas: buildParamDeltas(DEFAULT_MODEL_HYPERPARAMS),
+      params: defParams,
+      leagueWeights: { ...DEFAULT_LEAGUE_EXPERT_WEIGHTS },
+      heistConfig: defaultCupConfig('heist', defParams),
+      sprunkConfig: defaultCupConfig('sprunk', defParams),
+      paramDeltas: buildParamDeltas(defParams),
       insights: [
         enabled
-          ? 'Log at least 2 completed seasons to activate walk-forward probabilistic calibration.'
+          ? 'Log at least 2 completed seasons to activate adaptive multi-expert calibration.'
           : 'Static baseline parameters active. Switch to Auto-Calibrated to learn from past seasons.',
       ],
       seasonAudit: [],
+      cupAudit: [],
     };
   }
 
@@ -717,15 +1115,20 @@ export function calibratePredictionModel(
         )
       : DEFAULT_MODEL_HYPERPARAMS.drawRate;
 
-  // 2. Build strict Leave-Future-Out walk-forward folds
+  // 2. Build strict Leave-Future-Out walk-forward folds for Leagues, Heist, and Sprunk
   const folds: CalibrationLeagueFold[] = [];
-  const cupSamples: CalibrationCupMatchSample[] = [];
+  const heistMatchSamples: CalibrationCupMatchSample[] = [];
+  const sprunkMatchSamples: CalibrationCupMatchSample[] = [];
+  const heistSeasonFolds: CalibrationCupSeasonFold[] = [];
+  const sprunkSeasonFolds: CalibrationCupSeasonFold[] = [];
   const evaluatedSeasonSet = new Set<number>();
 
   for (let s = 1; s < cutoffSeasonIndex; s++) {
     const rawProfiles = collectRawClubProfiles(state, s);
     const lineups = inferDivisionLineups(state, s);
-    const recencyWeight = Math.pow(0.9, Math.max(0, cutoffSeasonIndex - 1 - s));
+    const seasonsAgo = Math.max(0, cutoffSeasonIndex - 1 - s);
+    const leagueRegimeW = Math.pow(LEAGUE_REGIME_DECAY, seasonsAgo);
+    const cupRegimeW = Math.pow(CUP_REGIME_DECAY, seasonsAgo);
 
     for (const lg of ['premier', 'championship'] as const) {
       const actuals = getActualLeagueResults(state, lg, s);
@@ -746,7 +1149,8 @@ export function calibratePredictionModel(
       folds.push({
         seasonIndex: s,
         league: lg,
-        weight: recencyWeight * (isFullTable ? 1.0 : 0.45),
+        weight: Math.pow(0.86, seasonsAgo) * (isFullTable ? 1.0 : 0.45),
+        regimeWeight: leagueRegimeW * (isFullTable ? 1.0 : 0.45),
         rawProfiles,
         clubs,
         actuals,
@@ -756,24 +1160,66 @@ export function calibratePredictionModel(
     }
 
     const tierMap = new Map<string, LeagueId>();
-    lineups.eliteClubs.forEach((c) => tierMap.set(c.club, 'premier'));
+    const combinedField: { club: string; tier: LeagueId }[] = [];
+    lineups.eliteClubs.forEach((c) => {
+      if (!tierMap.has(c.club)) {
+        tierMap.set(c.club, 'premier');
+        combinedField.push({ club: c.club, tier: 'premier' });
+      }
+    });
     lineups.gellhornClubs.forEach((c) => {
-      if (!tierMap.has(c.club)) tierMap.set(c.club, 'championship');
+      if (!tierMap.has(c.club)) {
+        tierMap.set(c.club, 'championship');
+        combinedField.push({ club: c.club, tier: 'championship' });
+      }
     });
 
     for (const cupDef of [
-      { key: `ucl_${s}`, cupType: 'heist' as const, row: state.uclData[s] },
-      { key: `cup_${s}`, cupType: 'sprunk' as const, row: state.cupData[s] },
+      { key: `ucl_${s}`, cupType: 'heist' as const, row: state.uclData[s], samples: heistMatchSamples, seasonFolds: heistSeasonFolds },
+      { key: `cup_${s}`, cupType: 'sprunk' as const, row: state.cupData[s], samples: sprunkMatchSamples, seasonFolds: sprunkSeasonFolds },
     ]) {
       const arc = state.cupTournaments?.[cupDef.key];
       let addedFromArchive = false;
+      const semiFinalists = new Set<string>();
+      const groupParticipants: { club: string; qualified: boolean; groupSize: number; qualSpots: number }[] = [];
+      const arcParticipants = new Set<string>();
+      let arcWinner: string | null = null;
+      let arcRunnerUp: string | null = null;
+
+      if (arc?.groups?.length) {
+        arc.groups.forEach((g) => {
+          if (g.rows.length < 2) return;
+          const explicitQuals = g.rows.filter((r) => r.qualified).length;
+          const qualSpots = explicitQuals > 0 ? explicitQuals : Math.min(2, g.rows.length - 1);
+          g.rows.forEach((r, rIdx) => {
+            const c = cleanClubName(r.club, false);
+            if (!c) return;
+            arcParticipants.add(c);
+            const qualified = explicitQuals > 0 ? Boolean(r.qualified) : (r.pos || rIdx + 1) <= qualSpots;
+            groupParticipants.push({
+              club: c,
+              qualified,
+              groupSize: g.rows.length,
+              qualSpots,
+            });
+          });
+        });
+      }
+
       if (arc?.rounds?.length) {
         arc.rounds.forEach((rd) => {
+          const stageWeight = rd.code === 'F' ? 1.45 : rd.code === 'SF' ? 1.25 : rd.code === 'QF' ? 1.1 : 1.0;
           rd.matches.forEach((m) => {
             if (m.isBye) return;
             const h = cleanClubName(m.homeClub, false);
             const a = cleanClubName(m.awayClub, false);
             if (!h || !a || h === 'BYE' || a === 'BYE') return;
+            arcParticipants.add(h);
+            arcParticipants.add(a);
+            if (rd.code === 'SF' || rd.code === 'F') {
+              semiFinalists.add(h);
+              semiFinalists.add(a);
+            }
             let winner = m.winnerSide === 'home' ? h : m.winnerSide === 'away' ? a : '';
             if (!winner) {
               const hs = parseStatNumber(m.homeScore);
@@ -783,12 +1229,18 @@ export function calibratePredictionModel(
             if (!winner) return;
             const loser = winner === h ? a : winner === a ? h : '';
             if (!loser) return;
-            cupSamples.push({
+            if (rd.code === 'F') {
+              arcWinner = winner;
+              arcRunnerUp = loser;
+            }
+            cupDef.samples.push({
               seasonIndex: s,
               cupType: cupDef.cupType,
               winner,
               loser,
               isPens: m.decidedBy === 'PENS' || Boolean(m.penScore?.trim()),
+              stageWeight,
+              regimeWeight: cupRegimeW,
               rawProfiles,
               tierMap,
             });
@@ -796,36 +1248,87 @@ export function calibratePredictionModel(
           });
         });
       }
-      if (!addedFromArchive && cupDef.row) {
-        const w = cleanClubName(cupDef.row[1], false);
-        const l = cleanClubName(cupDef.row[4], false);
-        if (w && l && w !== l) {
-          cupSamples.push({
+
+      const rowWinner = cupDef.row ? cleanClubName(cupDef.row[1], false) || null : null;
+      const rowRunnerUp = cupDef.row ? cleanClubName(cupDef.row[4], false) || null : null;
+      const finalWinner = rowWinner || arcWinner;
+      const finalRunnerUp = rowRunnerUp || arcRunnerUp;
+
+      if (!addedFromArchive && finalWinner && finalRunnerUp && finalWinner !== finalRunnerUp) {
+        cupDef.samples.push({
+          seasonIndex: s,
+          cupType: cupDef.cupType,
+          winner: finalWinner,
+          loser: finalRunnerUp,
+          isPens: Boolean((cupDef.row?.[5] ?? '').trim() || (cupDef.row?.[6] ?? '').trim()),
+          stageWeight: 1.4,
+          regimeWeight: cupRegimeW,
+          rawProfiles,
+          tierMap,
+        });
+      }
+
+      if (finalWinner || groupParticipants.length >= 4) {
+        // Use actual archived participants when available (>= 6 clubs), else full combined pyramid field
+        const foldField: { club: string; tier: LeagueId }[] = [];
+        const seenF = new Set<string>();
+        if (arcParticipants.size >= 6) {
+          arcParticipants.forEach((c) => {
+            seenF.add(c);
+            foldField.push({ club: c, tier: tierMap.get(c) ?? 'premier' });
+          });
+        } else {
+          combinedField.forEach((item) => {
+            seenF.add(item.club);
+            foldField.push(item);
+          });
+        }
+        if (finalWinner && !seenF.has(finalWinner)) {
+          seenF.add(finalWinner);
+          foldField.push({ club: finalWinner, tier: tierMap.get(finalWinner) ?? 'premier' });
+        }
+        if (finalRunnerUp && !seenF.has(finalRunnerUp)) {
+          seenF.add(finalRunnerUp);
+          foldField.push({ club: finalRunnerUp, tier: tierMap.get(finalRunnerUp) ?? 'premier' });
+        }
+
+        if (foldField.length >= 4) {
+          cupDef.seasonFolds.push({
             seasonIndex: s,
             cupType: cupDef.cupType,
-            winner: w,
-            loser: l,
-            isPens: Boolean((cupDef.row[5] ?? '').trim() || (cupDef.row[6] ?? '').trim()),
+            regimeWeight: cupRegimeW,
+            field: foldField,
+            winner: finalWinner,
+            runnerUp: finalRunnerUp,
+            semiFinalists,
+            groupParticipants,
             rawProfiles,
-            tierMap,
           });
+          evaluatedSeasonSet.add(s);
         }
       }
     }
   }
+
+  const totalCupSamples = heistMatchSamples.length + sprunkMatchSamples.length;
 
   if (folds.length === 0) {
     const fallbackParams: ModelHyperparams = {
       ...DEFAULT_MODEL_HYPERPARAMS,
       drawRate: Math.round(calibratedDrawRate * 1000) / 1000,
     };
+    const heistCal = calibrateSingleCupCompetition('heist', heistMatchSamples, heistSeasonFolds, fallbackParams);
+    const sprunkCal = calibrateSingleCupCompetition('sprunk', sprunkMatchSamples, sprunkSeasonFolds, fallbackParams);
+    const combinedCupAudit = [...heistCal.audit, ...sprunkCal.audit].sort(
+      (a, b) => b.seasonIndex - a.seasonIndex || (a.cupType === 'heist' ? -1 : 1)
+    );
     return {
       enabled: true,
-      isCalibrated: empiricalDrawRate !== null,
+      isCalibrated: empiricalDrawRate !== null || totalCupSamples >= 2,
       cutoffSeasonIndex,
-      evaluatedSeasons: 0,
+      evaluatedSeasons: evaluatedSeasonSet.size,
       evaluatedClubSeasons: 0,
-      evaluatedCupSamples: cupSamples.length,
+      evaluatedCupSamples: totalCupSamples,
       empiricalDrawRate,
       baselinePtsMae: 0,
       calibratedPtsMae: 0,
@@ -840,31 +1343,41 @@ export function calibratePredictionModel(
       top3HitRate: 0,
       relegationHitRate: 0,
       champInTop3Rate: 0,
-      baselineCupLogLoss: null,
-      calibratedCupLogLoss: null,
+      baselineCupLogLoss: heistCal.config.baselineLogLoss ?? sprunkCal.config.baselineLogLoss,
+      calibratedCupLogLoss: heistCal.config.calibratedLogLoss ?? sprunkCal.config.calibratedLogLoss,
       errorReductionPct: 0,
       brierReductionPct: 0,
       params: fallbackParams,
+      leagueWeights: { ...DEFAULT_LEAGUE_EXPERT_WEIGHTS },
+      heistConfig: heistCal.config,
+      sprunkConfig: sprunkCal.config,
       paramDeltas: buildParamDeltas(fallbackParams),
-      insights: ['Log at least 2 full league seasons to activate multi-season probabilistic calibration.'],
+      insights: ['Log at least 2 full league seasons to activate multi-season league calibration.'],
       seasonAudit: [],
+      cupAudit: combinedCupAudit,
     };
   }
 
-  const baselineEval = evaluateLeagueFoldsAnalytical(folds, DEFAULT_MODEL_HYPERPARAMS, false);
+  const baselineEval = evaluateLeagueFoldsAnalytical(
+    folds,
+    DEFAULT_MODEL_HYPERPARAMS,
+    false,
+    DEFAULT_LEAGUE_EXPERT_WEIGHTS
+  );
 
   const bestParams: ModelHyperparams = {
     ...DEFAULT_MODEL_HYPERPARAMS,
     drawRate: Math.round(calibratedDrawRate * 1000) / 1000,
   };
-  let bestEval = evaluateLeagueFoldsAnalytical(folds, bestParams, false);
+  let bestLeagueWeights: LeagueExpertWeights = { ...DEFAULT_LEAGUE_EXPERT_WEIGHTS };
+  let bestEval = evaluateLeagueFoldsAnalytical(folds, bestParams, false, bestLeagueWeights);
 
-  // 3A. Coupled diagonal warm-start probes for correlated pairs:
-  // (ppgWeight vs gdWeight) and (logisticScale vs seasonVolatility)
-  const tryCandidate = (cand: ModelHyperparams) => {
-    const ev = evaluateLeagueFoldsAnalytical(folds, cand, false);
+  // 3A. Coupled diagonal warm-start probes for correlated pairs
+  const tryCandidate = (cand: ModelHyperparams, w: LeagueExpertWeights = bestLeagueWeights) => {
+    const ev = evaluateLeagueFoldsAnalytical(folds, cand, false, w);
     if (ev.loss < bestEval.loss - 1e-4) {
       Object.assign(bestParams, cand);
+      bestLeagueWeights = { ...w };
       bestEval = ev;
     }
   };
@@ -895,7 +1408,7 @@ export function calibratePredictionModel(
     });
   }
 
-  // 3B. Multi-scale coordinate + coupled conjugate refinement across all 14 league parameters
+  // 3B. Multi-scale coordinate + coupled conjugate refinement across league parameters
   const leagueSearchSpace: {
     key: keyof ModelHyperparams;
     min: number;
@@ -907,6 +1420,7 @@ export function calibratePredictionModel(
     { key: 'ppgWeight', min: 4.5, max: 14.5, steps: [1.8, 0.7, 0.25] },
     { key: 'gdWeight', min: 1.0, max: 7.5, steps: [1.1, 0.45, 0.18] },
     { key: 'logisticScale', min: 6.2, max: 18.0, steps: [2.0, 0.8, 0.3] },
+    { key: 'leagueProbTemp', min: 0.82, max: 1.55, steps: [0.16, 0.07, 0.03] },
     { key: 'reversionWeight', min: -4.2, max: 2.2, steps: [1.1, 0.45, 0.18] },
     { key: 'priorWeight', min: 0.22, max: 1.5, steps: [0.22, 0.09, 0.03] },
     { key: 'tierGap', min: 3.5, max: 12.5, steps: [1.5, 0.6, 0.22] },
@@ -930,7 +1444,6 @@ export function calibratePredictionModel(
         tryCandidate({ ...bestParams, [dim.key]: candidateVal });
       }
     }
-    // Coupled step after each pass on (ppgWeight, gdWeight) and (logisticScale, seasonVolatility)
     const dStep = pass === 0 ? 0.9 : pass === 1 ? 0.38 : 0.15;
     for (const dir of [-1, 1]) {
       tryCandidate({
@@ -946,53 +1459,92 @@ export function calibratePredictionModel(
     }
   }
 
-  // 4. Calibrate cup parity & cup pedigree minimizing knockout Log-Loss
-  let baselineCupLogLoss: number | null = null;
-  let calibratedCupLogLoss: number | null = null;
+  // 3C. Online Adaptive Hedge Meta-Learner for the 3 League Experts (balanced 2-4S regime decay)
+  const leagueExpertCandidates: { key: keyof LeagueExpertWeights; solo: LeagueExpertWeights }[] = [
+    { key: 'multiSeason', solo: { multiSeason: 1, momentum: 0, parity: 0 } },
+    { key: 'momentum', solo: { multiSeason: 0, momentum: 1, parity: 0 } },
+    { key: 'parity', solo: { multiSeason: 0, momentum: 0, parity: 1 } },
+  ];
+  const regimeFolds = folds.map((f) => ({ ...f, weight: f.regimeWeight }));
+  const lLosses: Record<keyof LeagueExpertWeights, number> = {
+    multiSeason: 0,
+    momentum: 0,
+    parity: 0,
+  };
+  for (const cand of leagueExpertCandidates) {
+    lLosses[cand.key] = evaluateLeagueFoldsAnalytical(regimeFolds, bestParams, false, cand.solo).loss;
+  }
+  const minLL = Math.min(lLosses.multiSeason, lLosses.momentum, lLosses.parity);
+  const lEta = Math.min(1.1, 0.35 + evaluatedSeasonSet.size * 0.08);
+  const rawLW = {
+    multiSeason: DEFAULT_LEAGUE_EXPERT_WEIGHTS.multiSeason * Math.exp(-lEta * (lLosses.multiSeason - minLL)),
+    momentum: DEFAULT_LEAGUE_EXPERT_WEIGHTS.momentum * Math.exp(-lEta * (lLosses.momentum - minLL)),
+    parity: DEFAULT_LEAGUE_EXPERT_WEIGHTS.parity * Math.exp(-lEta * (lLosses.parity - minLL)),
+  };
+  const rawLSum = Math.max(1e-9, rawLW.multiSeason + rawLW.momentum + rawLW.parity);
+  const lFloor = 0.08;
+  const lFree = 1 - lFloor * 3;
+  const hedgeLeagueWeights: LeagueExpertWeights = {
+    multiSeason: lFloor + lFree * (rawLW.multiSeason / rawLSum),
+    momentum: lFloor + lFree * (rawLW.momentum / rawLSum),
+    parity: lFloor + lFree * (rawLW.parity / rawLSum),
+  };
+  tryCandidate(bestParams, hedgeLeagueWeights);
 
-  if (cupSamples.length >= 2) {
-    const baseCup = evaluateCupLogLoss(cupSamples, DEFAULT_MODEL_HYPERPARAMS);
-    baselineCupLogLoss = Math.round(baseCup.rawLogLoss * 1000) / 1000;
-    let bestCup = evaluateCupLogLoss(cupSamples, bestParams);
-
-    const cupSearchSpace: {
-      key: keyof ModelHyperparams;
-      min: number;
-      max: number;
-      steps: number[];
-    }[] = [
-      { key: 'heistLogisticScale', min: 6.8, max: 19.0, steps: [2.2, 0.85, 0.3] },
-      { key: 'sprunkLogisticScale', min: 7.5, max: 22.0, steps: [2.4, 0.95, 0.35] },
-      { key: 'cupPedigreeScale', min: 0.2, max: 1.9, steps: [0.3, 0.12, 0.05] },
-    ];
-
-    for (let pass = 0; pass < 3; pass++) {
-      for (let p = 0; p < cupSearchSpace.length; p++) {
-        const dim = cupSearchSpace[p];
-        const step = dim.steps[pass];
-        const currentVal = bestParams[dim.key];
-        for (const dir of [-1, 1]) {
-          const candidateVal = Math.max(dim.min, Math.min(dim.max, currentVal + dir * step));
-          if (Math.abs(candidateVal - currentVal) < 1e-6) continue;
-          const cand: ModelHyperparams = { ...bestParams, [dim.key]: candidateVal };
-          const evCup = evaluateCupLogLoss(cupSamples, cand);
-          if (evCup.regLoss < bestCup.regLoss - 1e-4) {
-            bestParams[dim.key] = candidateVal;
-            bestCup = evCup;
-          }
-        }
+  // Simplex refinement on league expert weights
+  for (const wStep of [0.1, 0.04]) {
+    for (const k of ['multiSeason', 'momentum', 'parity'] as const) {
+      for (const dir of [-1, 1]) {
+        const nextW: LeagueExpertWeights = {
+          ...bestLeagueWeights,
+          [k]: Math.max(0.06, Math.min(0.84, bestLeagueWeights[k] + dir * wStep)),
+        };
+        const s = nextW.multiSeason + nextW.momentum + nextW.parity;
+        tryCandidate(bestParams, {
+          multiSeason: nextW.multiSeason / s,
+          momentum: nextW.momentum / s,
+          parity: nextW.parity / s,
+        });
       }
     }
-    calibratedCupLogLoss = Math.round(bestCup.rawLogLoss * 1000) / 1000;
   }
 
-  // Strict safety guard: never accept worse composite loss than static baseline
+  // Strict safety guard: never accept worse composite league loss than static baseline
   if (bestEval.loss > baselineEval.loss) {
     Object.assign(bestParams, DEFAULT_MODEL_HYPERPARAMS);
+    bestLeagueWeights = { ...DEFAULT_LEAGUE_EXPERT_WEIGHTS };
   }
 
+  // 4. Independent Self-Learning Multi-Stage Calibration for Leonida State Heist & Sprunk Cup
+  const heistCal = calibrateSingleCupCompetition('heist', heistMatchSamples, heistSeasonFolds, bestParams);
+  const sprunkCal = calibrateSingleCupCompetition('sprunk', sprunkMatchSamples, sprunkSeasonFolds, bestParams);
+
+  // Reflect learned cup physics cleanly into params for transparent diagnostics & downstream sync
+  bestParams.heistLogisticScale = Math.round(heistCal.config.logisticScale * 100) / 100;
+  bestParams.sprunkLogisticScale = Math.round(sprunkCal.config.logisticScale * 100) / 100;
+  bestParams.heistMatchChaos = Math.round(heistCal.config.matchChaosSigma * 100) / 100;
+  bestParams.sprunkMatchChaos = Math.round(sprunkCal.config.matchChaosSigma * 100) / 100;
+  bestParams.heistTierGapScale = Math.round(heistCal.config.tierGapScale * 1000) / 1000;
+  bestParams.sprunkTierGapScale = Math.round(sprunkCal.config.tierGapScale * 1000) / 1000;
+  bestParams.heistProbTemp = Math.round(heistCal.config.probTemperature * 100) / 100;
+  bestParams.sprunkProbTemp = Math.round(sprunkCal.config.probTemperature * 100) / 100;
+
+  // Combined weighted Cup Log-Loss across both cups
+  let baseCupLLNum = 0;
+  let calCupLLNum = 0;
+  let cupLLDen = 0;
+  for (const cfg of [heistCal.config, sprunkCal.config]) {
+    if (cfg.baselineLogLoss !== null && cfg.calibratedLogLoss !== null && cfg.evaluatedMatches > 0) {
+      baseCupLLNum += cfg.baselineLogLoss * cfg.evaluatedMatches;
+      calCupLLNum += cfg.calibratedLogLoss * cfg.evaluatedMatches;
+      cupLLDen += cfg.evaluatedMatches;
+    }
+  }
+  const baselineCupLogLoss = cupLLDen > 0 ? Math.round((baseCupLLNum / cupLLDen) * 1000) / 1000 : null;
+  const calibratedCupLogLoss = cupLLDen > 0 ? Math.round((calCupLLNum / cupLLDen) * 1000) / 1000 : null;
+
   // Final evaluation pass with full season-by-season audit ledger
-  const finalEval = evaluateLeagueFoldsAnalytical(folds, bestParams, true);
+  const finalEval = evaluateLeagueFoldsAnalytical(folds, bestParams, true, bestLeagueWeights);
 
   const baselineComposite = baselineEval.ptsRmse + 0.68 * baselineEval.rankMae;
   const calibratedComposite = finalEval.ptsRmse + 0.68 * finalEval.rankMae;
@@ -1013,13 +1565,17 @@ export function calibratePredictionModel(
         )
       : 0;
 
+  const combinedCupAudit = [...heistCal.audit, ...sprunkCal.audit].sort(
+    (a, b) => b.seasonIndex - a.seasonIndex || (a.cupType === 'heist' ? -1 : 1)
+  );
+
   const summary: ModelCalibrationSummary = {
     enabled: true,
     isCalibrated: true,
     cutoffSeasonIndex,
     evaluatedSeasons: evaluatedSeasonSet.size,
     evaluatedClubSeasons: finalEval.sampleCount,
-    evaluatedCupSamples: cupSamples.length,
+    evaluatedCupSamples: totalCupSamples,
     empiricalDrawRate,
     baselinePtsMae: Math.round(baselineEval.ptsMae * 100) / 100,
     calibratedPtsMae: Math.round(finalEval.ptsMae * 100) / 100,
@@ -1039,9 +1595,15 @@ export function calibratePredictionModel(
     errorReductionPct,
     brierReductionPct,
     params: bestParams,
+    leagueWeights: bestLeagueWeights,
+    heistConfig: heistCal.config,
+    sprunkConfig: sprunkCal.config,
     paramDeltas: buildParamDeltas(bestParams),
     insights: buildLearnedInsights(
       bestParams,
+      bestLeagueWeights,
+      heistCal.config,
+      sprunkCal.config,
       empiricalDrawRate,
       evaluatedSeasonSet.size,
       errorReductionPct,
@@ -1051,6 +1613,7 @@ export function calibratePredictionModel(
     seasonAudit: finalEval.seasonAudit.sort(
       (a, b) => b.seasonIndex - a.seasonIndex || (a.league === 'premier' ? -1 : 1)
     ),
+    cupAudit: combinedCupAudit,
   };
 
   if (CALIBRATION_CACHE.size >= 24) {
@@ -1093,7 +1656,8 @@ function simulateLeagueTable(
   simulations: number,
   seed: number,
   actualMap: Map<string, { pos: number; pts: number }>,
-  params: ModelHyperparams = DEFAULT_MODEL_HYPERPARAMS
+  params: ModelHyperparams = DEFAULT_MODEL_HYPERPARAMS,
+  leagueWeights: LeagueExpertWeights = DEFAULT_LEAGUE_EXPERT_WEIGHTS
 ): ProjectedLeagueRow[] {
   const n = clubs.length;
   if (n === 0) return [];
@@ -1107,7 +1671,8 @@ function simulateLeagueTable(
       item.origin,
       league,
       profiles,
-      params
+      params,
+      leagueWeights
     );
     const latestRec = prof?.history[prof.history.length - 1] ?? null;
 
@@ -1163,7 +1728,7 @@ function simulateLeagueTable(
   const simTie = new Float64Array(n);
   const simOrder = Array.from({ length: n }, (_, i) => i);
   const relCutoff = Math.max(1, n - 3);
-  const invScale = 1 / params.logisticScale;
+  const invScale = 1 / Math.max(4.5, params.logisticScale * params.leagueProbTemp);
   const roundsToPlay = Math.max(
     1,
     Math.min(4, Math.round(matchesPerSeason / Math.max(1, n - 1)))
@@ -1290,14 +1855,16 @@ function simulateCupTournament(
   actualRunnerUp: string | null,
   simulations: number,
   seed: number,
-  params: ModelHyperparams = DEFAULT_MODEL_HYPERPARAMS
+  params: ModelHyperparams = DEFAULT_MODEL_HYPERPARAMS,
+  cupConfig?: CupCalibrationConfig
 ): ProjectedCupRow[] {
   const n = combinedField.length;
   if (n === 0) return [];
 
   const rng = createRng(seed);
-  const logisticScale =
-    cupType === 'heist' ? params.heistLogisticScale : params.sprunkLogisticScale;
+  const cfg = cupConfig ?? defaultCupConfig(cupType, params);
+  const effScale = Math.max(5.5, cfg.logisticScale * cfg.probTemperature);
+  const matchChaosSigma = Math.max(1.2, cfg.matchChaosSigma);
   const gellhornFallback = Math.max(54, 71.0 - params.tierGap - 1.5);
 
   const entries = combinedField.map((item) => {
@@ -1305,22 +1872,19 @@ function simulateCupTournament(
     const defaultBase = item.tier === 'premier' ? 71.0 : gellhornFallback;
     const basePower = prof ? prof.basePower : defaultBase;
     const sigma = prof ? prof.ratingUncertainty : 4.8;
-    const cupEloDelta = prof?.cupEloDelta ?? 0;
-
-    const rawPedigree =
+    const pureCupElo =
       cupType === 'heist'
-        ? (prof?.recentHeistScore ?? 0) * 0.5 + (prof?.heistWins ?? 0) * 0.6
-        : (prof?.recentSprunkScore ?? 0) * 0.44 + (prof?.sprunkWins ?? 0) * 0.48;
-    const specificPedigree = rawPedigree * params.cupPedigreeScale;
+        ? prof?.heistEloDelta ?? prof?.cupEloDelta ?? 0
+        : prof?.sprunkEloDelta ?? prof?.cupEloDelta ?? 0;
+
+    // Adaptive 4-Expert Ensemble Rating (League Power + Pure Cup Specialist + Momentum + Parity)
+    const expRatings = computeCupExpertRatings(item.club, item.tier, cupType, profiles, params, cfg);
+    const cupRating = expRatings.ensemble;
+
     const shootoutEdge =
       prof && prof.shootoutPlayed >= 2
         ? Math.max(-0.08, Math.min(0.08, (prof.shootoutWins / prof.shootoutPlayed - 0.5) * 0.22))
         : 0;
-
-    const cupRating = Math.min(
-      98,
-      Math.max(46, basePower + Math.max(-2.2, Math.min(6.5, specificPedigree)) + cupEloDelta * 0.22)
-    );
 
     return {
       club: item.club,
@@ -1328,8 +1892,11 @@ function simulateCupTournament(
       powerRating: Math.round(basePower * 10) / 10,
       cupRating: Math.round(cupRating * 10) / 10,
       sigma,
-      totalSigma: Math.sqrt(sigma * sigma * 0.65 + params.seasonVolatility * params.seasonVolatility * 0.45),
-      cupEloDelta: Math.round(cupEloDelta * 10) / 10,
+      // Tournament-wide latent form uncertainty (separate from per-match knockout chaos shock!)
+      totalSigma: Math.sqrt(
+        sigma * sigma * 0.72 + params.seasonVolatility * params.seasonVolatility * 0.58
+      ),
+      cupEloDelta: Math.round(pureCupElo * 10) / 10,
       shootoutEdge,
       drawBias: prof?.drawBias ?? 0,
       priorWins: cupType === 'heist' ? prof?.heistWins ?? 0 : prof?.sprunkWins ?? 0,
@@ -1347,24 +1914,25 @@ function simulateCupTournament(
   const pool = new Int32Array(n);
   const nextRound = new Int32Array(n);
 
-  // Knockout tie with realistic Regulation -> Extra Time / Penalty Shootout compression
+  // Knockout tie with independent per-match chaos shock + Regulation -> ET / Penalty Shootout
   const playKnockoutTie = (a: number, b: number): number => {
-    const diff = simRatings[a] - simRatings[b];
+    const matchShock = (sampleGaussian(rng) - sampleGaussian(rng)) * matchChaosSigma * 0.7071;
+    const diff = simRatings[a] - simRatings[b] + matchShock;
     const pDrawBase = Math.max(
       0.13,
       Math.min(0.36, params.drawRate + (entries[a].drawBias + entries[b].drawBias) * 0.4)
     );
     const pDraw90 = Math.max(0.11, pDrawBase * Math.exp(-(diff * diff) / 390));
-    const pWinA90 = (1 - pDraw90) / (1 + Math.exp(-diff / logisticScale));
+    const pWinA90 = (1 - pDraw90) / (1 + Math.exp(-diff / effScale));
     const r = rng();
     if (r < pWinA90) return a;
     if (r < pWinA90 + pDraw90) {
-      // Drawn after 90' -> Extra Time + Shootout (much tighter odds + shootout composure)
+      // Drawn after 90' -> Extra Time + Shootout (compressed odds + shootout composure)
       const pETPenA = Math.max(
         0.15,
         Math.min(
           0.85,
-          1 / (1 + Math.exp(-diff / (logisticScale * 1.9))) +
+          1 / (1 + Math.exp(-diff / (effScale * 1.9))) +
             (entries[a].shootoutEdge - entries[b].shootoutEdge)
         )
       );
@@ -1372,11 +1940,6 @@ function simulateCupTournament(
     }
     return b;
   };
-
-  // Pre-sorted index order by rating for pot seeding in Groups+KO mode
-  const ratedOrder = Array.from({ length: n }, (_, i) => i).sort(
-    (a, b) => entries[b].cupRating - entries[a].cupRating
-  );
 
   // Check if Groups + Knockouts can cleanly fit the field
   const canRunGroups =
@@ -1397,6 +1960,8 @@ function simulateCupTournament(
   const gPts = new Int32Array(12);
   const gGd = new Int32Array(12);
   const gTie = new Float64Array(12);
+  const qualScore = new Float64Array(n);
+  const qualOrder = Array.from({ length: n }, (_, i) => i);
 
   const runKnockoutFromPool = (initialCount: number) => {
     let currentCount = initialCount;
@@ -1455,12 +2020,25 @@ function simulateCupTournament(
     }
 
     if (canRunGroups) {
-      // If more clubs exist than group stage slots, top-rated + random qualifiers enter groups
-      // (top 75% by rating qualify directly; remaining slots open to field)
       for (let g = 0; g < gCount; g++) groupMembers[g].length = 0;
 
-      // Pot-seeded draw across groups: split active participants into pots of size gCount
-      const activeIndices = ratedOrder.slice(0, groupSlotsNeeded);
+      // Realistic qualification & noisy pot seeding (prevents deterministic top-N lock-in & allows groups of death!)
+      const eliteBoost =
+        format.empiricalEliteShare !== null
+          ? (format.empiricalEliteShare - 0.5) * 9.0
+          : 2.5;
+      for (let i = 0; i < n; i++) {
+        const defBonus = entries[i].isDefending ? 8.5 : 0;
+        const tierAdj = entries[i].tier === 'premier' ? eliteBoost : -eliteBoost * 0.45;
+        qualScore[i] =
+          entries[i].cupRating +
+          defBonus +
+          tierAdj +
+          sampleGaussian(rng) * (3.8 + matchChaosSigma * 0.35);
+      }
+      qualOrder.sort((a, b) => qualScore[b] - qualScore[a]);
+      const activeIndices = qualOrder.slice(0, groupSlotsNeeded);
+
       const numPots = Math.ceil(activeIndices.length / gCount);
       for (let pot = 0; pot < numPots; pot++) {
         const potSlice = activeIndices.slice(pot * gCount, (pot + 1) * gCount);
@@ -1475,7 +2053,7 @@ function simulateCupTournament(
         }
       }
 
-      // Simulate each group's round-robin matches with real PTS & GD
+      // Simulate each group's round-robin matches with per-match chaos shock, PTS & GD
       const winners: number[] = [];
       const runnersUp: number[] = [];
       const extraQuals: number[] = [];
@@ -1494,9 +2072,15 @@ function simulateCupTournament(
             for (let j = i + 1; j < mLen; j++) {
               const a = members[i];
               const b = members[j];
-              const diff = simRatings[a] - simRatings[b];
-              const pDraw = Math.max(0.11, params.drawRate * Math.exp(-(diff * diff) / 390));
-              const pWinA = (1 - pDraw) / (1 + Math.exp(-diff / logisticScale));
+              const grpShock =
+                (sampleGaussian(rng) - sampleGaussian(rng)) * matchChaosSigma * 0.65;
+              const diff = simRatings[a] - simRatings[b] + grpShock;
+              const pDrawBase = Math.max(
+                0.13,
+                Math.min(0.36, params.drawRate + (entries[a].drawBias + entries[b].drawBias) * 0.4)
+              );
+              const pDraw = Math.max(0.11, pDrawBase * Math.exp(-(diff * diff) / 390));
+              const pWinA = (1 - pDraw) / (1 + Math.exp(-diff / effScale));
               const r = rng();
               if (r < pWinA) {
                 gPts[i] += 3;
@@ -1641,6 +2225,7 @@ export function computePreSeasonForecast(
     groupSize: 0,
     qualifiersPerGroup: 0,
     doubleRoundRobinGroups: false,
+    empiricalEliteShare: null,
     label: 'Open Knockout Draw',
     sourceNote: 'Default format',
   };
@@ -1709,7 +2294,8 @@ export function computePreSeasonForecast(
     simulations,
     baseSeed + 17,
     actualElite,
-    params
+    params,
+    calibration.leagueWeights
   );
 
   const gellhornTable = simulateLeagueTable(
@@ -1720,7 +2306,8 @@ export function computePreSeasonForecast(
     simulations,
     baseSeed + 53,
     actualGellhorn,
-    params
+    params,
+    calibration.leagueWeights
   );
 
   const seenCup = new Set<string>();
@@ -1767,7 +2354,8 @@ export function computePreSeasonForecast(
     actualHeistRunnerUp,
     simulations,
     baseSeed + 101,
-    params
+    params,
+    calibration.heistConfig
   );
 
   const sprunkOdds = simulateCupTournament(
@@ -1780,7 +2368,8 @@ export function computePreSeasonForecast(
     actualSprunkRunnerUp,
     simulations,
     baseSeed + 199,
-    params
+    params,
+    calibration.sprunkConfig
   );
 
   // Unified Combined Power Rankings across both tiers
@@ -1932,7 +2521,8 @@ export function computeOverUnderachievers(
       backtestSims,
       seed,
       actualMap,
-      foldCal.params
+      foldCal.params,
+      foldCal.leagueWeights
     );
 
     for (const row of projected) {
@@ -2029,10 +2619,12 @@ export function computeOverUnderachievers(
 function buildRemainingSchedules(
   remainingPerClub: number[],
   scheduleCount: number,
+  maxMeetingsPerPair: number,
   rng: () => number
 ): { pairsA: Int32Array; pairsB: Int32Array; soloClubs: Int32Array }[] {
   const n = remainingPerClub.length;
   const schedules: { pairsA: Int32Array; pairsB: Int32Array; soloClubs: Int32Array }[] = [];
+  const cap = Math.max(1, maxMeetingsPerPair);
 
   for (let s = 0; s < scheduleCount; s++) {
     const need = Int32Array.from(remainingPerClub);
@@ -2041,7 +2633,7 @@ function buildRemainingSchedules(
     const pairsB: number[] = [];
     const order = Array.from({ length: n }, (_, i) => i);
 
-    for (let guard = 0; guard < n * n; guard++) {
+    for (let guard = 0; guard < n * n * cap; guard++) {
       for (let i = n - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1));
         const tmp = order[i];
@@ -2057,9 +2649,9 @@ function buildRemainingSchedules(
       for (let k = 1; k < n && need[u] > 0; k++) {
         const v = order[k];
         if (need[v] <= 0) break;
-        if (playedTogether[u * n + v]) continue;
-        playedTogether[u * n + v] = 1;
-        playedTogether[v * n + u] = 1;
+        if (playedTogether[u * n + v] >= cap) continue;
+        playedTogether[u * n + v]++;
+        playedTogether[v * n + u]++;
         need[u]--;
         need[v]--;
         pairsA.push(u);
@@ -2160,7 +2752,8 @@ export function simulateMidSeasonTable(
         2500,
         baseSeed,
         new Map(),
-        params
+        params,
+        calibration.leagueWeights
       );
       preSeasonTable.forEach((row) => {
         preSeasonMap.set(row.club, {
@@ -2193,14 +2786,30 @@ export function simulateMidSeasonTable(
   const maxPlayed = Math.max(0, ...sortedInput.map((r) => r.mp || r.w + r.d + r.l));
   const seasonMatches = Math.max(inferredSeasonMatches, n - 1, maxPlayed);
 
+  // Self-calibrated Mid-Season regime factor: volatile/fast-shifting metas trust live table faster;
+  // dynasty/low-volatility leagues hold tighter to historical prior.
+  const volFactor = Math.max(
+    0.58,
+    Math.min(1.38, DEFAULT_MODEL_HYPERPARAMS.seasonVolatility / Math.max(1.2, params.seasonVolatility))
+  );
+  const metaSpeedFactor = Math.max(
+    0.72,
+    Math.min(1.28, params.recencyDecay / DEFAULT_MODEL_HYPERPARAMS.recencyDecay)
+  );
+  const adaptivePriorScale = 0.72 * Math.sqrt(volFactor * metaSpeedFactor);
+
   const entries = sortedInput.map((r, idx) => {
     const preBaseline = preSeasonMap.get(r.club);
     const prof = profiles.get(r.club);
-    const preSeasonPower = preBaseline
-      ? preBaseline.powerRating
-      : prof
-      ? prof.basePower
-      : tierBase;
+    const fallbackExp = computeLeagueExpertRatings(
+      r.club,
+      'returning',
+      league,
+      profiles,
+      params,
+      calibration.leagueWeights
+    );
+    const preSeasonPower = preBaseline ? preBaseline.powerRating : fallbackExp.ensemble;
     const preSeasonSigma = preBaseline
       ? preBaseline.uncertainty
       : prof
@@ -2212,12 +2821,11 @@ export function simulateMidSeasonTable(
     const currentPts = r.pts > 0 || (r.w === 0 && r.d === 0) ? r.pts : r.w * 3 + r.d;
     const currentGd = parseStatNumber(r.gd) ?? 0;
 
-    // Personal Bayesian prior precision:
-    // Stable veterans (σ ≈ 1.8) require more matches to shift; uncertain/promoted clubs (σ ≈ 4.5) adapt faster!
+    // Self-calibrated personal Bayesian prior precision
     const sigmaRatio = 2.6 / Math.max(1.2, preSeasonSigma);
     const personalPriorGames = Math.max(
-      6.5,
-      Math.min(22, sigmaRatio * sigmaRatio * seasonMatches * 0.72)
+      4.5,
+      Math.min(24, sigmaRatio * sigmaRatio * seasonMatches * adaptivePriorScale)
     );
     const seasonWeight = played > 0 ? played / (played + personalPriorGames) : 0;
 
@@ -2234,7 +2842,9 @@ export function simulateMidSeasonTable(
       Math.max(-1.8, Math.min(1.8, inSeasonLuckResidual * params.reversionWeight * 0.65));
     const inSeasonScore = Math.max(52, Math.min(89, rawInSeasonScore));
 
-    const maxShift = 3.5 + 8.5 * Math.min(1, played / Math.max(1, seasonMatches));
+    const maxShift =
+      (3.2 + params.seasonVolatility * 0.35) +
+      (8.2 + params.seasonVolatility * 0.45) * Math.min(1, played / Math.max(1, seasonMatches));
     const rawDelta = seasonWeight * (inSeasonScore - preSeasonPower);
     const clampedDelta = Math.max(-maxShift, Math.min(maxShift, rawDelta));
     const livePower = Math.max(48, Math.min(94, preSeasonPower + clampedDelta));
@@ -2286,9 +2896,11 @@ export function simulateMidSeasonTable(
   const rng = createRng(seedHash);
 
   const scheduleCount = 64;
+  const maxMeetingsPerPair = Math.max(1, Math.min(4, Math.round(seasonMatches / Math.max(1, n - 1))));
   const schedules = buildRemainingSchedules(
     entries.map((e) => e.remainingMp),
     scheduleCount,
+    maxMeetingsPerPair,
     rng
   );
 
@@ -2305,7 +2917,7 @@ export function simulateMidSeasonTable(
   const simTie = new Float64Array(n);
   const simOrder = Array.from({ length: n }, (_, i) => i);
   const relCutoff = Math.max(1, n - 3);
-  const invScale = 1 / params.logisticScale;
+  const invScale = 1 / Math.max(4.5, params.logisticScale * params.leagueProbTemp);
 
   for (let sim = 0; sim < simCount; sim++) {
     for (let i = 0; i < n; i++) {

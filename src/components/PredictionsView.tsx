@@ -1037,6 +1037,216 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               </div>
             )}
 
+            {/* Compact Adaptive Regime Weights (2-4S Auto-Shift) */}
+            {forecast.calibration.isCalibrated && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                {/* Leagues Regime */}
+                <div className="bg-white/[0.025] border border-white/10 px-3 py-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider">
+                    <span className="text-white font-semibold">League Regime</span>
+                    <span style={{ color: 'var(--sw-muted)' }}>2–4S Adaptive</span>
+                  </div>
+                  <div className="h-1.5 w-full flex overflow-hidden rounded-[1px] bg-white/[0.06]">
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.leagueWeights.multiSeason * 100)}%`,
+                        backgroundColor: 'var(--sw-promo)',
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.leagueWeights.momentum * 100)}%`,
+                        backgroundColor: '#fbbf24',
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.leagueWeights.parity * 100)}%`,
+                        backgroundColor: 'rgba(255,255,255,0.4)',
+                      }}
+                    />
+                  </div>
+                  <div className="text-[10px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
+                    Power {Math.round(forecast.calibration.leagueWeights.multiSeason * 100)}% · Form{' '}
+                    {Math.round(forecast.calibration.leagueWeights.momentum * 100)}% · Parity{' '}
+                    {Math.round(forecast.calibration.leagueWeights.parity * 100)}%
+                  </div>
+                </div>
+
+                {/* Leonida State Heist Regime */}
+                <div className="bg-white/[0.025] border border-white/10 px-3 py-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider">
+                    <span className="font-semibold text-[#fbbf24]">Heist (UCL) Regime</span>
+                    <span style={{ color: 'var(--sw-muted)' }}>
+                      ±{forecast.calibration.heistConfig.matchChaosSigma.toFixed(1)} chaos
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full flex overflow-hidden rounded-[1px] bg-white/[0.06]">
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.heistConfig.weights.leaguePower * 100)}%`,
+                        backgroundColor: 'rgba(255,255,255,0.72)',
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.heistConfig.weights.cupSpecialist * 100)}%`,
+                        backgroundColor: '#fbbf24',
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.heistConfig.weights.momentum * 100)}%`,
+                        backgroundColor: 'var(--sw-promo)',
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.heistConfig.weights.parity * 100)}%`,
+                        backgroundColor: 'rgba(251, 113, 133, 0.75)',
+                      }}
+                    />
+                  </div>
+                  <div className="text-[10px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
+                    Lge {Math.round(forecast.calibration.heistConfig.weights.leaguePower * 100)}% · Spec{' '}
+                    {Math.round(forecast.calibration.heistConfig.weights.cupSpecialist * 100)}% · Mom{' '}
+                    {Math.round(forecast.calibration.heistConfig.weights.momentum * 100)}% · Par{' '}
+                    {Math.round(forecast.calibration.heistConfig.weights.parity * 100)}%
+                  </div>
+                </div>
+
+                {/* Sprunk Cup Regime */}
+                <div className="bg-white/[0.025] border border-white/10 px-3 py-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider">
+                    <span className="font-semibold" style={{ color: 'var(--sw-promo)' }}>
+                      Sprunk Cup Regime
+                    </span>
+                    <span style={{ color: 'var(--sw-muted)' }}>
+                      ±{forecast.calibration.sprunkConfig.matchChaosSigma.toFixed(1)} chaos
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full flex overflow-hidden rounded-[1px] bg-white/[0.06]">
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.sprunkConfig.weights.leaguePower * 100)}%`,
+                        backgroundColor: 'rgba(255,255,255,0.72)',
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.sprunkConfig.weights.cupSpecialist * 100)}%`,
+                        backgroundColor: 'var(--sw-promo)',
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.sprunkConfig.weights.momentum * 100)}%`,
+                        backgroundColor: '#fbbf24',
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: `${Math.round(forecast.calibration.sprunkConfig.weights.parity * 100)}%`,
+                        backgroundColor: 'rgba(251, 113, 133, 0.75)',
+                      }}
+                    />
+                  </div>
+                  <div className="text-[10px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
+                    Lge {Math.round(forecast.calibration.sprunkConfig.weights.leaguePower * 100)}% · Spec{' '}
+                    {Math.round(forecast.calibration.sprunkConfig.weights.cupSpecialist * 100)}% · Mom{' '}
+                    {Math.round(forecast.calibration.sprunkConfig.weights.momentum * 100)}% · Par{' '}
+                    {Math.round(forecast.calibration.sprunkConfig.weights.parity * 100)}%
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Compact Cup & UCL Out-of-Sample Backtest Ledger */}
+            {forecast.calibration.isCalibrated && forecast.calibration.cupAudit.length > 0 && (
+              <div className="border border-white/10 bg-white/[0.02] overflow-x-auto">
+                <div className="px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-white">
+                    Cup &amp; Heist Out-of-Sample Audit
+                  </span>
+                  <span className="text-[10px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
+                    Latest {Math.min(6, forecast.calibration.cupAudit.length)} of{' '}
+                    {forecast.calibration.cupAudit.length} evaluated tournaments
+                  </span>
+                </div>
+                <table className="w-full border-collapse tabular-nums text-[11px]">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                      <th className="py-1.5 px-3 text-left">SZN</th>
+                      <th className="py-1.5 px-2 text-left">COMPETITION</th>
+                      <th className="py-1.5 px-2 text-left">PRE-CUP FAVORITE</th>
+                      <th className="py-1.5 px-2 text-left">ACTUAL WINNER</th>
+                      <th className="py-1.5 px-3 text-right">MATCH LL</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {forecast.calibration.cupAudit.slice(0, 6).map((audit) => {
+                      const hitExact =
+                        audit.predictedFav.toLowerCase() === audit.actualWinner.toLowerCase();
+                      return (
+                        <tr
+                          key={`${audit.seasonIndex}-${audit.cupType}`}
+                          className="border-b border-white/[0.06] last:border-b-0 hover:bg-white/[0.03]"
+                        >
+                          <td className="py-1.5 px-3 text-left">
+                            <button
+                              type="button"
+                              onClick={() => onOpenSeasonSummary(audit.seasonIndex)}
+                              className="font-semibold text-white hover:underline"
+                            >
+                              S{audit.seasonIndex + 1}
+                            </button>
+                          </td>
+                          <td
+                            className="py-1.5 px-2 text-left whitespace-nowrap"
+                            style={{
+                              color: audit.cupType === 'heist' ? '#fbbf24' : 'var(--sw-promo)',
+                            }}
+                          >
+                            {audit.cupType === 'heist' ? 'Leonida Heist' : 'Sprunk Cup'}
+                          </td>
+                          <td className="py-1.5 px-2 text-left text-white/80 uppercase truncate max-w-[180px]">
+                            {audit.predictedFav}{' '}
+                            <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                              ({audit.predictedFavWinPct.toFixed(1)}%)
+                            </span>
+                          </td>
+                          <td className="py-1.5 px-2 text-left whitespace-nowrap">
+                            <span
+                              className="uppercase font-semibold"
+                              style={{ color: hitExact ? 'var(--sw-promo)' : '#ffffff' }}
+                            >
+                              {audit.actualWinner}
+                            </span>
+                            {audit.actualWinnerPredRank !== null && (
+                              <span
+                                className="ml-1.5 text-[10px]"
+                                style={{
+                                  color:
+                                    audit.actualWinnerPredRank <= 5
+                                      ? 'var(--sw-promo)'
+                                      : 'var(--sw-muted)',
+                                }}
+                              >
+                                (pred #{audit.actualWinnerPredRank})
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-1.5 px-3 text-right text-white/85">
+                            {audit.matchLogLoss !== null ? audit.matchLogLoss.toFixed(3) : '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
             {/* Learned Parameter Shifts Grid */}
             {forecast.calibration.isCalibrated && (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
@@ -1083,14 +1293,15 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 </ul>
               </div>
               <div className="space-y-1">
-                <div className="text-white font-semibold">How Prediction Engine v2 Works:</div>
+                <div className="text-white font-semibold">How Adaptive Engine v3 Works:</div>
                 <p>
-                  Each club receives a season-normalized strength rating plus Bayesian uncertainty
-                  (±σ), combining league PPG, goal difference, Pythagorean luck regression,
-                  cross-division Cup Match Elo, and trophy pedigree. Walk-forward calibration tunes
-                  all parameters on prior seasons alone against Points MAE, Rank Error, Probabilistic
-                  Brier Score, and Cup Log-Loss, while auto-detected cup structures simulate groups,
-                  extra time, and shootouts.
+                  Runs competing forecasting experts simultaneously—League Power, decoupled Pure Cup
+                  Specialist Elo (never reset by league standings), Recent Momentum, and Flat
+                  Parity—and continuously shifts weight over a 2–4 season horizon based on strict
+                  out-of-sample accuracy across league tables, group exits, knockout ties, and
+                  trophy winners. Independent per-match chaos shocks prevent overconfident cup
+                  favorites while automatically swinging back to league strength whenever league
+                  dominance returns.
                 </p>
               </div>
             </div>

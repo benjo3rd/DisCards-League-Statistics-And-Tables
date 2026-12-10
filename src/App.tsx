@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import type {
   AppState,
   CategoryId,
@@ -20,6 +21,20 @@ import {
   saveStateToStorage,
 } from './utils/storage';
 import { countLoggedSeasons } from './utils/analytics';
+import {
+  auth,
+  checkIsAdminUser,
+  isOfflineFileMode,
+  signInWithGoogle,
+  signOutUser,
+} from './firebase';
+import {
+  createEmptyCloudTracker,
+  loadCloudArchive,
+  subscribeToArchiveCoreUpdates,
+  syncArchiveDiffToCloud,
+  type CloudArchiveTracker,
+} from './utils/cloudSync';
 import { Sidebar } from './components/Sidebar';
 import { LeagueTableView } from './components/LeagueTableView';
 import { FullTablesView, type SaveFullTableOptions } from './components/FullTablesView';
@@ -97,16 +112,33 @@ export default function App() {
   const [selectedDossierClub, setSelectedDossierClub] = useState<string>(
     () => initialLoad.state.clubsData[0] ?? ''
   );
-  const [saveLabel, setSaveLabel] = useState<'ready' | 'saved'>('ready');
+  const [saveLabel, setSaveLabel] = useState<
+    'ready' | 'saved' | 'saving' | 'cloud_saved' | 'cloud_error'
+  >('ready');
   const [clearModalOpen, setClearModalOpen] = useState(false);
   const [dataSyncOpen, setDataSyncOpen] = useState(false);
   const [bridgePulseKey, setBridgePulseKey] = useState(0);
 
+  // Firebase Auth & Cloud Sync state
+  const [authReady, setAuthReady] = useState<boolean>(isOfflineFileMode);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [cloudReady, setCloudReady] = useState<boolean>(false);
+  const [cloudExists, setCloudExists] = useState<boolean>(false);
+  const [cloudBusy, setCloudBusy] = useState<boolean>(false);
+  const [cloudMessage, setCloudMessage] = useState<string>('');
+
   const saveTimerRef = useRef<number | null>(null);
+  const cloudSyncTimerRef = useRef<number | null>(null);
+  const cloudTrackerRef = useRef<CloudArchiveTracker>(createEmptyCloudTracker());
+  const skipNextCloudSyncRef = useRef<boolean>(false);
+  const lastOwnCloudWriteAtRef = useRef<number>(0);
+  const appStateRef = useRef<AppState>(appState);
   const isFirstRender = useRef(true);
   const soundEnabledRef = useRef(displayPrefs.soundEnabled);
   const themeRef = useRef(displayPrefs.theme);
 
+  appStateRef.current = appState;
   soundEnabledRef.current = displayPrefs.soundEnabled;
   themeRef.current = displayPrefs.theme;
 
@@ -119,24 +151,232 @@ export default function App() {
     saveDisplayPrefs(displayPrefs);
   }, [displayPrefs]);
 
+  // 1. Firebase Auth Readiness Gate
+  useEffect(() => {
+    if (isOfflineFileMode) {
+      setAuthReady(true);
+      return;
+    }
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+      if (!user) {
+        setIsAdmin(false);
+        setAuthReady(true);
+        return;
+      }
+      void checkIsAdminUser(user).then((adminOk) => {
+        setIsAdmin(adminOk);
+        setAuthReady(true);
+      });
+    });
+    return unsubscribe;
+  }, []);
+
+  // 2. Initial Public Cloud Archive Load (once auth gate is ready)
+  useEffect(() => {
+    if (!authReady || isOfflineFileMode) return;
+    let cancelled = false;
+
+    const hydrateFromCloud = async () => {
+      try {
+        const res = await loadCloudArchive({
+          activeCategory: appStateRef.current.activeCategory,
+          activeTab: appStateRef.current.activeTab,
+          currentPage: appStateRef.current.currentPage,
+          summarySeason: appStateRef.current.summarySeason,
+        });
+        if (cancelled) return;
+        cloudTrackerRef.current = res.tracker;
+        setCloudExists(res.exists);
+        if (res.exists && res.state) {
+          skipNextCloudSyncRef.current = true;
+          setAppState(res.state);
+          saveStateToStorage(res.state);
+          setSelectedDossierClub((prev) => prev || res.state?.clubsData[0] || '');
+        }
+      } catch (err) {
+        console.error('Initial cloud archive load failed:', err);
+      } finally {
+        if (!cancelled) setCloudReady(true);
+      }
+    };
+
+    void hydrateFromCloud();
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady]);
+
+  // 3. Lightweight Single-Doc Live Update Listener for Public Visitors & Multi-Device Sync
+  useEffect(() => {
+    if (!authReady || !cloudReady || !cloudExists || isOfflineFileMode) return;
+    const unsubscribe = subscribeToArchiveCoreUpdates(() => {
+      // Ignore our own recent save echo within 4 seconds
+      if (Date.now() - lastOwnCloudWriteAtRef.current < 4000) return;
+      void loadCloudArchive({
+        activeCategory: appStateRef.current.activeCategory,
+        activeTab: appStateRef.current.activeTab,
+        currentPage: appStateRef.current.currentPage,
+        summarySeason: appStateRef.current.summarySeason,
+      })
+        .then((res) => {
+          cloudTrackerRef.current = res.tracker;
+          if (res.exists && res.state) {
+            skipNextCloudSyncRef.current = true;
+            setAppState(res.state);
+            saveStateToStorage(res.state);
+          }
+        })
+        .catch((err) => {
+          console.error('Live cloud refresh failed:', err);
+        });
+    });
+    return unsubscribe;
+  }, [authReady, cloudReady, cloudExists]);
+
+  // 4. Local Cache Save + Debounced Owner-Only Diff Cloud Sync
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
       return;
     }
     saveStateToStorage(appState);
+
+    if (skipNextCloudSyncRef.current) {
+      skipNextCloudSyncRef.current = false;
+      return;
+    }
+
+    if (isAdmin && authUser && cloudReady && !isOfflineFileMode) {
+      if (cloudSyncTimerRef.current) window.clearTimeout(cloudSyncTimerRef.current);
+      cloudSyncTimerRef.current = window.setTimeout(() => {
+        setSaveLabel('saving');
+        lastOwnCloudWriteAtRef.current = Date.now();
+        void syncArchiveDiffToCloud(appStateRef.current, authUser.uid, cloudTrackerRef.current)
+          .then(({ writes }) => {
+            if (writes > 0) {
+              setCloudExists(true);
+              setSaveLabel('cloud_saved');
+              if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+              saveTimerRef.current = window.setTimeout(() => setSaveLabel('ready'), 2000);
+            } else {
+              setSaveLabel('ready');
+            }
+          })
+          .catch((err) => {
+            console.error('Cloud diff sync failed:', err);
+            setSaveLabel('cloud_error');
+          });
+      }, 1500);
+      return;
+    }
+
     setSaveLabel('saved');
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => {
       setSaveLabel('ready');
     }, 1500);
-  }, [appState]);
+  }, [appState, isAdmin, authUser, cloudReady]);
 
   useEffect(() => {
     return () => {
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      if (cloudSyncTimerRef.current) window.clearTimeout(cloudSyncTimerRef.current);
     };
   }, []);
+
+  const handleSignInOwner = useCallback(async () => {
+    if (cloudBusy) return;
+    setCloudBusy(true);
+    setCloudMessage('');
+    try {
+      const user = await signInWithGoogle();
+      const adminOk = await checkIsAdminUser(user);
+      setAuthUser(user);
+      setIsAdmin(adminOk);
+      if (adminOk) {
+        setCloudMessage('Signed in as owner. Edits now sync live to Firebase.');
+      } else if (user) {
+        setCloudMessage('Signed in with read-only viewer access.');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sign-in cancelled.';
+      if (!msg.includes('popup-closed-by-user')) {
+        setCloudMessage(msg);
+      }
+    } finally {
+      setCloudBusy(false);
+    }
+  }, [cloudBusy]);
+
+  const handleSignOutOwner = useCallback(async () => {
+    if (cloudBusy) return;
+    setCloudBusy(true);
+    setCloudMessage('');
+    try {
+      await signOutUser();
+      setAuthUser(null);
+      setIsAdmin(false);
+      setCloudMessage('Signed out.');
+    } finally {
+      setCloudBusy(false);
+    }
+  }, [cloudBusy]);
+
+  const handlePushLocalToCloud = useCallback(async () => {
+    if (!isAdmin || !authUser || cloudBusy) return;
+    setCloudBusy(true);
+    setCloudMessage('');
+    setSaveLabel('saving');
+    try {
+      lastOwnCloudWriteAtRef.current = Date.now();
+      const { writes } = await syncArchiveDiffToCloud(
+        appStateRef.current,
+        authUser.uid,
+        cloudTrackerRef.current,
+        true
+      );
+      setCloudExists(true);
+      setSaveLabel('cloud_saved');
+      setCloudMessage(`Published archive to Firebase (${writes} document${writes === 1 ? '' : 's'} synced).`);
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(() => setSaveLabel('ready'), 2500);
+    } catch (err) {
+      setSaveLabel('cloud_error');
+      setCloudMessage(err instanceof Error ? err.message : 'Failed to push archive to cloud.');
+    } finally {
+      setCloudBusy(false);
+    }
+  }, [isAdmin, authUser, cloudBusy]);
+
+  const handlePullCloudArchive = useCallback(async () => {
+    if (cloudBusy) return;
+    setCloudBusy(true);
+    setCloudMessage('');
+    try {
+      const res = await loadCloudArchive({
+        activeCategory: appStateRef.current.activeCategory,
+        activeTab: appStateRef.current.activeTab,
+        currentPage: appStateRef.current.currentPage,
+        summarySeason: appStateRef.current.summarySeason,
+      });
+      cloudTrackerRef.current = res.tracker;
+      setCloudExists(res.exists);
+      if (res.exists && res.state) {
+        skipNextCloudSyncRef.current = true;
+        setAppState(res.state);
+        saveStateToStorage(res.state);
+        setSelectedDossierClub(res.state.clubsData[0] ?? '');
+        setCloudMessage('Loaded latest archive from Firebase.');
+      } else {
+        setCloudMessage('No cloud archive published yet.');
+      }
+    } catch (err) {
+      setCloudMessage(err instanceof Error ? err.message : 'Failed to load cloud archive.');
+    } finally {
+      setCloudBusy(false);
+    }
+  }, [cloudBusy]);
 
   const loggedSeasons = useMemo(() => countLoggedSeasons(appState), [appState]);
   const pageMeta = getPageMeta(appState.activeTab, appState.summarySeason);
@@ -678,14 +918,16 @@ export default function App() {
     });
   }, []);
 
-  const showClearButton = ![
-    'race',
-    'history',
-    'cabinet',
-    'alltime',
-    'dynasties',
-    'predictions',
-  ].includes(appState.activeTab);
+  const showClearButton =
+    (isAdmin || isOfflineFileMode) &&
+    ![
+      'race',
+      'history',
+      'cabinet',
+      'alltime',
+      'dynasties',
+      'predictions',
+    ].includes(appState.activeTab);
 
   return (
     <div className="relative min-h-screen flex flex-col bg-transparent text-[var(--sw-bright)]">
@@ -723,6 +965,11 @@ export default function App() {
         displayPrefs={displayPrefs}
         saveLabel={saveLabel}
         showClearButton={showClearButton}
+        isAdmin={isAdmin}
+        authEmail={authUser?.email ?? null}
+        authBusy={cloudBusy}
+        onSignInOwner={() => void handleSignInOwner()}
+        onSignOutOwner={() => void handleSignOutOwner()}
         onSelectTab={handleSelectTab}
         onChangeTheme={handleChangeTheme}
         onToggleSound={handleToggleSound}
@@ -886,7 +1133,12 @@ export default function App() {
             )}
 
             {appState.activeTab === 'race' && (
-              <BarChartRaceView state={appState} theme={displayPrefs.theme} />
+              <BarChartRaceView
+                state={appState}
+                theme={displayPrefs.theme}
+                onInspectClub={handleInspectClub}
+                onOpenSeasonSummary={handleOpenSeasonSummary}
+              />
             )}
 
             {appState.activeTab === 'clubs' && (
@@ -936,11 +1188,20 @@ export default function App() {
         onCancel={() => setClearModalOpen(false)}
       />
 
-      {/* Backup & Restore / Browser Data Transfer Modal */}
+      {/* Backup & Restore / Firebase Cloud Sync Modal */}
       <DataSyncModal
         open={dataSyncOpen}
         state={appState}
         sourceKey={sourceKey}
+        authEmail={authUser?.email ?? null}
+        isAdmin={isAdmin}
+        cloudExists={cloudExists}
+        cloudBusy={cloudBusy}
+        cloudMessage={cloudMessage}
+        onSignInOwner={handleSignInOwner}
+        onSignOutOwner={handleSignOutOwner}
+        onPushToCloud={handlePushLocalToCloud}
+        onPullFromCloud={handlePullCloudArchive}
         onImportState={handleImportState}
         onClose={() => setDataSyncOpen(false)}
       />
