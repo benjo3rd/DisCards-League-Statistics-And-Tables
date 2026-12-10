@@ -1,0 +1,367 @@
+import React from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { AppState } from '../types';
+import { calcPts } from '../utils/storage';
+import { ClubCrest } from './ClubCrest';
+
+export type SummaryDatasetKey =
+  | 'premier'
+  | 'relegation'
+  | 'championship'
+  | 'ucl'
+  | 'cup';
+
+interface SeasonSummaryViewProps {
+  state: AppState;
+  onChangeSeason: (seasonIndex: number) => void;
+  onUpdateField: (
+    dataset: SummaryDatasetKey,
+    seasonIdx: number,
+    fieldIdx: number,
+    value: string
+  ) => void;
+}
+
+export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
+  state,
+  onChangeSeason,
+  onUpdateField,
+}) => {
+  const idx = state.summarySeason;
+  const premRow = state.premierData[idx] || [`S${idx + 1}`, ...Array(21).fill('')];
+  const relRow = state.relegationData[idx] || [`S${idx + 1}`, ...Array(21).fill('')];
+  const champRow = state.championshipData[idx] || [`S${idx + 1}`, ...Array(21).fill('')];
+  const uclRow = state.uclData[idx] || [`S${idx + 1}`, '', '', '', '', '', ''];
+  const cupRow = state.cupData[idx] || [`S${idx + 1}`, '', '', '', '', '', ''];
+
+  const latestLoggedIdx = (() => {
+    for (let i = 99; i >= 0; i--) {
+      if (
+        state.premierData[i]?.[1]?.trim() ||
+        state.championshipData[i]?.[1]?.trim() ||
+        state.uclData[i]?.[1]?.trim() ||
+        state.cupData[i]?.[1]?.trim()
+      ) {
+        return i;
+      }
+    }
+    return 0;
+  })();
+
+  const renderLeagueBox = (
+    title: string,
+    subtitle: string,
+    dataset: 'premier' | 'relegation' | 'championship',
+    row: string[],
+    posLabels: [string, string, string],
+    accentColor: string
+  ) => {
+    const slots = [
+      { pos: posLabels[0], club: 1, mp: 2, w: 3, d: 4, l: 5, gd: 6 },
+      { pos: posLabels[1], club: 8, mp: 9, w: 10, d: 11, l: 12, gd: 13 },
+      { pos: posLabels[2], club: 15, mp: 16, w: 17, d: 18, l: 19, gd: 20 },
+    ];
+
+    return (
+      <section className="sw-panel overflow-hidden flex flex-col">
+        <div
+          className="px-3.5 py-2 border-b flex items-baseline justify-between gap-2"
+          style={{
+            backgroundColor: 'var(--sw-surface-elevated)',
+            borderColor: 'var(--sw-border)',
+          }}
+        >
+          <h3
+            className="font-display text-sm tracking-wider uppercase truncate"
+            style={{ color: accentColor }}
+          >
+            {title}
+          </h3>
+          <span
+            className="font-mono-tech text-[10px] uppercase shrink-0"
+            style={{ color: 'var(--sw-muted)' }}
+          >
+            {subtitle}
+          </span>
+        </div>
+
+        <div className="overflow-x-auto flex-1">
+          <table className="w-full border-collapse font-mono-tech tabular-nums min-w-[350px]">
+            <thead>
+              <tr
+                className="border-b border-[var(--sw-border)] text-[10px]"
+                style={{ color: 'var(--sw-muted)' }}
+              >
+                <th className="py-1.5 px-2 text-left w-10">POS</th>
+                <th className="py-1.5 px-1.5 text-left">CLUB</th>
+                <th className="py-1.5 px-0.5 text-center w-8">MP</th>
+                <th className="py-1.5 px-0.5 text-center w-7">W</th>
+                <th className="py-1.5 px-0.5 text-center w-7">D</th>
+                <th className="py-1.5 px-0.5 text-center w-7">L</th>
+                <th className="py-1.5 px-0.5 text-center w-9">GD</th>
+                <th className="py-1.5 px-2 text-right w-10 text-white">PTS</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--sw-dim)]">
+              {slots.map((s, sIdx) => (
+                <tr key={s.pos} className="hover:bg-[var(--sw-surface-hover)] transition-colors">
+                  <td
+                    className="py-1.5 px-2 text-[11px] font-bold whitespace-nowrap"
+                    style={{ color: sIdx === 0 ? accentColor : 'var(--sw-muted)' }}
+                  >
+                    {s.pos}
+                  </td>
+                  <td className="py-1.5 px-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
+                        {(row[s.club] ?? '').trim() ? (
+                          <ClubCrest
+                            name={row[s.club]}
+                            clubMeta={state.clubMeta}
+                            size={19}
+                          />
+                        ) : null}
+                      </span>
+                      <input
+                        type="text"
+                        list="clubsDatalist"
+                        value={row[s.club] ?? ''}
+                        onChange={(e) => onUpdateField(dataset, idx, s.club, e.target.value)}
+                        placeholder="—"
+                        className="sw-cell-input w-full min-w-0 px-1 py-0.5 text-xs uppercase font-bold"
+                        style={{ color: sIdx === 0 ? accentColor : 'var(--sw-num)' }}
+                      />
+                    </div>
+                  </td>
+                  {([s.mp, s.w, s.d, s.l, s.gd] as const).map((field) => (
+                    <td key={field} className="py-1.5 px-0.5">
+                      <input
+                        type="text"
+                        value={row[field] ?? ''}
+                        onChange={(e) => onUpdateField(dataset, idx, field, e.target.value)}
+                        className="sw-cell-input sw-cell-num w-full px-0.5 py-0.5 text-xs text-center"
+                      />
+                    </td>
+                  ))}
+                  <td
+                    className="py-1.5 px-2 text-right text-xs font-bold"
+                    style={{ color: sIdx === 0 ? accentColor : '#ffffff' }}
+                  >
+                    {calcPts(row[s.w], row[s.d])}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  };
+
+  const renderCupBox = (
+    title: string,
+    accentColor: string,
+    dataset: 'ucl' | 'cup',
+    row: string[]
+  ) => {
+    const hasPen = Boolean((row[5] ?? '').trim() || (row[6] ?? '').trim());
+    return (
+      <section className="sw-panel overflow-hidden flex flex-col">
+        <div
+          className="px-3.5 py-2 border-b flex items-center justify-between gap-2"
+          style={{
+            backgroundColor: 'var(--sw-surface-elevated)',
+            borderColor: 'var(--sw-border)',
+          }}
+        >
+          <h3
+            className="font-display text-sm tracking-wider uppercase"
+            style={{ color: accentColor }}
+          >
+            {title}
+          </h3>
+          <div className="flex items-center gap-1.5 font-mono-tech text-[11px]">
+            <span style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}>PEN</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={row[5] ?? ''}
+              onChange={(e) => onUpdateField(dataset, idx, 5, e.target.value)}
+              placeholder="-"
+              aria-label={`${title} winner penalties`}
+              className="sw-cell-input w-8 py-0.5 text-center text-[11px] font-bold border border-[var(--sw-dim)]"
+              style={{
+                color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)',
+                borderColor: hasPen ? 'var(--sw-holo)' : 'var(--sw-dim)',
+              }}
+            />
+            <span style={{ color: 'var(--sw-muted)' }}>-</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={row[6] ?? ''}
+              onChange={(e) => onUpdateField(dataset, idx, 6, e.target.value)}
+              placeholder="-"
+              aria-label={`${title} runner-up penalties`}
+              className="sw-cell-input w-8 py-0.5 text-center text-[11px] font-bold border border-[var(--sw-dim)]"
+              style={{
+                color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)',
+                borderColor: hasPen ? 'var(--sw-holo)' : 'var(--sw-dim)',
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="p-3.5 flex-1 flex items-center">
+          <div className="w-full grid grid-cols-[1fr_44px_14px_44px_1fr] items-center gap-1.5 font-mono-tech">
+            <div className="flex items-center justify-end gap-1.5 min-w-0">
+              <input
+                type="text"
+                list="clubsDatalist"
+                value={row[1] ?? ''}
+                onChange={(e) => onUpdateField(dataset, idx, 1, e.target.value)}
+                placeholder="WINNER"
+                className="sw-cell-input w-full min-w-0 px-1.5 py-1.5 text-xs text-right uppercase font-bold"
+                style={{ color: accentColor }}
+              />
+              <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
+                {(row[1] ?? '').trim() ? (
+                  <ClubCrest name={row[1]} clubMeta={state.clubMeta} size={22} />
+                ) : null}
+              </span>
+            </div>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={row[2] ?? ''}
+              onChange={(e) => onUpdateField(dataset, idx, 2, e.target.value)}
+              placeholder="0"
+              aria-label={`${title} winner score`}
+              className="sw-cell-input sw-cell-num w-full px-1 py-1 text-center text-base font-bold"
+            />
+            <span className="text-center font-bold text-sm" style={{ color: 'var(--sw-muted)' }}>
+              -
+            </span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={row[3] ?? ''}
+              onChange={(e) => onUpdateField(dataset, idx, 3, e.target.value)}
+              placeholder="0"
+              aria-label={`${title} runner-up score`}
+              className="sw-cell-input sw-cell-num w-full px-1 py-1 text-center text-base font-bold"
+            />
+            <div className="flex items-center justify-start gap-1.5 min-w-0">
+              <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
+                {(row[4] ?? '').trim() ? (
+                  <ClubCrest name={row[4]} clubMeta={state.clubMeta} size={22} />
+                ) : null}
+              </span>
+              <input
+                type="text"
+                list="clubsDatalist"
+                value={row[4] ?? ''}
+                onChange={(e) => onUpdateField(dataset, idx, 4, e.target.value)}
+                placeholder="RUNNER-UP"
+                className="sw-cell-input w-full min-w-0 px-1.5 py-1.5 text-xs text-left uppercase font-bold"
+                style={{ color: 'var(--sw-num)' }}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  };
+
+  return (
+    <div className="space-y-3.5">
+      {/* Compact Season Navigation Bar */}
+      <div
+        className="sw-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
+        style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+      >
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            disabled={idx === 0}
+            onClick={() => onChangeSeason(Math.max(0, idx - 1))}
+            className="sw-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs disabled:opacity-35 whitespace-nowrap shrink-0"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            Prev
+          </button>
+
+          <select
+            value={idx}
+            onChange={(e) => onChangeSeason(parseInt(e.target.value, 10))}
+            aria-label="Select season"
+            className="sw-input px-3 py-1.5 text-xs font-mono-tech font-bold"
+          >
+            {Array.from({ length: 100 }, (_, i) => (
+              <option key={i} value={i}>
+                Season {i + 1} (S{i + 1})
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            disabled={idx === 99}
+            onClick={() => onChangeSeason(Math.min(99, idx + 1))}
+            className="sw-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs disabled:opacity-35 whitespace-nowrap shrink-0"
+          >
+            Next
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="font-mono-tech text-[11px] hidden sm:inline" style={{ color: 'var(--sw-muted)' }}>
+            Inline editable · auto-saved
+          </span>
+          <button
+            type="button"
+            onClick={() => onChangeSeason(latestLoggedIdx)}
+            className="sw-btn px-3 py-1.5 text-xs font-mono-tech whitespace-nowrap shrink-0"
+          >
+            Latest: S{latestLoggedIdx + 1}
+          </button>
+        </div>
+      </div>
+
+      {/* Row 1: Symmetric 3-Column League Standings Deck */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3.5 items-stretch">
+        {renderLeagueBox(
+          'Vice City Elite',
+          'Top 3',
+          'premier',
+          premRow,
+          ['1ST', '2ND', '3RD'],
+          '#fbbf24'
+        )}
+        {renderLeagueBox(
+          'Elite Relegation',
+          'To Gellhorn',
+          'relegation',
+          relRow,
+          ['REL 1', 'REL 2', 'LAST'],
+          'var(--sw-danger)'
+        )}
+        {renderLeagueBox(
+          'Port Gellhorn Reg.',
+          'Promoted',
+          'championship',
+          champRow,
+          ['1ST', '2ND', '3RD'],
+          'var(--sw-promo)'
+        )}
+      </div>
+
+      {/* Row 2: Symmetric 2-Column Cup Finals Deck */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
+        {renderCupBox('Leonida State Heist Final', '#fbbf24', 'ucl', uclRow)}
+        {renderCupBox('Sprunk Cup Final', 'var(--sw-promo)', 'cup', cupRow)}
+      </div>
+    </div>
+  );
+};

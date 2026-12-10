@@ -1,0 +1,6 @@
+{
+  "name": "Pip-Boy 3000 — Mojave Wasteland League Archives",
+  "description": "100-season Mojave Wasteland football league archive, coefficient rankings, club dossiers, animated bar chart race, knockout brackets, UCL draw, and penalty shootout simulator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

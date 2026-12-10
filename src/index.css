@@ -1,0 +1,649 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   GTA 6 MENU DESIGN SYSTEM — VICE CITY / LEONIDA ARCHIVES
+   Inspired directly by the GTA 6 pause/settings menu aesthetic:
+   - Velvety plum-to-orchid gradient canvas with bottom-right palm silhouettes
+   - Crisp condensed uppercase headers (Barlow Condensed) + hairline rules
+   - Sharp rectangular solid-white active tabs (#FFFFFF) with deep plum ink
+   - Signature white-to-fade horizontal focus/selection sweep bars
+   - Dark translucent plum content planes with subtle 1px hairline borders
+   ========================================================================== */
+
+:root,
+[data-theme="republic"] {
+  /* Default GTA 6 Menu: Vice Plum (Deep Twilight Plum -> Dusty Orchid Magenta) */
+  --sw-primary: #ffffff;
+  --sw-primary-2: #f4e6fb;
+  --sw-holo: #f0abfc;
+  --sw-holo-glow: rgba(255, 255, 255, 0.24);
+  --sw-bright: #ffffff;
+  --sw-num: #ffffff;
+  --sw-secondary: #f3d5ff;
+  --sw-muted: rgba(255, 255, 255, 0.66);
+  --sw-dim: rgba(255, 255, 255, 0.08);
+  --sw-border: rgba(255, 255, 255, 0.16);
+  --sw-border-strong: rgba(255, 255, 255, 0.36);
+  --sw-surface: rgba(34, 16, 48, 0.56);
+  --sw-surface-solid: #2b143c;
+  --sw-surface-elevated: rgba(42, 20, 58, 0.72);
+  --sw-surface-hover: rgba(255, 255, 255, 0.1);
+  --sw-bg: #36194a;
+  --sw-bg-deep: #241033;
+  --sw-glow: rgba(255, 255, 255, 0.18);
+  --sw-glow-soft: rgba(255, 255, 255, 0.08);
+  --sw-danger: #ff6b8b;
+  --sw-promo: #5ef2b3;
+  --sw-on-primary: #1c0d29;
+  --sw-edge-hi: rgba(255, 255, 255, 0.08);
+  --sw-header-bg: rgba(44, 20, 62, 0.78);
+  --sw-subbar-bg: rgba(30, 14, 44, 0.42);
+  --sw-footer-bg: rgba(28, 12, 41, 0.55);
+  --sw-px: 0px;
+  --sw-py: 0px;
+}
+
+[data-theme="holonet"] {
+  /* Ocean Night: Deep Midnight Indigo -> Royal Twilight Violet */
+  --sw-primary: #ffffff;
+  --sw-primary-2: #dff6ff;
+  --sw-holo: #7dd3fc;
+  --sw-holo-glow: rgba(125, 211, 252, 0.25);
+  --sw-bright: #ffffff;
+  --sw-num: #ffffff;
+  --sw-secondary: #bae6fd;
+  --sw-muted: rgba(226, 236, 255, 0.66);
+  --sw-dim: rgba(255, 255, 255, 0.08);
+  --sw-border: rgba(255, 255, 255, 0.15);
+  --sw-border-strong: rgba(255, 255, 255, 0.34);
+  --sw-surface: rgba(18, 20, 46, 0.62);
+  --sw-surface-solid: #151738;
+  --sw-surface-elevated: rgba(24, 27, 60, 0.78);
+  --sw-surface-hover: rgba(255, 255, 255, 0.1);
+  --sw-bg: #17183a;
+  --sw-bg-deep: #0f1028;
+  --sw-glow: rgba(125, 211, 252, 0.2);
+  --sw-glow-soft: rgba(125, 211, 252, 0.09);
+  --sw-danger: #ff6b8b;
+  --sw-promo: #5ef2b3;
+  --sw-on-primary: #11132e;
+  --sw-edge-hi: rgba(255, 255, 255, 0.08);
+  --sw-header-bg: rgba(20, 21, 50, 0.8);
+  --sw-subbar-bg: rgba(14, 15, 38, 0.46);
+  --sw-footer-bg: rgba(14, 15, 36, 0.58);
+}
+
+[data-theme="empire"] {
+  /* Sunset Dusk: Deep Aubergine -> Warm Rose Burgundy */
+  --sw-primary: #ffffff;
+  --sw-primary-2: #ffefd6;
+  --sw-holo: #fcd34d;
+  --sw-holo-glow: rgba(252, 211, 77, 0.25);
+  --sw-bright: #ffffff;
+  --sw-num: #ffffff;
+  --sw-secondary: #fde68a;
+  --sw-muted: rgba(255, 236, 224, 0.68);
+  --sw-dim: rgba(255, 255, 255, 0.08);
+  --sw-border: rgba(255, 255, 255, 0.16);
+  --sw-border-strong: rgba(255, 255, 255, 0.36);
+  --sw-surface: rgba(42, 16, 34, 0.58);
+  --sw-surface-solid: #331329;
+  --sw-surface-elevated: rgba(54, 21, 44, 0.74);
+  --sw-surface-hover: rgba(255, 255, 255, 0.1);
+  --sw-bg: #3b1730;
+  --sw-bg-deep: #260d1f;
+  --sw-glow: rgba(252, 211, 77, 0.2);
+  --sw-glow-soft: rgba(252, 211, 77, 0.09);
+  --sw-danger: #ff6b7e;
+  --sw-promo: #5ef2b3;
+  --sw-on-primary: #260d1f;
+  --sw-edge-hi: rgba(255, 255, 255, 0.08);
+  --sw-header-bg: rgba(48, 18, 38, 0.8);
+  --sw-subbar-bg: rgba(34, 12, 28, 0.44);
+  --sw-footer-bg: rgba(32, 11, 26, 0.56);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--sw-bg);
+    /* Velvety GTA 6 Menu Plum-to-Orchid Diagonal Wash */
+    background-image:
+      radial-gradient(ellipse 92% 78% at 82% 8%, rgba(154, 68, 139, 0.62), transparent 66%),
+      radial-gradient(ellipse 72% 68% at 14% 92%, rgba(34, 14, 52, 0.74), transparent 68%),
+      linear-gradient(128deg, #321847 0%, #4b215e 42%, #6b2e74 78%, #7d367d 100%);
+    background-attachment: fixed;
+    color: var(--sw-bright);
+    font-family: "Plus Jakarta Sans", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Ocean Night */
+  [data-theme="holonet"] body {
+    background-image:
+      radial-gradient(ellipse 88% 72% at 84% 10%, rgba(72, 66, 152, 0.56), transparent 66%),
+      radial-gradient(ellipse 70% 64% at 12% 94%, rgba(12, 14, 38, 0.78), transparent 68%),
+      linear-gradient(132deg, #131433 0%, #1f204e 46%, #2f2868 82%, #3a3077 100%);
+  }
+
+  /* Sunset Dusk */
+  [data-theme="empire"] body {
+    background-image:
+      radial-gradient(ellipse 88% 72% at 84% 10%, rgba(168, 72, 98, 0.56), transparent 66%),
+      radial-gradient(ellipse 70% 64% at 12% 94%, rgba(36, 11, 28, 0.78), transparent 68%),
+      linear-gradient(132deg, #2b1224 0%, #4a1c38 46%, #6a2847 82%, #7d3250 100%);
+  }
+
+  * {
+    border-color: var(--sw-border);
+  }
+
+  :focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+}
+
+/* Typography — Authentic GTA 6 Condensed Sans + Clean Geometric Body */
+.font-display {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-wrap: balance;
+}
+
+.font-script {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.font-body {
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-text-glow {
+  text-shadow: 0 1px 8px rgba(18, 6, 28, 0.35);
+}
+
+.sw-num {
+  color: var(--sw-num);
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Crisp GTA Bold White Cash Display ($1227 / $14.5M) */
+.sw-cash {
+  color: #ffffff;
+  font-family: "Barlow Condensed", "JetBrains Mono", sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 10px rgba(16, 6, 26, 0.45);
+}
+
+/* ==========================================================================
+   TRANSITIONS (Compositor-only: transform & opacity)
+   ========================================================================== */
+@keyframes vc-mood-flash {
+  0% {
+    opacity: 0.24;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.sw-bridge-pulse {
+  animation: vc-mood-flash 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ==========================================================================
+   GTA 6 MENU SURFACES
+   Sharp architectural dark-plum translucent rectangles (2px corners)
+   with hairline borders — matching the Minimap Blip Size preview frame.
+   ========================================================================== */
+.sw-panel {
+  position: relative;
+  background: var(--sw-surface);
+  border: 1px solid var(--sw-border);
+  backdrop-filter: blur(12px);
+  border-radius: 2px;
+}
+
+.sw-panel-elevated {
+  position: relative;
+  overflow: hidden;
+  background: var(--sw-surface-elevated);
+  border: 1px solid var(--sw-border-strong);
+  box-shadow: 0 14px 36px rgba(14, 5, 24, 0.34);
+  backdrop-filter: blur(16px);
+  border-radius: 2px;
+}
+
+.sw-holo-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.sw-title-cartridge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ==========================================================================
+   GTA 6 MENU BUTTONS & CONTROLS
+   Sharp 2px corners, high-contrast crisp solid white primary actions,
+   subtle translucent hairline secondary buttons.
+   ========================================================================== */
+.sw-btn {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 2px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
+  font-weight: 600;
+  transition:
+    color 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 100ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sw-btn:hover:not(:disabled) {
+  color: var(--sw-on-primary);
+  background: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #ffffff 65%,
+    rgba(255, 255, 255, 0.85) 100%
+  );
+  border-color: #ffffff;
+}
+
+.sw-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Signature GTA 6 Solid White Primary CTA with Deep Plum Ink */
+.sw-btn-primary {
+  position: relative;
+  border: 1px solid #ffffff;
+  border-radius: 2px;
+  color: var(--sw-on-primary);
+  background: #ffffff;
+  font-weight: 700;
+  transition:
+    background-color 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 100ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sw-btn-primary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.sw-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Sprunk Mint Confirm CTA */
+.sw-btn-confirm {
+  position: relative;
+  border: 1px solid rgba(134, 249, 198, 0.7);
+  border-radius: 2px;
+  color: #092418;
+  background: #5ef2b3;
+  font-weight: 700;
+  transition: filter 130ms ease, transform 100ms ease;
+}
+
+.sw-btn-confirm:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* Danger CTA */
+.sw-btn-danger {
+  position: relative;
+  border: 1px solid rgba(255, 148, 170, 0.55);
+  border-radius: 2px;
+  color: #ffffff;
+  background: #d92d57;
+  font-weight: 700;
+  transition: filter 130ms ease, transform 100ms ease;
+}
+
+.sw-btn-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+@layer components {
+  /* Sharp Square Icon Button */
+  .sw-circle-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
+    transition:
+      color 130ms ease,
+      border-color 130ms ease,
+      background-color 130ms ease,
+      transform 100ms ease;
+  }
+
+  .sw-circle-btn:hover:not(:disabled) {
+    border-color: #ffffff;
+    background: #ffffff;
+    color: var(--sw-on-primary);
+  }
+}
+
+/* ==========================================================================
+   GTA 6 HORIZONTAL MENU TABS (Exact "CONTROL SCHEME | CONTROLLER | UI" bar)
+   Sharp solid white active block with deep plum text; clean translucent strip
+   ========================================================================== */
+.vc-pause-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 15px;
+  border-radius: 1px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.vc-pause-tab-idle {
+  color: rgba(255, 255, 255, 0.84);
+  background: transparent;
+}
+
+.vc-pause-tab-idle:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.vc-pause-tab-active {
+  color: var(--sw-on-primary);
+  background: #ffffff;
+}
+
+/* GTA 6 Contextual Sub-Tab Item */
+.vc-subtab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 1px;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    color 120ms ease,
+    background 120ms ease;
+}
+
+.vc-subtab-idle {
+  color: rgba(255, 255, 255, 0.72);
+  background: transparent;
+}
+
+.vc-subtab-idle:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.vc-subtab-active {
+  color: var(--sw-on-primary);
+  background: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #ffffff 62%,
+    rgba(255, 255, 255, 0.82) 100%
+  );
+  font-weight: 700;
+}
+
+/* Signature GTA 6 White-to-Fade Focus Bar (Mobile Drawer & Interactive List Rows) */
+.sw-nav-item {
+  position: relative;
+  border-radius: 1px;
+  transition: color 120ms ease, background 120ms ease;
+}
+
+.sw-nav-item-idle {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.sw-nav-item-idle:hover {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.08) 70%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  color: #ffffff;
+}
+
+.sw-nav-item-active {
+  background: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #ffffff 58%,
+    rgba(255, 255, 255, 0.72) 86%,
+    rgba(255, 255, 255, 0.34) 100%
+  );
+  color: var(--sw-on-primary);
+  font-weight: 700;
+}
+
+/* Signature GTA 6 Settings-Style List Row */
+.gta-menu-row {
+  position: relative;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.gta-menu-row:hover {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.07) 68%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+}
+
+/* Modal Header Tag */
+.sw-modal-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  border-radius: 2px;
+  border: 1px solid var(--sw-border-strong);
+  background: var(--sw-surface-elevated);
+}
+
+/* Inputs & Editable Data Cells */
+.sw-input {
+  background-color: rgba(24, 10, 36, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border-radius: 2px;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.sw-input:hover {
+  border-color: rgba(255, 255, 255, 0.44);
+}
+
+.sw-input:focus {
+  border-color: #ffffff;
+  background-color: rgba(24, 10, 36, 0.85);
+  outline: none;
+}
+
+select.sw-input option {
+  background-color: var(--sw-surface-solid);
+  color: #ffffff;
+}
+
+.sw-cell-input {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--sw-bright);
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  border-radius: 2px;
+  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+}
+
+.sw-cell-input::placeholder {
+  color: var(--sw-muted);
+  opacity: 0.45;
+}
+
+.sw-cell-input:hover {
+  background-color: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.sw-cell-input:focus {
+  background-color: #ffffff;
+  color: var(--sw-on-primary) !important;
+  font-weight: 700;
+  outline: none;
+  border-color: #ffffff;
+}
+
+.sw-cell-num {
+  color: var(--sw-num);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-bridge-pulse,
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Hidden scrollbar utility for clean horizontal tab strips on narrow screens */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Slim GTA 6 Vertical Scrollbar (matches the thin white-translucent bar in the screenshot) */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+/* Range scrubber */
+.sw-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.18);
+  height: 5px;
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.sw-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  border: 1px solid rgba(28, 13, 41, 0.5);
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.sw-scrubber::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  border: 1px solid rgba(28, 13, 41, 0.5);
+  background: #ffffff;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   COMPACT / MOBILE-SCREENSHOT TABLE MODE
+   Tightens cell padding and keeps every table crisp, dense, and phone-legible
+   when captured as a vertical screenshot.
+   ========================================================================== */
+[data-compact-tables="true"] table th,
+[data-compact-tables="true"] table td {
+  padding-top: 0.3125rem;
+  padding-bottom: 0.3125rem;
+}
+
+[data-compact-tables="true"] .compact-table-frame {
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+[data-compact-tables="true"] .compact-table-frame-wide {
+  max-width: 700px;
+  margin-left: auto;
+  margin-right: auto;
+}
+

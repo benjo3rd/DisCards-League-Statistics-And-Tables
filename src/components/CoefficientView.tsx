@@ -1,0 +1,358 @@
+import React, { useMemo, useState } from 'react';
+import { ExternalLink } from 'lucide-react';
+import type { AppState } from '../types';
+import {
+  computeCoefficientRankings,
+  formatMoneyGained,
+  getWantedStars,
+} from '../utils/analytics';
+import { ClubCrest } from './ClubCrest';
+import { WantedStars } from './StarWarsHud';
+
+interface CoefficientViewProps {
+  state: AppState;
+  compactTables?: boolean;
+  onInspectClub: (clubName: string) => void;
+}
+
+export const CoefficientView: React.FC<CoefficientViewProps> = ({
+  state,
+  compactTables = false,
+  onInspectClub,
+}) => {
+  const [showAll, setShowAll] = useState(false);
+  const rankings = useMemo(() => computeCoefficientRankings(state), [state]);
+
+  const maxCoef = Math.max(rankings[0]?.coefficient ?? 1, 1);
+  const displayRows = showAll
+    ? rankings
+    : Array.from({ length: 10 }, (_, i) => rankings[i] ?? null);
+
+  return (
+    <div className="space-y-4">
+      {/* Prize Money Payout Legend & Export */}
+      <div className="sw-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs font-mono-tech flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="font-bold" style={{ color: 'var(--sw-promo)' }}>
+            PAYOUTS:
+          </span>
+          <span className="sw-num">HEIST +$6M</span>
+          <span style={{ color: 'var(--sw-muted)' }}>·</span>
+          <span className="sw-num">VC ELITE +$5M</span>
+          <span style={{ color: 'var(--sw-muted)' }}>·</span>
+          <span className="sw-num">SPRUNK +$3M</span>
+          <span style={{ color: 'var(--sw-muted)' }}>·</span>
+          <span className="sw-num">HEIST 2ND +$2M</span>
+          <span style={{ color: 'var(--sw-muted)' }}>·</span>
+          <span className="sw-num">GELLHORN / ELITE 2ND +$1M</span>
+          <span style={{ color: 'var(--sw-muted)' }}>·</span>
+          <span className="sw-num">SPRUNK 2ND +$500K</span>
+        </div>
+
+        {rankings.length > 10 && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className="sw-btn px-3 py-1.5 text-xs whitespace-nowrap"
+            >
+              {showAll ? 'Top 10' : `Show All ${rankings.length}`}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Money Gained Rankings Table */}
+      <div className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame-wide' : ''}`}>
+        {compactTables && (
+          <div
+            className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
+            style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+          >
+            <span className="font-bold uppercase tracking-wider text-white">
+              Vice City · Club Net Worth
+            </span>
+            <span style={{ color: 'var(--sw-muted)' }}>
+              {showAll ? `All ${rankings.length}` : 'Top 10'}
+            </span>
+          </div>
+        )}
+        <div className="overflow-x-auto">
+          <table
+            className={`w-full border-collapse font-mono-tech tabular-nums ${
+              compactTables ? '' : 'min-w-[1040px]'
+            }`}
+          >
+            <thead>
+              {compactTables ? (
+                <tr
+                  className="border-b border-[var(--sw-border-strong)] text-[11px] font-bold"
+                  style={{ backgroundColor: 'var(--sw-surface-elevated)', color: 'var(--sw-muted)' }}
+                >
+                  <th className="py-2 px-2 text-left w-9" style={{ color: 'var(--sw-primary)' }}>
+                    #
+                  </th>
+                  <th className="py-2 px-2 text-left" style={{ color: 'var(--sw-bright)' }}>
+                    CLUB
+                  </th>
+                  <th className="py-2 px-1.5 text-center">HST</th>
+                  <th className="py-2 px-1.5 text-center">ELT</th>
+                  <th className="py-2 px-1.5 text-center">SPK</th>
+                  <th className="py-2 px-1.5 text-center">GEL</th>
+                  <th className="py-2 px-2 text-center" style={{ color: 'var(--sw-bright)' }}>
+                    INFAMY
+                  </th>
+                  <th className="py-2 px-2.5 text-right" style={{ color: 'var(--sw-promo)' }}>
+                    NET WORTH
+                  </th>
+                </tr>
+              ) : (
+                <>
+                  <tr
+                    className="border-b border-[var(--sw-border)]"
+                    style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                  >
+                    <th rowSpan={2} className="py-3 px-3 text-left align-bottom w-[58px] text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
+                      POS
+                    </th>
+                    <th rowSpan={2} className="py-3 px-3 text-left align-bottom min-w-[230px] text-xs font-bold" style={{ color: 'var(--sw-bright)' }}>
+                      <span className="inline-block pl-[34px]">CLUB</span>
+                    </th>
+                    <th
+                      colSpan={4}
+                      className="py-2 px-2 text-center text-[11px] font-bold border-r border-[var(--sw-border-strong)]"
+                      style={{ color: 'var(--sw-primary)' }}
+                    >
+                      MAJOR HONORS
+                    </th>
+                    <th
+                      colSpan={1}
+                      className="py-2 px-2 text-center text-[11px] font-bold border-r border-[var(--sw-border-strong)]"
+                      style={{ color: 'var(--sw-muted)' }}
+                    >
+                      MINOR HONORS
+                    </th>
+                    <th
+                      colSpan={2}
+                      className="py-2 px-2 text-center text-[11px] font-bold border-r border-[var(--sw-border-strong)]"
+                      style={{ color: 'var(--sw-muted)' }}
+                    >
+                      FINISHES
+                    </th>
+                    <th
+                      rowSpan={2}
+                      className="py-3 px-3 text-center align-bottom w-[132px] text-xs font-bold border-r border-[var(--sw-border-strong)]"
+                      style={{ color: 'var(--sw-bright)' }}
+                    >
+                      INFAMY
+                    </th>
+                    <th
+                      rowSpan={2}
+                      className="py-3 px-4 text-right align-bottom w-[148px] text-xs font-bold"
+                      style={{ color: 'var(--sw-promo)' }}
+                    >
+                      NET WORTH
+                    </th>
+                  </tr>
+                  <tr
+                    className="border-b border-[var(--sw-border-strong)] text-[11px] font-bold"
+                    style={{ backgroundColor: 'var(--sw-surface-elevated)', color: 'var(--sw-muted)' }}
+                  >
+                    <th className="py-2 px-2 text-center">HEIST</th>
+                    <th className="py-2 px-2 text-center">ELITE</th>
+                    <th className="py-2 px-2 text-center">SPRUNK</th>
+                    <th
+                      className="py-2 px-2 text-center border-r border-[var(--sw-border-strong)]"
+                      style={{ color: 'var(--sw-primary)' }}
+                    >
+                      TOTAL
+                    </th>
+                    <th className="py-2 px-2 text-center border-r border-[var(--sw-border-strong)]">
+                      GELLHORN
+                    </th>
+                    <th className="py-2 px-2 text-center">HEIST 2ND</th>
+                    <th className="py-2 px-2 text-center border-r border-[var(--sw-border-strong)]">
+                      ELITE 2ND
+                    </th>
+                  </tr>
+                </>
+              )}
+            </thead>
+            <tbody>
+              {displayRows.map((team, i) => {
+                const posLabel = i + 1 < 10 ? `0${i + 1}` : String(i + 1);
+                if (!team) {
+                  return (
+                    <tr
+                      key={`empty-${i}`}
+                      className="border-b border-[var(--sw-dim)] last:border-b-0 opacity-40"
+                    >
+                      <td className={`${compactTables ? 'py-2 px-2 text-xs' : 'py-3 px-3 text-sm'} font-bold`}>
+                        {posLabel}
+                      </td>
+                      <td className={`${compactTables ? 'py-2 px-2 text-xs' : 'py-3 px-3 text-sm'} font-bold`}>
+                        <div className="flex items-center gap-2">
+                          <span className={compactTables ? 'w-5 h-5 shrink-0' : 'w-6 h-6 shrink-0'} />
+                          <span>---</span>
+                        </div>
+                      </td>
+                      <td className="py-2 px-1.5 text-center">-</td>
+                      <td className="py-2 px-1.5 text-center">-</td>
+                      <td className="py-2 px-1.5 text-center">-</td>
+                      {!compactTables && (
+                        <td className="py-3 px-2 text-center border-r border-[var(--sw-border-strong)]">-</td>
+                      )}
+                      <td
+                        className={`${
+                          compactTables
+                            ? 'py-2 px-1.5'
+                            : 'py-3 px-2 border-r border-[var(--sw-border-strong)]'
+                        } text-center`}
+                      >
+                        -
+                      </td>
+                      {!compactTables && (
+                        <>
+                          <td className="py-3 px-2 text-center">-</td>
+                          <td className="py-3 px-2 text-center border-r border-[var(--sw-border-strong)]">-</td>
+                        </>
+                      )}
+                      <td
+                        className={`${
+                          compactTables
+                            ? 'py-2 px-2'
+                            : 'py-3 px-3 border-r border-[var(--sw-border-strong)]'
+                        } text-center`}
+                      >
+                        <div className="flex items-center justify-center">
+                          <WantedStars stars={0} maxStars={6} size="xs" />
+                        </div>
+                      </td>
+                      <td className={`${compactTables ? 'py-2 px-2.5 text-sm' : 'py-3 px-4 text-base'} text-right font-bold`}>
+                        $0
+                      </td>
+                    </tr>
+                  );
+                }
+
+                const pct = Math.max(4, Math.round((team.coefficient / maxCoef) * 100));
+                const stars = getWantedStars(team.coefficient);
+
+                return (
+                  <tr
+                    key={team.name}
+                    onClick={() => onInspectClub(team.name)}
+                    className="border-b border-[var(--sw-dim)] last:border-b-0 hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors group"
+                    style={i === 0 ? { backgroundColor: 'var(--sw-glow-soft)' } : undefined}
+                  >
+                    <td className={`${compactTables ? 'py-2 px-2 text-xs font-bold' : 'py-3 px-3 text-base'} sw-num`}>
+                      {posLabel}
+                    </td>
+                    <td className={`${compactTables ? 'py-2 px-2 text-xs' : 'py-3 px-3 text-sm'} font-bold`}>
+                      <div className={`flex items-center ${compactTables ? 'gap-2 max-w-[190px]' : 'gap-2.5'}`}>
+                        <span
+                          className={`${
+                            compactTables ? 'w-5 h-5' : 'w-8 h-8'
+                          } shrink-0 inline-flex items-center justify-center`}
+                        >
+                          <ClubCrest
+                            name={team.name}
+                            clubMeta={state.clubMeta}
+                            size={compactTables ? 20 : 24}
+                          />
+                        </span>
+                        <span
+                          className="truncate uppercase"
+                          style={{ color: i === 0 ? 'var(--sw-primary)' : 'var(--sw-bright)' }}
+                        >
+                          {team.name}
+                        </span>
+                        {!compactTables && (
+                          <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-80 transition-opacity shrink-0" />
+                        )}
+                      </div>
+                    </td>
+                    <td className={`${compactTables ? 'py-2 px-1.5 text-xs' : 'py-3 px-2 text-base'} text-center sw-num`}>
+                      {team.ucl || <span className="opacity-30">-</span>}
+                    </td>
+                    <td className={`${compactTables ? 'py-2 px-1.5 text-xs' : 'py-3 px-2 text-base'} text-center sw-num`}>
+                      {team.premier || <span className="opacity-30">-</span>}
+                    </td>
+                    <td className={`${compactTables ? 'py-2 px-1.5 text-xs' : 'py-3 px-2 text-base'} text-center sw-num`}>
+                      {team.cup || <span className="opacity-30">-</span>}
+                    </td>
+                    {!compactTables && (
+                      <td
+                        className="py-3 px-2 text-center text-base font-bold border-r border-[var(--sw-border-strong)]"
+                        style={{ color: 'var(--sw-primary)' }}
+                      >
+                        {team.majorTotal || <span className="opacity-30">-</span>}
+                      </td>
+                    )}
+                    <td
+                      className={`${
+                        compactTables
+                          ? 'py-2 px-1.5 text-xs'
+                          : 'py-3 px-2 text-base border-r border-[var(--sw-border-strong)]'
+                      } text-center sw-num`}
+                    >
+                      {team.champ || <span className="opacity-30">-</span>}
+                    </td>
+                    {!compactTables && (
+                      <>
+                        <td className="py-3 px-2 text-center text-base sw-num">
+                          {team.ucl2nd || <span className="opacity-30">-</span>}
+                        </td>
+                        <td className="py-3 px-2 text-center text-base sw-num border-r border-[var(--sw-border-strong)]">
+                          {team.prem2nd || <span className="opacity-30">-</span>}
+                        </td>
+                      </>
+                    )}
+                    <td
+                      className={`${
+                        compactTables
+                          ? 'py-2 px-2'
+                          : 'py-3 px-3 border-r border-[var(--sw-border-strong)]'
+                      } text-center`}
+                    >
+                      <div className="flex items-center justify-center">
+                        <WantedStars stars={stars} maxStars={6} size="xs" />
+                      </div>
+                    </td>
+                    <td className={`${compactTables ? 'py-2 px-2.5' : 'py-3 px-4'} text-right`}>
+                      {compactTables ? (
+                        <span className="sw-cash text-sm leading-none whitespace-nowrap">
+                          {formatMoneyGained(team.coefficient)}
+                        </span>
+                      ) : (
+                        <div className="flex flex-col items-end gap-1.5">
+                          <span className="sw-cash text-lg leading-none">
+                            {formatMoneyGained(team.coefficient)}
+                          </span>
+                          <div className="w-full h-1.5 rounded-full bg-[var(--sw-bg)] border border-[var(--sw-dim)] overflow-hidden">
+                            <div
+                              className="h-full rounded-full"
+                              style={{
+                                width: `${pct}%`,
+                                background: 'linear-gradient(90deg, var(--sw-primary-2), var(--sw-promo))',
+                                boxShadow: '0 0 8px rgba(34, 229, 139, 0.45)',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
+        Click any club row to open its full Vice City Club Dossier and season-by-season chronology.
+      </p>
+    </div>
+  );
+};

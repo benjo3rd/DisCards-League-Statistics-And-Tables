@@ -1,0 +1,1094 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  ClipboardPaste,
+  ExternalLink,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Save,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wrench,
+} from 'lucide-react';
+import type {
+  AppState,
+  FullSeasonTable,
+  FullTableRow,
+  LeagueId,
+} from '../types';
+import {
+  computeTableBalance,
+  parsePastedStandings,
+  scanTableWithOcr,
+  validateTableRow,
+} from '../utils/tableOcr';
+import { ClubCrest } from './ClubCrest';
+import { ConfirmModal } from './ConfirmModal';
+
+export interface SaveFullTableOptions {
+  syncTop3: boolean;
+  syncRelegation: boolean;
+  autoAddClubs: boolean;
+}
+
+interface FullTablesViewProps {
+  state: AppState;
+  compactTables?: boolean;
+  onSaveFullTable: (table: FullSeasonTable, options: SaveFullTableOptions) => void;
+  onDeleteFullTable: (key: string) => void;
+  onInspectClub: (clubName: string) => void;
+}
+
+function getTableKey(league: LeagueId, seasonIndex: number): string {
+  return `${league}_${seasonIndex}`;
+}
+
+export const FullTablesView: React.FC<FullTablesViewProps> = ({
+  state,
+  compactTables = false,
+  onSaveFullTable,
+  onDeleteFullTable,
+  onInspectClub,
+}) => {
+  const fullTablesMap = state.fullTables || {};
+
+  const savedEntries = useMemo(() => {
+    return Object.entries(fullTablesMap)
+      .map(([key, tbl]) => ({ key, tbl }))
+      .sort(
+        (a, b) =>
+          b.tbl.seasonIndex - a.tbl.seasonIndex ||
+          (a.tbl.league === 'premier' ? -1 : 1)
+      );
+  }, [fullTablesMap]);
+
+  const [league, setLeague] = useState<LeagueId>(
+    () => savedEntries[0]?.tbl.league ?? 'premier'
+  );
+  const [seasonIndex, setSeasonIndex] = useState<number>(
+    () => savedEntries[0]?.tbl.seasonIndex ?? state.summarySeason ?? 0
+  );
+
+  const activeKey = getTableKey(league, seasonIndex);
+  const savedForSlot = fullTablesMap[activeKey];
+
+  const [matchday, setMatchday] = useState<string>(() => savedForSlot?.matchday ?? '');
+  const [rows, setRows] = useState<FullTableRow[]>(() =>
+    savedForSlot ? savedForSlot.rows.map((r) => ({ ...r })) : []
+  );
+
+  const skipNextSyncRef = useRef(false);
+
+  useEffect(() => {
+    if (skipNextSyncRef.current) {
+      skipNextSyncRef.current = false;
+      return;
+    }
+    const existing = fullTablesMap[getTableKey(league, seasonIndex)];
+    if (existing) {
+      setMatchday(existing.matchday || '');
+      setRows(existing.rows.map((r) => ({ ...r })));
+    } else {
+      setMatchday('');
+      setRows([]);
+    }
+    setStatusMessage(null);
+  }, [league, seasonIndex, fullTablesMap]);
+
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanProgress, setScanProgress] = useState<string>('');
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{
+    type: 'ok' | 'warn';
+    text: string;
+  } | null>(null);
+
+  const [showPasteBox, setShowPasteBox] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+
+  const [syncTop3, setSyncTop3] = useState(true);
+  const [syncRelegation, setSyncRelegation] = useState(true);
+  const [autoAddClubs, setAutoAddClubs] = useState(true);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const runScanOnFile = useCallback(
+    async (file: File) => {
+      setSelectedFile(file);
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(file);
+      });
+      setScanError(null);
+      setStatusMessage(null);
+      setScanning(true);
+      setScanProgress('Preparing OCR scan...');
+
+      try {
+        const result = await scanTableWithOcr(file, state.clubsData, setScanProgress);
+
+        if (result.detectedLeague && result.detectedLeague !== league) {
+          skipNextSyncRef.current = true;
+          setLeague(result.detectedLeague);
+        }
+        if (result.matchday) {
+          setMatchday(result.matchday);
+        }
+        setRows(result.rows);
+        const divLabel =
+          result.detectedLeague === 'premier'
+            ? 'Vice City Elite Division'
+            : result.detectedLeague === 'championship'
+            ? 'Port Gellhorn Regional Division'
+            : '';
+        const secs =
+          result.elapsedMs !== undefined ? ` in ${(result.elapsedMs / 1000).toFixed(1)}s` : '';
+        setStatusMessage({
+          type: 'ok',
+          text: `Scanned ${result.rows.length} teams${divLabel ? ` (${divLabel})` : ''}${secs}. Review verification below, then click Save Full Table.`,
+        });
+      } catch (err) {
+        setScanError(err instanceof Error ? err.message : 'Scan failed');
+      } finally {
+        setScanning(false);
+        setScanProgress('');
+      }
+    },
+    [state.clubsData, league]
+  );
+
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'TEXTAREA' || activeTag === 'INPUT') return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const blob = items[i].getAsFile();
+          if (blob) {
+            e.preventDefault();
+            void runScanOnFile(blob);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [runScanOnFile]);
+
+  const validations = useMemo(() => {
+    return rows.map((row, idx) => validateTableRow(row, idx, state.clubsData));
+  }, [rows, state.clubsData]);
+
+  const summaryStats = useMemo(() => {
+    const mathOkCount = validations.filter((v) => v.mathOk).length;
+    const mathIssueCount = rows.length - mathOkCount;
+    const matchableNamesCount = validations.filter(
+      (v) =>
+        (v.clubStatus === 'truncated-match' || v.clubStatus === 'fuzzy-match') &&
+        v.suggestedClub
+    ).length;
+    const newClubsCount = validations.filter(
+      (v, idx) => v.clubStatus === 'new' && rows[idx]?.club.trim()
+    ).length;
+    return { mathOkCount, mathIssueCount, matchableNamesCount, newClubsCount };
+  }, [validations, rows]);
+
+  const tableBalance = useMemo(() => computeTableBalance(rows), [rows]);
+
+  const updateRowField = (
+    idx: number,
+    field: keyof FullTableRow,
+    rawVal: string
+  ) => {
+    setRows((prev) =>
+      prev.map((r, i) => {
+        if (i !== idx) return r;
+        if (field === 'club') {
+          return { ...r, club: rawVal.toUpperCase() };
+        }
+        if (field === 'gd') {
+          return { ...r, gd: rawVal };
+        }
+        const num = parseInt(rawVal, 10);
+        return { ...r, [field]: isNaN(num) ? 0 : num };
+      })
+    );
+  };
+
+  const handleFixRowMath = (idx: number) => {
+    setRows((prev) =>
+      prev.map((r, i) =>
+        i === idx
+          ? {
+              ...r,
+              pos: idx + 1,
+              mp: r.w + r.d + r.l,
+              pts: r.w * 3 + r.d,
+            }
+          : r
+      )
+    );
+  };
+
+  const handleFixAllMath = () => {
+    setRows((prev) =>
+      prev.map((r, idx) => ({
+        ...r,
+        pos: idx + 1,
+        mp: r.w + r.d + r.l,
+        pts: r.w * 3 + r.d,
+      }))
+    );
+  };
+
+  const handleAcceptAllSuggestedNames = () => {
+    setRows((prev) =>
+      prev.map((r, idx) => {
+        const v = validations[idx];
+        if (
+          v &&
+          (v.clubStatus === 'truncated-match' || v.clubStatus === 'fuzzy-match') &&
+          v.suggestedClub
+        ) {
+          return { ...r, club: v.suggestedClub };
+        }
+        return r;
+      })
+    );
+  };
+
+  const handleAddRow = () => {
+    const nextPos = rows.length + 1;
+    const defaultMp = rows[0]?.mp ?? (league === 'premier' ? 19 : 15);
+    setRows((prev) => [
+      ...prev,
+      {
+        pos: nextPos,
+        club: '',
+        mp: defaultMp,
+        w: 0,
+        d: 0,
+        l: 0,
+        gd: '0',
+        pts: 0,
+      },
+    ]);
+  };
+
+  const handleRemoveRow = (idx: number) => {
+    setRows((prev) =>
+      prev
+        .filter((_, i) => i !== idx)
+        .map((r, newIdx) => ({ ...r, pos: newIdx + 1 }))
+    );
+  };
+
+  const handleParsePaste = () => {
+    const parsed = parsePastedStandings(pasteText, state.clubsData);
+    if (parsed.length === 0) {
+      setScanError(
+        'No standings rows recognized. Expected format per line: "1  Ocean Beach FC  19  13-4-2  +22  43" or CSV.'
+      );
+      return;
+    }
+    setScanError(null);
+    setRows(parsed);
+    setShowPasteBox(false);
+    setPasteText('');
+    setStatusMessage({
+      type: 'ok',
+      text: `Parsed ${parsed.length} teams from text. Verify and click Save Full Table.`,
+    });
+  };
+
+  const handleSave = () => {
+    const cleanedRows = rows
+      .map((r, idx) => ({
+        ...r,
+        pos: r.pos || idx + 1,
+        club: r.club.trim().toUpperCase(),
+        gd: r.gd.trim() || '0',
+      }))
+      .filter((r) => r.club !== '');
+
+    if (cleanedRows.length === 0) {
+      setScanError('Add or scan at least one team row before saving.');
+      return;
+    }
+
+    const payload: FullSeasonTable = {
+      league,
+      seasonIndex,
+      matchday: matchday.trim(),
+      rows: cleanedRows,
+      updatedAt: new Date().toISOString(),
+    };
+
+    onSaveFullTable(payload, {
+      syncTop3,
+      syncRelegation: league === 'premier' && syncRelegation,
+      autoAddClubs,
+    });
+
+    const label = league === 'premier' ? 'Vice City Elite Division' : 'Port Gellhorn Regional Division';
+    setStatusMessage({
+      type: 'ok',
+      text: `Saved ${label} S${seasonIndex + 1} (${cleanedRows.length} teams) to browser archives. Club dossiers updated.`,
+    });
+  };
+
+  const leagueName = league === 'premier' ? 'Vice City Elite Division' : 'Port Gellhorn Regional Division';
+
+  return (
+    <div className="space-y-5">
+      {/* 1. Target Season & Saved Full Tables Directory */}
+      <div className="sw-panel p-4 space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="block font-mono-tech text-[11px] uppercase mb-1" style={{ color: 'var(--sw-muted)' }}>
+                Season
+              </label>
+              <select
+                value={seasonIndex}
+                onChange={(e) => setSeasonIndex(Number(e.target.value))}
+                className="sw-input px-3 py-2 text-xs font-mono-tech font-bold"
+              >
+                {Array.from({ length: 100 }, (_, i) => {
+                  const hasP = Boolean(fullTablesMap[`premier_${i}`]);
+                  const hasC = Boolean(fullTablesMap[`championship_${i}`]);
+                  const tag =
+                    hasP && hasC ? ' [E+G]' : hasP ? ' [E]' : hasC ? ' [G]' : '';
+                  return (
+                    <option key={i} value={i}>
+                      Season {i + 1} (S{i + 1}){tag}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-mono-tech text-[11px] uppercase mb-1" style={{ color: 'var(--sw-muted)' }}>
+                Division
+              </label>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setLeague('premier')}
+                  className={
+                    league === 'premier'
+                      ? 'sw-btn-primary px-3.5 py-2 text-xs'
+                      : 'sw-btn px-3.5 py-2 text-xs'
+                  }
+                >
+                  Vice City Elite Division
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLeague('championship')}
+                  className={
+                    league === 'championship'
+                      ? 'sw-btn-primary px-3.5 py-2 text-xs'
+                      : 'sw-btn px-3.5 py-2 text-xs'
+                  }
+                >
+                  Port Gellhorn Regional Division
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-mono-tech text-[11px] uppercase mb-1" style={{ color: 'var(--sw-muted)' }}>
+                Matchday / Label
+              </label>
+              <input
+                type="text"
+                value={matchday}
+                onChange={(e) => setMatchday(e.target.value)}
+                placeholder="e.g. MATCHDAY 19"
+                className="sw-input px-3 py-2 text-xs font-mono-tech w-44"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-mono-tech text-xs px-2.5 py-1.5 rounded border border-[var(--sw-border-strong)]">
+              <span style={{ color: 'var(--sw-muted)' }}>Status: </span>
+              <span className="sw-num">
+                {savedForSlot ? `Stored (${savedForSlot.rows.length} teams)` : 'Unsaved'}
+              </span>
+            </span>
+            {savedForSlot && (
+              <button
+                type="button"
+                onClick={() => setDeleteModalOpen(true)}
+                className="sw-btn-danger inline-flex items-center gap-1.5 px-4 py-1.5 text-xs whitespace-nowrap"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete
+              </button>
+            )}
+          </div>
+        </div>
+
+        {savedEntries.length > 0 && (
+          <div className="pt-2.5 border-t border-[var(--sw-dim)] flex flex-wrap items-center gap-1.5">
+            <span className="font-mono-tech text-[11px] mr-1" style={{ color: 'var(--sw-muted)' }}>
+              Archived Tables ({savedEntries.length}):
+            </span>
+            {savedEntries.map(({ key, tbl }) => {
+              const isCurrent = key === activeKey;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setLeague(tbl.league);
+                    setSeasonIndex(tbl.seasonIndex);
+                  }}
+                  className={
+                    isCurrent
+                      ? 'sw-btn-primary px-2.5 py-1 text-[11px] font-mono-tech'
+                      : 'sw-btn px-2.5 py-1 text-[11px] font-mono-tech'
+                  }
+                >
+                  S{tbl.seasonIndex + 1} {tbl.league === 'premier' ? 'ELITE' : 'GELLHORN'} ({tbl.rows.length})
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 3. Upload Screenshot / Paste Text Bar */}
+      <div className="sw-panel p-4 space-y-3">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const file = e.dataTransfer.files?.[0];
+            if (file && file.type.startsWith('image/')) {
+              void runScanOnFile(file);
+            }
+          }}
+          className="rounded border-2 border-dashed border-[var(--sw-border-strong)] bg-[var(--sw-bg)]/60 p-5 flex flex-col sm:flex-row items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded border border-[var(--sw-primary)] flex items-center justify-center shrink-0">
+              {scanning ? (
+                <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--sw-primary)' }} />
+              ) : (
+                <Camera className="w-5 h-5" style={{ color: 'var(--sw-primary)' }} />
+              )}
+            </div>
+            <div>
+              <div className="font-display text-sm sm:text-base uppercase sw-text-glow" style={{ color: 'var(--sw-bright)' }}>
+                {scanning
+                  ? scanProgress || 'Scanning screenshot...'
+                  : 'Drop Standings Screenshot or Press Ctrl+V'}
+              </div>
+              <div className="text-xs mt-0.5" style={{ color: 'var(--sw-muted)' }}>
+                Supports any number of teams in both Vice City Elite Division and Port Gellhorn Regional Division as divisions grow or shrink. Every row is math-checked automatically.
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  void runScanOnFile(file);
+                }
+                e.target.value = '';
+              }}
+            />
+            <button
+              type="button"
+              disabled={scanning}
+              onClick={() => fileInputRef.current?.click()}
+              className="sw-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs whitespace-nowrap"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Scan Screenshot
+            </button>
+            {selectedFile && !scanning && (
+              <button
+                type="button"
+                onClick={() => void runScanOnFile(selectedFile)}
+                className="sw-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Re-Scan
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowPasteBox((v) => !v)}
+              className="sw-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap"
+            >
+              <ClipboardPaste className="w-3.5 h-3.5" />
+              Paste Text/CSV
+            </button>
+            <button
+              type="button"
+              onClick={handleAddRow}
+              className="sw-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Row
+            </button>
+          </div>
+        </div>
+
+        {showPasteBox && (
+          <div className="p-3.5 rounded border border-[var(--sw-border-strong)] bg-[var(--sw-bg)]/85 space-y-2.5">
+            <div className="font-mono-tech text-xs" style={{ color: 'var(--sw-bright)' }}>
+              Paste standings text (e.g. &quot;1 Ocean Beach FC 19 13-4-2 +22 43&quot;) or CSV (pos,club,mp,w,d,l,gd,pts):
+            </div>
+            <textarea
+              rows={6}
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              placeholder={`1  Ocean Beach FC  19  13-4-2  +22  43\n2  Port Gellhorn SC  19  11-4-4  +15  37`}
+              className="sw-input w-full p-2.5 text-xs font-mono-tech"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPasteBox(false)}
+                className="sw-btn px-3 py-1.5 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleParsePaste}
+                className="sw-btn-primary px-3.5 py-1.5 text-xs"
+              >
+                Parse Into Table
+              </button>
+            </div>
+          </div>
+        )}
+
+        {scanError && (
+          <div
+            className="px-3.5 py-2.5 rounded border text-xs font-mono-tech flex items-center gap-2"
+            style={{
+              borderColor: 'var(--sw-danger)',
+              color: 'var(--sw-danger)',
+              backgroundColor: 'rgba(120, 20, 20, 0.25)',
+            }}
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{scanError}</span>
+          </div>
+        )}
+
+        {statusMessage && (
+          <div
+            className="px-3.5 py-2.5 rounded border text-xs font-mono-tech flex items-center gap-2"
+            style={{
+              borderColor: 'var(--sw-promo)',
+              color: 'var(--sw-promo)',
+              backgroundColor: 'rgba(20, 80, 40, 0.2)',
+            }}
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{statusMessage.text}</span>
+          </div>
+        )}
+      </div>
+
+      {/* 4. Side-by-Side Image Preview & Verified Review / Edit Table */}
+      {(rows.length > 0 || previewUrl) && (
+        <div className={previewUrl ? 'grid grid-cols-1 xl:grid-cols-12 gap-5 items-start' : 'space-y-4'}>
+          {previewUrl && (
+            <div className="xl:col-span-4 sw-panel p-3 space-y-2">
+              <div className="flex items-center justify-between text-xs font-mono-tech">
+                <span style={{ color: 'var(--sw-primary)' }}>Source Screenshot</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    URL.revokeObjectURL(previewUrl);
+                    setPreviewUrl(null);
+                    setSelectedFile(null);
+                  }}
+                  className="sw-btn px-2 py-0.5 text-[11px]"
+                >
+                  Hide
+                </button>
+              </div>
+              <img
+                src={previewUrl}
+                alt="Uploaded league table screenshot"
+                className="w-full h-auto rounded border border-[var(--sw-border-strong)]"
+              />
+            </div>
+          )}
+
+          <div className={previewUrl ? 'xl:col-span-8 space-y-4' : 'space-y-4'}>
+            <div className="sw-panel p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3 text-xs font-mono-tech">
+                <span className="sw-num text-sm">
+                  {rows.length} Team{rows.length === 1 ? '' : 's'}
+                </span>
+                <span
+                  className="px-2 py-0.5 rounded border font-bold"
+                  style={{
+                    borderColor:
+                      summaryStats.mathIssueCount === 0
+                        ? 'var(--sw-promo)'
+                        : 'var(--sw-danger)',
+                    color:
+                      summaryStats.mathIssueCount === 0
+                        ? 'var(--sw-promo)'
+                        : 'var(--sw-danger)',
+                  }}
+                >
+                  {summaryStats.mathIssueCount === 0
+                    ? `${summaryStats.mathOkCount}/${rows.length} Math Verified`
+                    : `${summaryStats.mathIssueCount} Row${summaryStats.mathIssueCount === 1 ? '' : 's'} Math Mismatch`}
+                </span>
+                {summaryStats.matchableNamesCount > 0 && (
+                  <span style={{ color: 'var(--sw-primary)' }}>
+                    {summaryStats.matchableNamesCount} Name Match Suggestion
+                    {summaryStats.matchableNamesCount === 1 ? '' : 's'}
+                  </span>
+                )}
+                {rows.length >= 2 && (
+                  tableBalance.allBalanced ? (
+                    <span style={{ color: 'var(--sw-promo)' }}>
+                      · Table Balanced (ΣW=ΣL={tableBalance.totalW} · ΣGD=0)
+                    </span>
+                  ) : (
+                    <span style={{ color: '#fbbf24' }}>
+                      · Check:{' '}
+                      {[
+                        !tableBalance.wlBalanced
+                          ? `ΣW(${tableBalance.totalW})≠ΣL(${tableBalance.totalL})`
+                          : null,
+                        !tableBalance.drawsEven ? `ΣD(${tableBalance.totalD}) odd` : null,
+                        !tableBalance.gdBalanced
+                          ? `ΣGD(${tableBalance.totalGd > 0 ? '+' : ''}${tableBalance.totalGd})`
+                          : null,
+                        !tableBalance.monotonicPtsOk
+                          ? `PTS order #${tableBalance.monotonicViolations.join(',#')}`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  )
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {summaryStats.matchableNamesCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleAcceptAllSuggestedNames}
+                    className="sw-btn px-2.5 py-1 text-xs"
+                  >
+                    Accept Name Matches
+                  </button>
+                )}
+                {summaryStats.mathIssueCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleFixAllMath}
+                    className="sw-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs"
+                  >
+                    <Wrench className="w-3 h-3" />
+                    Auto-Fix Math
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleAddRow}
+                  className="sw-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs"
+                >
+                  <Plus className="w-3 h-3" />
+                  Add Team
+                </button>
+              </div>
+            </div>
+
+            <div className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame' : ''}`}>
+              {compactTables && (
+                <div
+                  className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
+                  style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                >
+                  <span className="font-bold uppercase tracking-wider text-white truncate">
+                    {leagueName} · S{seasonIndex + 1}
+                  </span>
+                  <span style={{ color: 'var(--sw-muted)' }} className="shrink-0">
+                    {matchday.trim() ? matchday.trim() : `${rows.length} Clubs`}
+                  </span>
+                </div>
+              )}
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse font-mono-tech text-xs tabular-nums">
+                  <thead>
+                    <tr
+                      className="border-b border-[var(--sw-border-strong)] text-left"
+                      style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                    >
+                      <th
+                        className={`py-2.5 ${compactTables ? 'px-2 w-9' : 'px-2 w-12'} text-center`}
+                        style={{ color: 'var(--sw-primary)' }}
+                      >
+                        {compactTables ? '#' : 'POS'}
+                      </th>
+                      <th
+                        className={`py-2.5 ${compactTables ? 'px-2' : 'px-2 min-w-[200px]'}`}
+                        style={{ color: 'var(--sw-bright)' }}
+                      >
+                        {compactTables ? 'CLUB' : 'SQUAD'}
+                      </th>
+                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-1.5 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>P</th>
+                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-1.5 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>W</th>
+                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-1.5 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>D</th>
+                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-1.5 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>L</th>
+                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-10' : 'px-1.5 w-16'} text-center`} style={{ color: 'var(--sw-muted)' }}>GD</th>
+                      <th className={`py-2.5 ${compactTables ? 'px-2 w-11' : 'px-1.5 w-16'} text-center`} style={{ color: 'var(--sw-primary)' }}>PTS</th>
+                      {!compactTables && (
+                        <>
+                          <th className="py-2.5 px-2 min-w-[180px]" style={{ color: 'var(--sw-muted)' }}>VERIFICATION</th>
+                          <th className="py-2.5 px-2 w-10 text-center" style={{ color: 'var(--sw-muted)' }}>DEL</th>
+                        </>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--sw-dim)]">
+                    {rows.map((row, idx) => {
+                      const v = validations[idx];
+                      const isRelZone =
+                        league === 'premier' && rows.length >= 6 && idx >= rows.length - 3;
+                      const isPromoZone = league === 'championship' && idx < 3;
+                      const isTop3Prem = league === 'premier' && idx < 3;
+                      const posColor = isRelZone
+                        ? 'var(--sw-danger)'
+                        : isPromoZone
+                        ? 'var(--sw-promo)'
+                        : isTop3Prem
+                        ? 'var(--sw-primary)'
+                        : 'var(--sw-num)';
+
+                      if (compactTables) {
+                        const gdNum = Number(row.gd);
+                        const gdLabel = Number.isFinite(gdNum)
+                          ? gdNum > 0
+                            ? `+${gdNum}`
+                            : String(gdNum)
+                          : row.gd;
+                        const gdColor = Number.isFinite(gdNum)
+                          ? gdNum > 0
+                            ? 'var(--sw-promo)'
+                            : gdNum < 0
+                            ? 'var(--sw-danger)'
+                            : 'var(--sw-muted)'
+                          : 'var(--sw-num)';
+
+                        return (
+                          <tr
+                            key={idx}
+                            className="hover:bg-[var(--sw-surface-hover)]"
+                            style={{
+                              backgroundColor: !v.mathOk
+                                ? 'rgba(248, 113, 113, 0.14)'
+                                : isRelZone
+                                ? 'rgba(248, 113, 113, 0.09)'
+                                : isPromoZone
+                                ? 'rgba(74, 222, 128, 0.09)'
+                                : isTop3Prem
+                                ? 'rgba(255, 255, 255, 0.03)'
+                                : undefined,
+                            }}
+                          >
+                            <td className="py-1.5 px-2 text-center font-bold" style={{ color: posColor }}>
+                              {String(row.pos).padStart(2, '0')}
+                            </td>
+                            <td className="py-1.5 px-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  row.club.trim() && onInspectClub(row.club.trim().toUpperCase())
+                                }
+                                className="group flex items-center gap-2 text-left min-w-0"
+                              >
+                                <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
+                                  {row.club.trim() ? (
+                                    <ClubCrest name={row.club} clubMeta={state.clubMeta} size={20} />
+                                  ) : null}
+                                </span>
+                                <span className="text-xs font-bold uppercase text-white group-hover:underline truncate max-w-[205px]">
+                                  {row.club || '—'}
+                                </span>
+                              </button>
+                            </td>
+                            <td className="py-1.5 px-1.5 text-center text-white/85">{row.mp}</td>
+                            <td className="py-1.5 px-1.5 text-center text-white/90">{row.w}</td>
+                            <td className="py-1.5 px-1.5 text-center" style={{ color: 'var(--sw-muted)' }}>
+                              {row.d}
+                            </td>
+                            <td className="py-1.5 px-1.5 text-center" style={{ color: 'var(--sw-muted)' }}>
+                              {row.l}
+                            </td>
+                            <td className="py-1.5 px-1.5 text-center font-semibold" style={{ color: gdColor }}>
+                              {gdLabel}
+                            </td>
+                            <td
+                              className="py-1.5 px-2 text-center text-sm font-bold"
+                              style={{ color: 'var(--sw-primary)' }}
+                            >
+                              {row.pts}
+                            </td>
+                          </tr>
+                        );
+                      }
+
+                      return (
+                        <tr
+                          key={idx}
+                          className="hover:bg-[var(--sw-surface-hover)]"
+                          style={{
+                            backgroundColor: !v.mathOk
+                              ? 'rgba(248, 113, 113, 0.14)'
+                              : isRelZone
+                              ? 'rgba(248, 113, 113, 0.09)'
+                              : isPromoZone
+                              ? 'rgba(74, 222, 128, 0.09)'
+                              : isTop3Prem
+                              ? 'rgba(255, 255, 255, 0.03)'
+                              : undefined,
+                          }}
+                        >
+                          <td className="py-1.5 px-1.5 text-center">
+                            <input
+                              type="number"
+                              value={row.pos}
+                              onChange={(e) => updateRowField(idx, 'pos', e.target.value)}
+                              className="sw-cell-input sw-cell-num w-11 py-1 text-center text-sm"
+                              style={{ color: posColor }}
+                            />
+                          </td>
+
+                          <td className="py-1.5 px-1.5">
+                            <div className="flex items-center gap-2">
+                              <span className="w-8 h-8 shrink-0 inline-flex items-center justify-center">
+                                {row.club.trim() ? (
+                                  <ClubCrest name={row.club} clubMeta={state.clubMeta} size={24} />
+                                ) : null}
+                              </span>
+                              <input
+                                type="text"
+                                list="clubsDatalist"
+                                value={row.club}
+                                onChange={(e) => updateRowField(idx, 'club', e.target.value)}
+                                placeholder="CLUB NAME"
+                                className="sw-input w-full px-2 py-1 text-xs font-bold uppercase"
+                              />
+                              {row.club.trim() && (
+                                <button
+                                  type="button"
+                                  title={`Inspect ${row.club} Dossier`}
+                                  onClick={() => onInspectClub(row.club.trim().toUpperCase())}
+                                  className="sw-btn p-1 shrink-0"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+
+                          {(['mp', 'w', 'd', 'l'] as const).map((field) => (
+                            <td key={field} className="py-1.5 px-1 text-center">
+                              <input
+                                type="number"
+                                value={row[field]}
+                                onChange={(e) => updateRowField(idx, field, e.target.value)}
+                                className="sw-cell-input sw-cell-num w-12 py-1 text-center text-sm border border-[var(--sw-dim)]"
+                              />
+                            </td>
+                          ))}
+                          <td className="py-1.5 px-1 text-center">
+                            <input
+                              type="text"
+                              value={row.gd}
+                              onChange={(e) => updateRowField(idx, 'gd', e.target.value)}
+                              className="sw-cell-input sw-cell-num w-14 py-1 text-center text-sm border border-[var(--sw-dim)]"
+                            />
+                          </td>
+                          <td className="py-1.5 px-1 text-center">
+                            <input
+                              type="number"
+                              value={row.pts}
+                              onChange={(e) => updateRowField(idx, 'pts', e.target.value)}
+                              className="sw-cell-input sw-cell-num w-14 py-1 text-center text-sm font-bold border border-[var(--sw-border-strong)]"
+                              style={{ color: 'var(--sw-primary)' }}
+                            />
+                          </td>
+
+                          <td className="py-1.5 px-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {v.mathOk && v.clubStatus === 'exact' && (
+                                <span style={{ color: 'var(--sw-promo)' }}>Verified</span>
+                              )}
+                              {v.mathOk && v.clubStatus === 'new' && row.club.trim() && (
+                                <span style={{ color: 'var(--sw-muted)' }}>New Club</span>
+                              )}
+                              {!v.mathOk && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleFixRowMath(idx)}
+                                  className="sw-btn px-1.5 py-0.5 text-[10px]"
+                                  style={{ borderColor: 'var(--sw-danger)', color: 'var(--sw-danger)' }}
+                                  title={v.issues.join(' · ')}
+                                >
+                                  Fix Math
+                                </button>
+                              )}
+                              {(v.clubStatus === 'truncated-match' ||
+                                v.clubStatus === 'fuzzy-match') &&
+                                v.suggestedClub && (
+                                  <button
+                                    type="button"
+                                    onClick={() => updateRowField(idx, 'club', v.suggestedClub!)}
+                                    className="sw-btn px-1.5 py-0.5 text-[10px]"
+                                    style={{ borderColor: 'var(--sw-primary)', color: 'var(--sw-primary)' }}
+                                    title={`Replace with ${v.suggestedClub}`}
+                                  >
+                                    Use {v.suggestedClub}
+                                  </button>
+                                )}
+                            </div>
+                          </td>
+
+                          <td className="py-1.5 px-1.5 text-center">
+                            <button
+                              type="button"
+                              aria-label={`Remove row ${idx + 1}`}
+                              onClick={() => handleRemoveRow(idx)}
+                              className="sw-btn p-1"
+                              style={{ color: 'var(--sw-danger)' }}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Save & Sync Footer Panel */}
+            <div className="sw-panel p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="space-y-2 text-xs font-mono-tech">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={syncTop3}
+                    onChange={(e) => setSyncTop3(e.target.checked)}
+                    className="accent-[var(--sw-primary)]"
+                  />
+                  <span>
+                    Sync Top 3 → {leagueName} S{seasonIndex + 1} archive row
+                  </span>
+                </label>
+
+                {league === 'premier' && rows.length >= 4 && (
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={syncRelegation}
+                      onChange={(e) => setSyncRelegation(e.target.checked)}
+                      className="accent-[var(--sw-primary)]"
+                    />
+                    <span>
+                      Sync Bottom 3 (Pos {rows.length - 2}–{rows.length}) → Vice City Elite Relegation S{seasonIndex + 1}
+                    </span>
+                  </label>
+                )}
+
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoAddClubs}
+                    onChange={(e) => setAutoAddClubs(e.target.checked)}
+                    className="accent-[var(--sw-primary)]"
+                  />
+                  <span>
+                    Auto-register new clubs into Master Club Registry ({summaryStats.newClubsCount} new)
+                  </span>
+                </label>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSave}
+                className="sw-btn-confirm inline-flex items-center gap-2 px-6 py-2.5 text-xs whitespace-nowrap"
+              >
+                <Save className="w-4 h-4" />
+                Save Full Table (S{seasonIndex + 1})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {rows.length === 0 && !previewUrl && (
+        <div className="sw-panel p-10 text-center space-y-2">
+          <p className="font-display text-lg uppercase sw-text-glow" style={{ color: 'var(--sw-bright)' }}>
+            No Full Table Stored for {leagueName} Season {seasonIndex + 1}
+          </p>
+          <p className="text-xs max-w-2xl mx-auto" style={{ color: 'var(--sw-muted)' }}>
+            Drop or paste a standings screenshot for instant OCR, paste text/CSV, or click Add Row to log every position (1st through last, regardless of division size). Every finish feeds directly into Club Dossiers and All-Time Records.
+          </p>
+        </div>
+      )}
+
+      <ConfirmModal
+        open={deleteModalOpen}
+        title={`Delete ${leagueName} S${seasonIndex + 1} Full Table`}
+        description="Remove this stored full standings table? Your Top 3 and Relegation archive rows will remain untouched."
+        confirmLabel="Delete Full Table"
+        destructive
+        onConfirm={() => {
+          onDeleteFullTable(activeKey);
+          setDeleteModalOpen(false);
+        }}
+        onCancel={() => setDeleteModalOpen(false)}
+      />
+    </div>
+  );
+};
