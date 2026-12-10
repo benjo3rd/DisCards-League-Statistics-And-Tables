@@ -44,6 +44,7 @@ export interface SaveCupTournamentOptions {
 interface CupTournamentPanelProps {
   mode: CupCompetitionId;
   state: AppState;
+  canEdit?: boolean;
   onSaveTournament: (
     archive: CupSeasonArchive,
     options: SaveCupTournamentOptions
@@ -81,6 +82,7 @@ function cloneArchive(a: CupSeasonArchive): CupSeasonArchive {
 export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
   mode,
   state,
+  canEdit = false,
   onSaveTournament,
   onDeleteTournament,
   onInspectClub,
@@ -147,8 +149,23 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
     };
   }, [previewUrl]);
 
+  useEffect(() => {
+    if (!canEdit) {
+      setIsEditing(false);
+      setDraft(null);
+      setConfirmDelete(false);
+      setScanError('');
+      setScanStatus('');
+      setSavedNotice('');
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+    }
+  }, [canEdit]);
+
   const savedArchive = state.cupTournaments?.[`${mode}_${seasonIndex}`] ?? null;
-  const activeArchive = isEditing && draft ? draft : savedArchive;
+  const activeArchive = canEdit && isEditing && draft ? draft : savedArchive;
 
   const ensureDraft = (): CupSeasonArchive => {
     if (draft) return cloneArchive(draft);
@@ -172,6 +189,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
   };
 
   const handleScanFile = async (file: File, target: 'knockouts' | 'groups') => {
+    if (!canEdit) return;
     setScanError('');
     setSavedNotice('');
     setScanning(true);
@@ -267,8 +285,9 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
     }
   };
 
-  // Global paste (Ctrl+V) support while viewing Brackets & Groups
+  // Global paste (Ctrl+V) support while viewing Brackets & Groups (Owner Only)
   useEffect(() => {
+    if (!canEdit) return;
     const onPaste = (e: ClipboardEvent) => {
       const targetEl = e.target as HTMLElement | null;
       if (
@@ -297,6 +316,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
   });
 
   const handleStartManualBracket = (startStage: 'R32' | 'R16' | 'QF' | 'SF') => {
+    if (!canEdit) return;
     const base = ensureDraft();
     base.seasonIndex = seasonIndex;
     base.rounds = createBlankBracketRounds(startStage);
@@ -307,6 +327,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
   };
 
   const handleAddBlankGroup = () => {
+    if (!canEdit) return;
     const base = ensureDraft();
     base.seasonIndex = seasonIndex;
     const existingGroups = base.groups ? [...base.groups] : [];
@@ -329,6 +350,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
   };
 
   const updateDraft = (updater: (cur: CupSeasonArchive) => CupSeasonArchive) => {
+    if (!canEdit) return;
     setDraft((prev) => {
       const base = prev ? cloneArchive(prev) : ensureDraft();
       return updater(base);
@@ -472,7 +494,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
   };
 
   const handleSave = () => {
-    if (!draft) return;
+    if (!canEdit || !draft) return;
     const cleaned: CupSeasonArchive = {
       competition: mode,
       seasonIndex,
@@ -529,6 +551,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
   };
 
   const handleDeleteCurrent = () => {
+    if (!canEdit) return;
     onDeleteTournament(`${mode}_${seasonIndex}`);
     setIsEditing(false);
     setDraft(null);
@@ -614,6 +637,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
           )}
         </div>
 
+        {canEdit && (
         <div className="flex items-center gap-2 flex-wrap">
           {savedArchive && !isEditing && (
             <>
@@ -660,9 +684,11 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
             </>
           )}
         </div>
+        )}
       </div>
 
-      {/* OCR Scanner Upload Strip */}
+      {/* OCR Scanner Upload Strip (Owner Only) */}
+      {canEdit && (
       <div className="sw-panel p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -933,9 +959,10 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* Collapsible Reference Screenshot Preview */}
-      {previewUrl && showPreview && isEditing && (
+      {canEdit && previewUrl && showPreview && isEditing && (
         <div className="sw-panel p-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="font-mono-tech text-xs uppercase" style={{ color: 'var(--sw-muted)' }}>
@@ -960,7 +987,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
       )}
 
       {/* ==================== EDIT / VERIFICATION STUDIO ==================== */}
-      {isEditing && draft && (
+      {canEdit && isEditing && draft && (
         <div className="space-y-4">
           {/* Save & Validation Action Bar */}
           <div className="sw-panel p-4 flex flex-wrap items-center justify-between gap-4">
@@ -1546,7 +1573,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
       )}
 
       {/* ==================== INTERACTIVE SAVED TOURNAMENT VIEWER ==================== */}
-      {!isEditing && (
+      {(!canEdit || !isEditing) && (
         <>
           {!savedArchive ? (
             <div className="sw-panel p-10 text-center space-y-2">
@@ -1557,7 +1584,11 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                 No {competitionName} Bracket Archived for Season {seasonIndex + 1}
               </p>
               <p className="font-mono-tech text-xs max-w-xl mx-auto" style={{ color: 'var(--sw-muted)' }}>
-                Upload or paste a dark-and-gold {isHeist ? 'Knockouts or Group Stage' : 'Sprunk Cup Bracket'} screenshot above to scan it automatically—or start a manual bracket to track round-by-round exits in Club Dossiers and Cup Odds.
+                {canEdit
+                  ? `Upload or paste a dark-and-gold ${isHeist ? 'Knockouts or Group Stage' : 'Sprunk Cup Bracket'} screenshot above to scan it automatically—or start a manual bracket to track round-by-round exits in Club Dossiers and Cup Odds.`
+                  : savedSeasonIndices.length > 0
+                  ? 'No bracket has been archived for this season yet. Pick one of the archived seasons above to inspect its knockouts and groups.'
+                  : 'No tournament brackets have been archived for this competition yet.'}
               </p>
             </div>
           ) : (

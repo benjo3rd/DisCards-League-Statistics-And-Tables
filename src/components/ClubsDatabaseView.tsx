@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ImagePlus, Palette, Pencil, Plus, Search, Trash2, Upload, Users, X } from 'lucide-react';
 import type { ClubEmblemId, ClubMeta, GalacticSector } from '../types';
 import {
@@ -17,11 +17,13 @@ interface ClubsDatabaseViewProps {
   clubsData: string[];
   clubPlayers: Record<string, string[]>;
   clubMeta?: Record<string, ClubMeta>;
+  canEdit?: boolean;
   onAddClub: (name: string) => void;
   onRenameClub: (index: number, newName: string) => void;
   onUpdateRoster: (clubName: string, kickerIdx: number, value: string) => void;
   onUpdateClubMeta: (clubName: string, meta: ClubMeta) => void;
   onRemoveClub: (index: number) => void;
+  onInspectClub?: (clubName: string) => void;
 }
 
 type ExpandedDrawer = { club: string; mode: 'roster' | 'identity' } | null;
@@ -30,11 +32,13 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
   clubsData,
   clubPlayers,
   clubMeta,
+  canEdit = false,
   onAddClub,
   onRenameClub,
   onUpdateRoster,
   onUpdateClubMeta,
   onRemoveClub,
+  onInspectClub,
 }) => {
   const [newClub, setNewClub] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -43,7 +47,17 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
   const [renameTarget, setRenameTarget] = useState<{ index: number; oldName: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ index: number; name: string } | null>(null);
 
+  useEffect(() => {
+    if (!canEdit) {
+      setExpanded(null);
+      setRenameTarget(null);
+      setDeleteTarget(null);
+      setUploadError(null);
+    }
+  }, [canEdit]);
+
   const toggleDrawer = (club: string, mode: 'roster' | 'identity') => {
+    if (!canEdit) return;
     setUploadError(null);
     setExpanded((prev) =>
       prev && prev.club === club && prev.mode === mode ? null : { club, mode }
@@ -51,7 +65,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
   };
 
   const handleUploadCustomEmblem = async (club: string, meta: ClubMeta, file?: File | null) => {
-    if (!file) return;
+    if (!canEdit || !file) return;
     setUploadError(null);
     try {
       const dataUrl = await resizeEmblemImageFile(file);
@@ -83,6 +97,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
   }, [clubsData, clubMeta, clubPlayers, searchQuery]);
 
   const handleAdd = () => {
+    if (!canEdit) return;
     const trimmed = newClub.trim().toUpperCase();
     if (!trimmed || trimmed === '-' || trimmed === '---') return;
     onAddClub(trimmed);
@@ -93,31 +108,33 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
     <div className="space-y-3.5">
       {/* Compact Add & Search Toolbar */}
       <div
-        className="sw-panel px-4 py-2.5 flex flex-wrap items-center gap-2.5"
+        className="sw-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
         style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
       >
-        <div className="flex items-center gap-2 flex-1 min-w-[240px]">
-          <input
-            type="text"
-            value={newClub}
-            onChange={(e) => setNewClub(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleAdd();
-            }}
-            placeholder="Register new Vice City club..."
-            className="sw-input flex-1 px-3 py-1.5 font-mono-tech text-xs uppercase"
-          />
-          <button
-            type="button"
-            onClick={handleAdd}
-            className="sw-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add Club
-          </button>
-        </div>
+        {canEdit && (
+          <div className="flex items-center gap-2 flex-1 min-w-[240px]">
+            <input
+              type="text"
+              value={newClub}
+              onChange={(e) => setNewClub(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleAdd();
+              }}
+              placeholder="Register new Vice City club..."
+              className="sw-input flex-1 px-3 py-1.5 font-mono-tech text-xs uppercase"
+            />
+            <button
+              type="button"
+              onClick={handleAdd}
+              className="sw-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Club
+            </button>
+          </div>
+        )}
 
-        <div className="relative w-full sm:w-64">
+        <div className={canEdit ? 'relative w-full sm:w-64' : 'relative flex-1 max-w-md'}>
           <Search
             className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
             style={{ color: 'var(--sw-muted)' }}
@@ -152,7 +169,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
       {/* Sleek Compact Club Registry Table */}
       <div className="sw-panel overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs font-mono-tech min-w-[780px]">
+          <table className={`w-full border-collapse text-xs font-mono-tech ${canEdit ? 'min-w-[780px]' : 'min-w-[540px]'}`}>
             <thead>
               <tr
                 className="border-b border-[var(--sw-border)] text-[10px]"
@@ -160,16 +177,18 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
               >
                 <th className="py-2 px-3 text-left w-10">#</th>
                 <th className="py-2 px-2 text-left">CLUB &amp; DISTRICT</th>
-                <th className="py-2 px-3 text-left w-[240px]">SQUAD ROSTER</th>
-                <th className="py-2 px-3 text-right w-[290px]">ACTIONS</th>
+                <th className={`py-2 px-3 text-left ${canEdit ? 'w-[240px]' : 'w-[300px]'}`}>SQUAD ROSTER</th>
+                {canEdit && <th className="py-2 px-3 text-right w-[290px]">ACTIONS</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sw-dim)]">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                  <td colSpan={canEdit ? 4 : 3} className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
                     {clubsData.length === 0
-                      ? 'No clubs registered yet. Add your first club above or scan a standings screenshot in Full Tables / OCR.'
+                      ? canEdit
+                        ? 'No clubs registered yet. Add your first club above or scan a standings screenshot in Full Tables / OCR.'
+                        : 'No clubs have been registered in the archive yet.'
                       : `No clubs match "${searchQuery}".`}
                   </td>
                 </tr>
@@ -178,8 +197,8 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                   const roster = clubPlayers[club] || ['', '', '', '', ''];
                   const filledPlayers = roster.filter((p) => p.trim() !== '');
                   const meta = getClubMeta(club, clubMeta);
-                  const isEditingRoster = expanded?.club === club && expanded.mode === 'roster';
-                  const isEditingIdentity = expanded?.club === club && expanded.mode === 'identity';
+                  const isEditingRoster = canEdit && expanded?.club === club && expanded.mode === 'roster';
+                  const isEditingIdentity = canEdit && expanded?.club === club && expanded.mode === 'identity';
 
                   return (
                     <React.Fragment key={`${club}-${index}`}>
@@ -190,32 +209,52 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
 
                         <td className="py-2 px-2">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => toggleDrawer(club, 'identity')}
-                              title="Customize crest, colors, or district"
-                              className="p-0.5 rounded-[2px] hover:bg-white/10 transition-colors shrink-0"
-                            >
-                              <ClubCrest name={club} clubMeta={clubMeta} size={30} />
-                            </button>
+                            {canEdit ? (
+                              <button
+                                type="button"
+                                onClick={() => toggleDrawer(club, 'identity')}
+                                title="Customize crest, colors, or district"
+                                className="p-0.5 rounded-[2px] hover:bg-white/10 transition-colors shrink-0"
+                              >
+                                <ClubCrest name={club} clubMeta={clubMeta} size={30} />
+                              </button>
+                            ) : (
+                              <span className="p-0.5 shrink-0 inline-flex items-center justify-center">
+                                <ClubCrest name={club} clubMeta={clubMeta} size={30} />
+                              </span>
+                            )}
 
                             <div className="min-w-0 flex-1">
-                              <input
-                                type="text"
-                                defaultValue={club}
-                                key={`name-${club}`}
-                                onBlur={(e) => {
-                                  if (e.target.value.trim().toUpperCase() !== club) {
-                                    onRenameClub(index, e.target.value);
-                                  }
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    (e.target as HTMLInputElement).blur();
-                                  }
-                                }}
-                                className="sw-cell-input w-full px-1.5 py-0.5 text-xs font-bold uppercase text-white"
-                              />
+                              {canEdit ? (
+                                <input
+                                  type="text"
+                                  defaultValue={club}
+                                  key={`name-${club}`}
+                                  onBlur={(e) => {
+                                    if (e.target.value.trim().toUpperCase() !== club) {
+                                      onRenameClub(index, e.target.value);
+                                    }
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      (e.target as HTMLInputElement).blur();
+                                    }
+                                  }}
+                                  className="sw-cell-input w-full px-1.5 py-0.5 text-xs font-bold uppercase text-white"
+                                />
+                              ) : onInspectClub ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onInspectClub(club)}
+                                  className="px-1.5 py-0.5 text-xs font-bold uppercase text-white hover:underline text-left truncate max-w-full block"
+                                >
+                                  {club}
+                                </button>
+                              ) : (
+                                <span className="px-1.5 py-0.5 text-xs font-bold uppercase text-white truncate block">
+                                  {club}
+                                </span>
+                              )}
                               <div className="flex items-center gap-1.5 px-1.5 mt-0.5 text-[10px]">
                                 <span
                                   className="w-2 h-2 rounded-[1px] inline-block shrink-0"
@@ -234,76 +273,97 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                         </td>
 
                         <td className="py-2 px-3">
-                          <button
-                            type="button"
-                            onClick={() => toggleDrawer(club, 'roster')}
-                            className="w-full text-left group"
-                            title="Click to edit 5-player squad roster"
-                          >
-                            {filledPlayers.length > 0 ? (
-                              <div className="flex items-baseline gap-1.5 min-w-0">
-                                <span className="text-[10px] font-bold text-white/90 shrink-0 tabular-nums">
-                                  {filledPlayers.length}/5
-                                </span>
-                                <span
-                                  className="text-[11px] truncate group-hover:text-white transition-colors"
-                                  style={{ color: 'var(--sw-muted)' }}
-                                >
-                                  {filledPlayers.join(', ')}
-                                </span>
-                              </div>
-                            ) : (
-                              <span
-                                className="text-[11px] group-hover:text-white transition-colors"
-                                style={{ color: 'rgba(255, 255, 255, 0.38)' }}
-                              >
-                                + Add players (0/5)
-                              </span>
-                            )}
-                          </button>
-                        </td>
-
-                        <td className="py-2 px-3 text-right">
-                          <div className="inline-flex items-center gap-1">
+                          {canEdit ? (
                             <button
                               type="button"
                               onClick={() => toggleDrawer(club, 'roster')}
-                              className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] whitespace-nowrap shrink-0 ${
-                                isEditingRoster ? 'sw-btn-primary' : 'sw-btn'
-                              }`}
+                              className="w-full text-left group"
+                              title="Click to edit 5-player squad roster"
                             >
-                              <Users className="w-3 h-3" />
-                              Roster
+                              {filledPlayers.length > 0 ? (
+                                <div className="flex items-baseline gap-1.5 min-w-0">
+                                  <span className="text-[10px] font-bold text-white/90 shrink-0 tabular-nums">
+                                    {filledPlayers.length}/5
+                                  </span>
+                                  <span
+                                    className="text-[11px] truncate group-hover:text-white transition-colors"
+                                    style={{ color: 'var(--sw-muted)' }}
+                                  >
+                                    {filledPlayers.join(', ')}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span
+                                  className="text-[11px] group-hover:text-white transition-colors"
+                                  style={{ color: 'rgba(255, 255, 255, 0.38)' }}
+                                >
+                                  + Add players (0/5)
+                                </span>
+                              )}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => toggleDrawer(club, 'identity')}
-                              className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] whitespace-nowrap shrink-0 ${
-                                isEditingIdentity ? 'sw-btn-primary' : 'sw-btn'
-                              }`}
-                            >
-                              <Palette className="w-3 h-3" />
-                              Crest
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setRenameTarget({ index, oldName: club })}
-                              className="sw-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] whitespace-nowrap shrink-0"
-                            >
-                              <Pencil className="w-3 h-3" />
-                              Rename
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget({ index, name: club })}
-                              aria-label={`Delete ${club}`}
-                              className="sw-btn inline-flex items-center px-2 py-1 text-[11px] whitespace-nowrap shrink-0"
-                              style={{ borderColor: 'var(--sw-danger)', color: 'var(--sw-danger)' }}
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          </div>
+                          ) : filledPlayers.length > 0 ? (
+                            <div className="flex items-baseline gap-1.5 min-w-0">
+                              <span className="text-[10px] font-bold text-white/90 shrink-0 tabular-nums">
+                                {filledPlayers.length}/5
+                              </span>
+                              <span
+                                className="text-[11px] truncate"
+                                style={{ color: 'var(--sw-muted)' }}
+                                title={filledPlayers.join(', ')}
+                              >
+                                {filledPlayers.join(', ')}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-[11px]" style={{ color: 'rgba(255, 255, 255, 0.35)' }}>
+                              —
+                            </span>
+                          )}
                         </td>
+
+                        {canEdit && (
+                          <td className="py-2 px-3 text-right">
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => toggleDrawer(club, 'roster')}
+                                className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] whitespace-nowrap shrink-0 ${
+                                  isEditingRoster ? 'sw-btn-primary' : 'sw-btn'
+                                }`}
+                              >
+                                <Users className="w-3 h-3" />
+                                Roster
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleDrawer(club, 'identity')}
+                                className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] whitespace-nowrap shrink-0 ${
+                                  isEditingIdentity ? 'sw-btn-primary' : 'sw-btn'
+                                }`}
+                              >
+                                <Palette className="w-3 h-3" />
+                                Crest
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setRenameTarget({ index, oldName: club })}
+                                className="sw-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] whitespace-nowrap shrink-0"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                Rename
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget({ index, name: club })}
+                                aria-label={`Delete ${club}`}
+                                className="sw-btn inline-flex items-center px-2 py-1 text-[11px] whitespace-nowrap shrink-0"
+                                style={{ borderColor: 'var(--sw-danger)', color: 'var(--sw-danger)' }}
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </td>
+                        )}
                       </tr>
 
                       {/* Collapsible Roster Drawer */}
@@ -574,37 +634,41 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
         </div>
       </div>
 
-      <ConfirmModal
-        open={Boolean(renameTarget)}
-        title="Rename Club (Cascade Update)"
-        description={`Renaming "${renameTarget?.oldName ?? ''}" updates every historical record across all 100 seasons, full standings tables, cup finals, club crest metadata, and squad rosters.`}
-        confirmLabel="Save Name"
-        promptMode
-        initialValue={renameTarget?.oldName ?? ''}
-        inputPlaceholder="Enter new club name..."
-        onConfirm={(val) => {
-          if (renameTarget && val !== undefined) {
-            onRenameClub(renameTarget.index, val);
-          }
-          setRenameTarget(null);
-        }}
-        onCancel={() => setRenameTarget(null)}
-      />
+      {canEdit && (
+        <>
+          <ConfirmModal
+            open={Boolean(renameTarget)}
+            title="Rename Club (Cascade Update)"
+            description={`Renaming "${renameTarget?.oldName ?? ''}" updates every historical record across all 100 seasons, full standings tables, cup finals, club crest metadata, and squad rosters.`}
+            confirmLabel="Save Name"
+            promptMode
+            initialValue={renameTarget?.oldName ?? ''}
+            inputPlaceholder="Enter new club name..."
+            onConfirm={(val) => {
+              if (renameTarget && val !== undefined) {
+                onRenameClub(renameTarget.index, val);
+              }
+              setRenameTarget(null);
+            }}
+            onCancel={() => setRenameTarget(null)}
+          />
 
-      <ConfirmModal
-        open={Boolean(deleteTarget)}
-        title="Delete Club From Registry"
-        description={`Remove "${deleteTarget?.name ?? ''}" and its saved squad roster from the Master Club Registry? Historical season entries will remain intact.`}
-        confirmLabel="Delete Club"
-        destructive
-        onConfirm={() => {
-          if (deleteTarget) {
-            onRemoveClub(deleteTarget.index);
-          }
-          setDeleteTarget(null);
-        }}
-        onCancel={() => setDeleteTarget(null)}
-      />
+          <ConfirmModal
+            open={Boolean(deleteTarget)}
+            title="Delete Club From Registry"
+            description={`Remove "${deleteTarget?.name ?? ''}" and its saved squad roster from the Master Club Registry? Historical season entries will remain intact.`}
+            confirmLabel="Delete Club"
+            destructive
+            onConfirm={() => {
+              if (deleteTarget) {
+                onRemoveClub(deleteTarget.index);
+              }
+              setDeleteTarget(null);
+            }}
+            onCancel={() => setDeleteTarget(null)}
+          />
+        </>
+      )}
     </div>
   );
 };

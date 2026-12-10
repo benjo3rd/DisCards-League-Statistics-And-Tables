@@ -37,6 +37,7 @@ export interface SaveFullTableOptions {
 
 interface FullTablesViewProps {
   state: AppState;
+  canEdit?: boolean;
   compactTables?: boolean;
   onSaveFullTable: (table: FullSeasonTable, options: SaveFullTableOptions) => void;
   onDeleteFullTable: (key: string) => void;
@@ -49,6 +50,7 @@ function getTableKey(league: LeagueId, seasonIndex: number): string {
 
 export const FullTablesView: React.FC<FullTablesViewProps> = ({
   state,
+  canEdit = false,
   compactTables = false,
   onSaveFullTable,
   onDeleteFullTable,
@@ -125,8 +127,23 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
     };
   }, [previewUrl]);
 
+  useEffect(() => {
+    if (!canEdit) {
+      setShowPasteBox(false);
+      setDeleteModalOpen(false);
+      setSelectedFile(null);
+      setScanError(null);
+      setStatusMessage(null);
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+    }
+  }, [canEdit]);
+
   const runScanOnFile = useCallback(
     async (file: File) => {
+      if (!canEdit) return;
       setSelectedFile(file);
       setPreviewUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
@@ -167,10 +184,11 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
         setScanProgress('');
       }
     },
-    [state.clubsData, league]
+    [canEdit, state.clubsData, league]
   );
 
   useEffect(() => {
+    if (!canEdit) return;
     const handlePaste = (e: ClipboardEvent) => {
       const activeTag = document.activeElement?.tagName;
       if (activeTag === 'TEXTAREA' || activeTag === 'INPUT') return;
@@ -189,7 +207,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [runScanOnFile]);
+  }, [canEdit, runScanOnFile]);
 
   const validations = useMemo(() => {
     return rows.map((row, idx) => validateTableRow(row, idx, state.clubsData));
@@ -216,6 +234,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
     field: keyof FullTableRow,
     rawVal: string
   ) => {
+    if (!canEdit) return;
     setRows((prev) =>
       prev.map((r, i) => {
         if (i !== idx) return r;
@@ -232,6 +251,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
   };
 
   const handleFixRowMath = (idx: number) => {
+    if (!canEdit) return;
     setRows((prev) =>
       prev.map((r, i) =>
         i === idx
@@ -247,6 +267,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
   };
 
   const handleFixAllMath = () => {
+    if (!canEdit) return;
     setRows((prev) =>
       prev.map((r, idx) => ({
         ...r,
@@ -258,6 +279,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
   };
 
   const handleAcceptAllSuggestedNames = () => {
+    if (!canEdit) return;
     setRows((prev) =>
       prev.map((r, idx) => {
         const v = validations[idx];
@@ -274,6 +296,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
   };
 
   const handleAddRow = () => {
+    if (!canEdit) return;
     const nextPos = rows.length + 1;
     const defaultMp = rows[0]?.mp ?? (league === 'premier' ? 19 : 15);
     setRows((prev) => [
@@ -292,6 +315,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
   };
 
   const handleRemoveRow = (idx: number) => {
+    if (!canEdit) return;
     setRows((prev) =>
       prev
         .filter((_, i) => i !== idx)
@@ -300,6 +324,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
   };
 
   const handleParsePaste = () => {
+    if (!canEdit) return;
     const parsed = parsePastedStandings(pasteText, state.clubsData);
     if (parsed.length === 0) {
       setScanError(
@@ -318,6 +343,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
   };
 
   const handleSave = () => {
+    if (!canEdit) return;
     const cleanedRows = rows
       .map((r, idx) => ({
         ...r,
@@ -414,38 +440,55 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
               </div>
             </div>
 
-            <div>
-              <label className="block font-mono-tech text-[11px] uppercase mb-1" style={{ color: 'var(--sw-muted)' }}>
-                Matchday / Label
-              </label>
-              <input
-                type="text"
-                value={matchday}
-                onChange={(e) => setMatchday(e.target.value)}
-                placeholder="e.g. MATCHDAY 19"
-                className="sw-input px-3 py-2 text-xs font-mono-tech w-44"
-              />
-            </div>
+            {canEdit ? (
+              <div>
+                <label className="block font-mono-tech text-[11px] uppercase mb-1" style={{ color: 'var(--sw-muted)' }}>
+                  Matchday / Label
+                </label>
+                <input
+                  type="text"
+                  value={matchday}
+                  onChange={(e) => setMatchday(e.target.value)}
+                  placeholder="e.g. MATCHDAY 19"
+                  className="sw-input px-3 py-2 text-xs font-mono-tech w-44"
+                />
+              </div>
+            ) : matchday.trim() ? (
+              <div>
+                <div className="font-mono-tech text-[11px] uppercase mb-1" style={{ color: 'var(--sw-muted)' }}>
+                  Matchday
+                </div>
+                <div className="px-3 py-2 text-xs font-mono-tech font-bold text-white border border-[var(--sw-dim)]">
+                  {matchday.trim()}
+                </div>
+              </div>
+            ) : null}
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono-tech text-xs px-2.5 py-1.5 rounded border border-[var(--sw-border-strong)]">
-              <span style={{ color: 'var(--sw-muted)' }}>Status: </span>
-              <span className="sw-num">
-                {savedForSlot ? `Stored (${savedForSlot.rows.length} teams)` : 'Unsaved'}
+          {canEdit ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-mono-tech text-xs px-2.5 py-1.5 rounded border border-[var(--sw-border-strong)]">
+                <span style={{ color: 'var(--sw-muted)' }}>Status: </span>
+                <span className="sw-num">
+                  {savedForSlot ? `Stored (${savedForSlot.rows.length} teams)` : 'Unsaved'}
+                </span>
               </span>
+              {savedForSlot && (
+                <button
+                  type="button"
+                  onClick={() => setDeleteModalOpen(true)}
+                  className="sw-btn-danger inline-flex items-center gap-1.5 px-4 py-1.5 text-xs whitespace-nowrap"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete
+                </button>
+              )}
+            </div>
+          ) : savedForSlot ? (
+            <span className="font-mono-tech text-xs px-2.5 py-1.5 rounded border border-[var(--sw-dim)]" style={{ color: 'var(--sw-muted)' }}>
+              {savedForSlot.rows.length} Clubs
             </span>
-            {savedForSlot && (
-              <button
-                type="button"
-                onClick={() => setDeleteModalOpen(true)}
-                className="sw-btn-danger inline-flex items-center gap-1.5 px-4 py-1.5 text-xs whitespace-nowrap"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Delete
-              </button>
-            )}
-          </div>
+          ) : null}
         </div>
 
         {savedEntries.length > 0 && (
@@ -477,7 +520,8 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
         )}
       </div>
 
-      {/* 3. Upload Screenshot / Paste Text Bar */}
+      {/* 3. Upload Screenshot / Paste Text Bar (Owner Only) */}
+      {canEdit && (
       <div className="sw-panel p-4 space-y-3">
         <div
           onDragOver={(e) => {
@@ -625,11 +669,12 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* 4. Side-by-Side Image Preview & Verified Review / Edit Table */}
-      {(rows.length > 0 || previewUrl) && (
-        <div className={previewUrl ? 'grid grid-cols-1 xl:grid-cols-12 gap-5 items-start' : 'space-y-4'}>
-          {previewUrl && (
+      {(rows.length > 0 || (canEdit && previewUrl)) && (
+        <div className={canEdit && previewUrl ? 'grid grid-cols-1 xl:grid-cols-12 gap-5 items-start' : 'space-y-4'}>
+          {canEdit && previewUrl && (
             <div className="xl:col-span-4 sw-panel p-3 space-y-2">
               <div className="flex items-center justify-between text-xs font-mono-tech">
                 <span style={{ color: 'var(--sw-primary)' }}>Source Screenshot</span>
@@ -653,7 +698,8 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
             </div>
           )}
 
-          <div className={previewUrl ? 'xl:col-span-8 space-y-4' : 'space-y-4'}>
+          <div className={canEdit && previewUrl ? 'xl:col-span-8 space-y-4' : 'space-y-4'}>
+            {canEdit && (
             <div className="sw-panel p-3.5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3 text-xs font-mono-tech">
                 <span className="sw-num text-sm">
@@ -739,11 +785,12 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                 </button>
               </div>
             </div>
+            )}
 
             <div className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame' : ''}`}>
-              {compactTables && (
+              {(compactTables || !canEdit) && (
                 <div
-                  className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
+                  className="px-3.5 py-2.5 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
                   style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
                 >
                   <span className="font-bold uppercase tracking-wider text-white truncate">
@@ -762,24 +809,24 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                       style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
                     >
                       <th
-                        className={`py-2.5 ${compactTables ? 'px-2 w-9' : 'px-2 w-12'} text-center`}
+                        className={`py-2.5 ${compactTables ? 'px-2 w-9' : 'px-3 w-12'} text-center`}
                         style={{ color: 'var(--sw-primary)' }}
                       >
                         {compactTables ? '#' : 'POS'}
                       </th>
                       <th
-                        className={`py-2.5 ${compactTables ? 'px-2' : 'px-2 min-w-[200px]'}`}
+                        className={`py-2.5 ${compactTables ? 'px-2' : 'px-3 min-w-[200px]'}`}
                         style={{ color: 'var(--sw-bright)' }}
                       >
                         {compactTables ? 'CLUB' : 'SQUAD'}
                       </th>
-                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-1.5 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>P</th>
-                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-1.5 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>W</th>
-                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-1.5 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>D</th>
-                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-1.5 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>L</th>
-                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-10' : 'px-1.5 w-16'} text-center`} style={{ color: 'var(--sw-muted)' }}>GD</th>
-                      <th className={`py-2.5 ${compactTables ? 'px-2 w-11' : 'px-1.5 w-16'} text-center`} style={{ color: 'var(--sw-primary)' }}>PTS</th>
-                      {!compactTables && (
+                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-2 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>P</th>
+                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-2 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>W</th>
+                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-2 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>D</th>
+                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-2 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>L</th>
+                      <th className={`py-2.5 ${compactTables ? 'px-1.5 w-10' : 'px-2 w-16'} text-center`} style={{ color: 'var(--sw-muted)' }}>GD</th>
+                      <th className={`py-2.5 ${compactTables ? 'px-2 w-11' : 'px-3 w-16'} text-center`} style={{ color: 'var(--sw-primary)' }}>PTS</th>
+                      {canEdit && !compactTables && (
                         <>
                           <th className="py-2.5 px-2 min-w-[180px]" style={{ color: 'var(--sw-muted)' }}>VERIFICATION</th>
                           <th className="py-2.5 px-2 w-10 text-center" style={{ color: 'var(--sw-muted)' }}>DEL</th>
@@ -802,7 +849,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                         ? 'var(--sw-primary)'
                         : 'var(--sw-num)';
 
-                      if (compactTables) {
+                      if (compactTables || !canEdit) {
                         const gdNum = Number(row.gd);
                         const gdLabel = Number.isFinite(gdNum)
                           ? gdNum > 0
@@ -822,7 +869,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                             key={idx}
                             className="hover:bg-[var(--sw-surface-hover)]"
                             style={{
-                              backgroundColor: !v.mathOk
+                              backgroundColor: canEdit && !v.mathOk
                                 ? 'rgba(248, 113, 113, 0.14)'
                                 : isRelZone
                                 ? 'rgba(248, 113, 113, 0.09)'
@@ -833,40 +880,40 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                                 : undefined,
                             }}
                           >
-                            <td className="py-1.5 px-2 text-center font-bold" style={{ color: posColor }}>
+                            <td className={`${compactTables ? 'py-1.5 px-2' : 'py-2.5 px-3'} text-center font-bold`} style={{ color: posColor }}>
                               {String(row.pos).padStart(2, '0')}
                             </td>
-                            <td className="py-1.5 px-2">
+                            <td className={compactTables ? 'py-1.5 px-2' : 'py-2.5 px-3'}>
                               <button
                                 type="button"
                                 onClick={() =>
                                   row.club.trim() && onInspectClub(row.club.trim().toUpperCase())
                                 }
-                                className="group flex items-center gap-2 text-left min-w-0"
+                                className="group flex items-center gap-2.5 text-left min-w-0"
                               >
-                                <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
+                                <span className={`${compactTables ? 'w-5 h-5' : 'w-6 h-6'} shrink-0 inline-flex items-center justify-center`}>
                                   {row.club.trim() ? (
-                                    <ClubCrest name={row.club} clubMeta={state.clubMeta} size={20} />
+                                    <ClubCrest name={row.club} clubMeta={state.clubMeta} size={compactTables ? 20 : 24} />
                                   ) : null}
                                 </span>
-                                <span className="text-xs font-bold uppercase text-white group-hover:underline truncate max-w-[205px]">
+                                <span className={`${compactTables ? 'text-xs max-w-[205px]' : 'text-sm'} font-bold uppercase text-white group-hover:underline truncate`}>
                                   {row.club || '—'}
                                 </span>
                               </button>
                             </td>
-                            <td className="py-1.5 px-1.5 text-center text-white/85">{row.mp}</td>
-                            <td className="py-1.5 px-1.5 text-center text-white/90">{row.w}</td>
-                            <td className="py-1.5 px-1.5 text-center" style={{ color: 'var(--sw-muted)' }}>
+                            <td className={`${compactTables ? 'py-1.5 px-1.5' : 'py-2.5 px-2 text-sm'} text-center text-white/85`}>{row.mp}</td>
+                            <td className={`${compactTables ? 'py-1.5 px-1.5' : 'py-2.5 px-2 text-sm'} text-center text-white/90`}>{row.w}</td>
+                            <td className={`${compactTables ? 'py-1.5 px-1.5' : 'py-2.5 px-2 text-sm'} text-center`} style={{ color: 'var(--sw-muted)' }}>
                               {row.d}
                             </td>
-                            <td className="py-1.5 px-1.5 text-center" style={{ color: 'var(--sw-muted)' }}>
+                            <td className={`${compactTables ? 'py-1.5 px-1.5' : 'py-2.5 px-2 text-sm'} text-center`} style={{ color: 'var(--sw-muted)' }}>
                               {row.l}
                             </td>
-                            <td className="py-1.5 px-1.5 text-center font-semibold" style={{ color: gdColor }}>
+                            <td className={`${compactTables ? 'py-1.5 px-1.5' : 'py-2.5 px-2 text-sm'} text-center font-semibold`} style={{ color: gdColor }}>
                               {gdLabel}
                             </td>
                             <td
-                              className="py-1.5 px-2 text-center text-sm font-bold"
+                              className={`${compactTables ? 'py-1.5 px-2 text-sm' : 'py-2.5 px-3 text-base'} text-center font-bold`}
                               style={{ color: 'var(--sw-primary)' }}
                             >
                               {row.pts}
@@ -1011,7 +1058,8 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
               </div>
             </div>
 
-            {/* Save & Sync Footer Panel */}
+            {/* Save & Sync Footer Panel (Owner Only) */}
+            {canEdit && (
             <div className="sw-panel p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-2 text-xs font-mono-tech">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -1062,33 +1110,40 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                 Save Full Table (S{seasonIndex + 1})
               </button>
             </div>
+            )}
           </div>
         </div>
       )}
 
-      {rows.length === 0 && !previewUrl && (
+      {rows.length === 0 && (!canEdit || !previewUrl) && (
         <div className="sw-panel p-10 text-center space-y-2">
           <p className="font-display text-lg uppercase sw-text-glow" style={{ color: 'var(--sw-bright)' }}>
             No Full Table Stored for {leagueName} Season {seasonIndex + 1}
           </p>
           <p className="text-xs max-w-2xl mx-auto" style={{ color: 'var(--sw-muted)' }}>
-            Drop or paste a standings screenshot for instant OCR, paste text/CSV, or click Add Row to log every position (1st through last, regardless of division size). Every finish feeds directly into Club Dossiers and All-Time Records.
+            {canEdit
+              ? 'Drop or paste a standings screenshot for instant OCR, paste text/CSV, or click Add Row to log every position (1st through last, regardless of division size). Every finish feeds directly into Club Dossiers and All-Time Records.'
+              : savedEntries.length > 0
+              ? 'No full division standings table has been logged for this season yet. Select one of the archived seasons above to inspect its full table.'
+              : 'No full division standings tables have been archived yet.'}
           </p>
         </div>
       )}
 
-      <ConfirmModal
-        open={deleteModalOpen}
-        title={`Delete ${leagueName} S${seasonIndex + 1} Full Table`}
-        description="Remove this stored full standings table? Your Top 3 and Relegation archive rows will remain untouched."
-        confirmLabel="Delete Full Table"
-        destructive
-        onConfirm={() => {
-          onDeleteFullTable(activeKey);
-          setDeleteModalOpen(false);
-        }}
-        onCancel={() => setDeleteModalOpen(false)}
-      />
+      {canEdit && (
+        <ConfirmModal
+          open={deleteModalOpen}
+          title={`Delete ${leagueName} S${seasonIndex + 1} Full Table`}
+          description="Remove this stored full standings table? Your Top 3 and Relegation archive rows will remain untouched."
+          confirmLabel="Delete Full Table"
+          destructive
+          onConfirm={() => {
+            onDeleteFullTable(activeKey);
+            setDeleteModalOpen(false);
+          }}
+          onCancel={() => setDeleteModalOpen(false)}
+        />
+      )}
     </div>
   );
 };

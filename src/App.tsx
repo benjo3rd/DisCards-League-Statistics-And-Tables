@@ -234,12 +234,27 @@ export default function App() {
     return unsubscribe;
   }, [authReady, cloudReady, cloudExists]);
 
+  const canEdit = isAdmin || isOfflineFileMode;
+  const canEditRef = useRef<boolean>(canEdit);
+  useEffect(() => {
+    canEditRef.current = canEdit;
+    if (!canEdit) {
+      setDataSyncOpen(false);
+      setClearModalOpen(false);
+    }
+  }, [canEdit]);
+
   // 4. Local Cache Save + Debounced Owner-Only Diff Cloud Sync
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
       return;
     }
+
+    if (!canEdit) {
+      return;
+    }
+
     saveStateToStorage(appState);
 
     if (skipNextCloudSyncRef.current) {
@@ -276,7 +291,7 @@ export default function App() {
     saveTimerRef.current = window.setTimeout(() => {
       setSaveLabel('ready');
     }, 1500);
-  }, [appState, isAdmin, authUser, cloudReady]);
+  }, [appState, canEdit, isAdmin, authUser, cloudReady]);
 
   useEffect(() => {
     return () => {
@@ -429,6 +444,7 @@ export default function App() {
 
   const handleUpdateLeagueRow = useCallback(
     (mode: 'premier' | 'championship' | 'relegation', seasonIdx: number, updatedRow: string[]) => {
+      if (!canEditRef.current) return;
       setAppState((prev) => {
         const key =
           mode === 'premier'
@@ -446,6 +462,7 @@ export default function App() {
 
   const handleUpdateCupRow = useCallback(
     (mode: 'ucl' | 'cup', seasonIdx: number, updatedRow: string[]) => {
+      if (!canEditRef.current) return;
       setAppState((prev) => {
         const key = mode === 'ucl' ? 'uclData' : 'cupData';
         const nextArr = [...prev[key]];
@@ -458,6 +475,7 @@ export default function App() {
 
   const handleUpdateSummaryField = useCallback(
     (dataset: SummaryDatasetKey, seasonIdx: number, fieldIdx: number, value: string) => {
+      if (!canEditRef.current) return;
       setAppState((prev) => {
         const key = `${dataset}Data` as
           | 'premierData'
@@ -525,6 +543,7 @@ export default function App() {
   );
 
   const handleAddClub = useCallback((clubName: string) => {
+    if (!canEditRef.current) return;
     const clean = clubName.trim().toUpperCase();
     if (!clean || clean === '-' || clean === '---') return;
     setAppState((prev) => {
@@ -542,6 +561,7 @@ export default function App() {
 
   const handleRenameClubCascade = useCallback(
     (index: number, newNameRaw: string) => {
+      if (!canEditRef.current) return;
       const trimmedNew = newNameRaw.trim().toUpperCase();
       if (!trimmedNew || trimmedNew === '-' || trimmedNew === '---') return;
 
@@ -643,6 +663,7 @@ export default function App() {
   );
 
   const handleUpdateRoster = useCallback((clubName: string, kickerIdx: number, value: string) => {
+    if (!canEditRef.current) return;
     setAppState((prev) => {
       const currentRoster = [...(prev.clubPlayers[clubName] || ['', '', '', '', ''])];
       currentRoster[kickerIdx] = value;
@@ -657,6 +678,7 @@ export default function App() {
   }, []);
 
   const handleUpdateClubMeta = useCallback((clubName: string, meta: ClubMeta) => {
+    if (!canEditRef.current) return;
     const clean = clubName.trim().toUpperCase();
     if (!clean) return;
     setAppState((prev) => ({
@@ -669,6 +691,7 @@ export default function App() {
   }, []);
 
   const handleRemoveClub = useCallback((index: number) => {
+    if (!canEditRef.current) return;
     setAppState((prev) => {
       const target = prev.clubsData[index];
       const nextClubs = prev.clubsData.filter((_, i) => i !== index);
@@ -688,6 +711,7 @@ export default function App() {
   }, []);
 
   const handleClearAllData = useCallback(() => {
+    if (!canEditRef.current) return;
     clearPrimaryStorage();
     const fresh = createDefaultState();
     setAppState(fresh);
@@ -697,6 +721,7 @@ export default function App() {
   }, []);
 
   const handleImportState = useCallback((imported: AppState) => {
+    if (!canEditRef.current) return;
     setAppState(imported);
     saveStateToStorage(imported);
     setSourceKey(PRIMARY_STORAGE_KEY);
@@ -705,6 +730,7 @@ export default function App() {
 
   const handleSaveFullTable = useCallback(
     (table: FullSeasonTable, options: SaveFullTableOptions) => {
+      if (!canEditRef.current) return;
       setAppState((prev) => {
         const key = `${table.league}_${table.seasonIndex}`;
         const nextFullTables: Record<string, FullSeasonTable> = {
@@ -791,6 +817,7 @@ export default function App() {
   );
 
   const handleDeleteFullTable = useCallback((key: string) => {
+    if (!canEditRef.current) return;
     setAppState((prev) => {
       if (!prev.fullTables || !prev.fullTables[key]) return prev;
       const nextFull = { ...prev.fullTables };
@@ -804,6 +831,7 @@ export default function App() {
 
   const handleSaveCupTournament = useCallback(
     (archive: CupSeasonArchive, options: SaveCupTournamentOptions) => {
+      if (!canEditRef.current) return;
       setAppState((prev) => {
         const key = `${archive.competition}_${archive.seasonIndex}`;
         const nextCupTournaments: Record<string, CupSeasonArchive> = {
@@ -907,6 +935,7 @@ export default function App() {
   );
 
   const handleDeleteCupTournament = useCallback((key: string) => {
+    if (!canEditRef.current) return;
     setAppState((prev) => {
       if (!prev.cupTournaments || !prev.cupTournaments[key]) return prev;
       const nextMap = { ...prev.cupTournaments };
@@ -919,7 +948,7 @@ export default function App() {
   }, []);
 
   const showClearButton =
-    (isAdmin || isOfflineFileMode) &&
+    canEdit &&
     ![
       'race',
       'history',
@@ -965,6 +994,7 @@ export default function App() {
         displayPrefs={displayPrefs}
         saveLabel={saveLabel}
         showClearButton={showClearButton}
+        canEdit={canEdit}
         isAdmin={isAdmin}
         authEmail={authUser?.email ?? null}
         authBusy={cloudBusy}
@@ -975,10 +1005,12 @@ export default function App() {
         onToggleSound={handleToggleSound}
         onToggleCompactTables={handleToggleCompactTables}
         onOpenDataSync={() => {
+          if (!canEdit) return;
           playHoloClick(displayPrefs.theme, displayPrefs.soundEnabled);
           setDataSyncOpen(true);
         }}
         onOpenClearModal={() => {
+          if (!canEdit) return;
           playHoloClick(displayPrefs.theme, displayPrefs.soundEnabled);
           setClearModalOpen(true);
         }}
@@ -990,7 +1022,7 @@ export default function App() {
         <div className="max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-1">
           <HolonetTitleCartridge
             section={pageMeta.section}
-            title={pageMeta.title}
+            title={!canEdit && appState.activeTab === 'fulltables' ? 'Full Tables' : pageMeta.title}
             theme={displayPrefs.theme}
           />
         </div>
@@ -1012,6 +1044,7 @@ export default function App() {
                 }
                 clubMeta={appState.clubMeta}
                 currentPage={appState.currentPage}
+                canEdit={canEdit}
                 onChangePage={(page) =>
                   setAppState((prev) => ({ ...prev, currentPage: page }))
                 }
@@ -1023,6 +1056,7 @@ export default function App() {
                   )
                 }
                 onOpenSeasonSummary={handleOpenSeasonSummary}
+                onInspectClub={handleInspectClub}
               />
             )}
 
@@ -1030,6 +1064,7 @@ export default function App() {
               <FullTablesView
                 state={appState}
                 compactTables={displayPrefs.compactTables}
+                canEdit={canEdit}
                 onSaveFullTable={handleSaveFullTable}
                 onDeleteFullTable={handleDeleteFullTable}
                 onInspectClub={handleInspectClub}
@@ -1043,6 +1078,7 @@ export default function App() {
                 data={appState.activeTab === 'ucl' ? appState.uclData : appState.cupData}
                 clubMeta={appState.clubMeta}
                 currentPage={appState.currentPage}
+                canEdit={canEdit}
                 onChangePage={(page) =>
                   setAppState((prev) => ({ ...prev, currentPage: page }))
                 }
@@ -1062,11 +1098,13 @@ export default function App() {
             {appState.activeTab === 'summary' && (
               <SeasonSummaryView
                 state={appState}
+                canEdit={canEdit}
                 onChangeSeason={(seasonIndex) => {
                   playHoloClick(displayPrefs.theme, displayPrefs.soundEnabled);
                   setAppState((prev) => ({ ...prev, summarySeason: seasonIndex }));
                 }}
                 onUpdateField={handleUpdateSummaryField}
+                onInspectClub={handleInspectClub}
               />
             )}
 
@@ -1146,6 +1184,8 @@ export default function App() {
                 clubsData={appState.clubsData}
                 clubPlayers={appState.clubPlayers}
                 clubMeta={appState.clubMeta}
+                canEdit={canEdit}
+                onInspectClub={handleInspectClub}
                 onAddClub={handleAddClub}
                 onRenameClub={handleRenameClubCascade}
                 onUpdateRoster={handleUpdateRoster}
@@ -1177,34 +1217,38 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Clear All Data Confirmation Modal */}
-      <ConfirmModal
-        open={clearModalOpen}
-        title="Clear All Archive Data"
-        description="Permanently clear all 100 seasons, rankings, clubs, full tables, and squad rosters? You can download a JSON backup from Backup / Restore first."
-        confirmLabel="Clear Everything"
-        destructive
-        onConfirm={handleClearAllData}
-        onCancel={() => setClearModalOpen(false)}
-      />
+      {/* Clear All Data Confirmation Modal (Owner Only) */}
+      {canEdit && (
+        <ConfirmModal
+          open={clearModalOpen}
+          title="Clear All Archive Data"
+          description="Permanently clear all 100 seasons, rankings, clubs, full tables, and squad rosters? You can download a JSON backup from Backup / Restore first."
+          confirmLabel="Clear Everything"
+          destructive
+          onConfirm={handleClearAllData}
+          onCancel={() => setClearModalOpen(false)}
+        />
+      )}
 
-      {/* Backup & Restore / Firebase Cloud Sync Modal */}
-      <DataSyncModal
-        open={dataSyncOpen}
-        state={appState}
-        sourceKey={sourceKey}
-        authEmail={authUser?.email ?? null}
-        isAdmin={isAdmin}
-        cloudExists={cloudExists}
-        cloudBusy={cloudBusy}
-        cloudMessage={cloudMessage}
-        onSignInOwner={handleSignInOwner}
-        onSignOutOwner={handleSignOutOwner}
-        onPushToCloud={handlePushLocalToCloud}
-        onPullFromCloud={handlePullCloudArchive}
-        onImportState={handleImportState}
-        onClose={() => setDataSyncOpen(false)}
-      />
+      {/* Backup & Restore / Firebase Cloud Sync Modal (Owner Only) */}
+      {canEdit && (
+        <DataSyncModal
+          open={dataSyncOpen}
+          state={appState}
+          sourceKey={sourceKey}
+          authEmail={authUser?.email ?? null}
+          isAdmin={isAdmin}
+          cloudExists={cloudExists}
+          cloudBusy={cloudBusy}
+          cloudMessage={cloudMessage}
+          onSignInOwner={handleSignInOwner}
+          onSignOutOwner={handleSignOutOwner}
+          onPushToCloud={handlePushLocalToCloud}
+          onPullFromCloud={handlePullCloudArchive}
+          onImportState={handleImportState}
+          onClose={() => setDataSyncOpen(false)}
+        />
+      )}
     </div>
   );
 }

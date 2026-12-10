@@ -9,9 +9,11 @@ interface LeagueTableViewProps {
   data: string[][];
   clubMeta?: Record<string, ClubMeta>;
   currentPage: number;
+  canEdit?: boolean;
   onChangePage: (page: number) => void;
   onUpdateRow: (seasonIndex: number, updatedRow: string[]) => void;
   onOpenSeasonSummary: (seasonIndex: number) => void;
+  onInspectClub?: (clubName: string) => void;
 }
 
 const MODE_META: Record<
@@ -20,6 +22,7 @@ const MODE_META: Record<
     title: string;
     headers: readonly [string, string, string];
     note: string;
+    readOnlyNote: string;
     accent: 'primary' | 'promo' | 'danger';
   }
 > = {
@@ -27,18 +30,21 @@ const MODE_META: Record<
     title: 'VICE CITY ELITE DIVISION — TOP 3',
     headers: ['ELITE CHAMPION', 'RUNNER-UP', '3RD PLACE'],
     note: 'Top 3 finishers in the Vice City Elite Division. Double-click any SZN code to inspect its full Season Summary.',
+    readOnlyNote: 'Top 3 finishers in the Vice City Elite Division. Click any SZN code for Season Summary or any club for its Dossier.',
     accent: 'primary',
   },
   relegation: {
     title: 'VICE CITY ELITE RELEGATION ZONE',
     headers: ['RELEGATED (3RD LAST)', 'RELEGATED (2ND LAST)', 'RELEGATED (DEAD LAST)'],
     note: 'Bottom 3 clubs relegated from Vice City Elite Division down to the Port Gellhorn Regional Division (adapts to any division size).',
+    readOnlyNote: 'Bottom 3 clubs relegated from Vice City Elite Division down to the Port Gellhorn Regional Division.',
     accent: 'danger',
   },
   championship: {
     title: 'PORT GELLHORN REGIONAL DIVISION — PROMOTIONS',
     headers: ['CHAMPION (PROMOTED)', '2ND (PROMOTED)', '3RD (PROMOTED)'],
     note: 'Top 3 clubs promoted from the Port Gellhorn Regional Division up into the Vice City Elite Division.',
+    readOnlyNote: 'Top 3 clubs promoted from the Port Gellhorn Regional Division up into the Vice City Elite Division.',
     accent: 'promo',
   },
 };
@@ -48,9 +54,11 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
   data,
   clubMeta,
   currentPage,
+  canEdit = false,
   onChangePage,
   onUpdateRow,
   onOpenSeasonSummary,
+  onInspectClub,
 }) => {
   const [filterClub, setFilterClub] = useState('');
   const meta = MODE_META[mode];
@@ -85,6 +93,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
   }, [data, currentPage, filterClub]);
 
   const handleCellChange = (seasonIdx: number, colIdx: number, value: string) => {
+    if (!canEdit) return;
     const existing = data[seasonIdx]
       ? [...data[seasonIdx]]
       : [`S${seasonIdx + 1}`, ...Array(21).fill('')];
@@ -242,73 +251,131 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                       className="gta-menu-row last:border-b-0"
                     >
                       <td className="py-2 px-2 border-r border-[var(--sw-border)]">
-                        <input
-                          type="text"
-                          value={row[0] ?? `S${seasonIdx + 1}`}
-                          onChange={(e) => handleCellChange(seasonIdx, 0, e.target.value)}
-                          aria-label={`Season ${seasonIdx + 1} label`}
-                          className="sw-cell-input w-full px-1 py-1 text-xs font-bold text-left"
-                          style={{ color: 'var(--sw-primary)' }}
-                          onDoubleClick={() => onOpenSeasonSummary(seasonIdx)}
-                          title="Double-click to open Season Summary"
-                        />
+                        {canEdit ? (
+                          <input
+                            type="text"
+                            value={row[0] ?? `S${seasonIdx + 1}`}
+                            onChange={(e) => handleCellChange(seasonIdx, 0, e.target.value)}
+                            aria-label={`Season ${seasonIdx + 1} label`}
+                            className="sw-cell-input w-full px-1 py-1 text-xs font-bold text-left"
+                            style={{ color: 'var(--sw-primary)' }}
+                            onDoubleClick={() => onOpenSeasonSummary(seasonIdx)}
+                            title="Double-click to open Season Summary"
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onOpenSeasonSummary(seasonIdx)}
+                            className="w-full px-1 py-1 text-xs font-bold text-left hover:underline"
+                            style={{ color: 'var(--sw-primary)' }}
+                            title="Open Season Summary"
+                          >
+                            {row[0] || `S${seasonIdx + 1}`}
+                          </button>
+                        )}
                       </td>
 
-                      {blocks.map((b, bIdx) => (
-                        <React.Fragment key={b.club}>
-                          <td className="py-2 px-3">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="w-8 h-8 shrink-0 inline-flex items-center justify-center">
-                                {(row[b.club] ?? '').trim() ? (
-                                  <ClubCrest
-                                    name={row[b.club]}
-                                    clubMeta={clubMeta}
-                                    size={24}
+                      {blocks.map((b, bIdx) => {
+                        const clubName = (row[b.club] ?? '').trim();
+                        return (
+                          <React.Fragment key={b.club}>
+                            <td className="py-2 px-3">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="w-8 h-8 shrink-0 inline-flex items-center justify-center">
+                                  {clubName ? (
+                                    <ClubCrest
+                                      name={row[b.club]}
+                                      clubMeta={clubMeta}
+                                      size={24}
+                                    />
+                                  ) : null}
+                                </span>
+                                {canEdit ? (
+                                  <input
+                                    type="text"
+                                    list="clubsDatalist"
+                                    value={row[b.club] ?? ''}
+                                    onChange={(e) => handleCellChange(seasonIdx, b.club, e.target.value)}
+                                    placeholder="—"
+                                    aria-label={`Season ${seasonIdx + 1} ${meta.headers[bIdx]} club`}
+                                    className="sw-cell-input w-full min-w-0 px-1 py-1 text-xs text-left uppercase font-bold"
+                                    style={{ color: bIdx === 0 ? accentColor : 'var(--sw-num)' }}
                                   />
-                                ) : null}
-                              </span>
-                              <input
-                                type="text"
-                                list="clubsDatalist"
-                                value={row[b.club] ?? ''}
-                                onChange={(e) => handleCellChange(seasonIdx, b.club, e.target.value)}
-                                placeholder="—"
-                                aria-label={`Season ${seasonIdx + 1} ${meta.headers[bIdx]} club`}
-                                className="sw-cell-input w-full min-w-0 px-1 py-1 text-xs text-left uppercase font-bold"
-                                style={{ color: bIdx === 0 ? accentColor : 'var(--sw-num)' }}
-                              />
-                            </div>
-                          </td>
-                          {([b.mp, b.w, b.d, b.l] as const).map((col) => (
-                            <td key={col} className="py-2 px-0.5">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                value={row[col] ?? ''}
-                                onChange={(e) => handleCellChange(seasonIdx, col, e.target.value)}
-                                className="sw-cell-input sw-cell-num w-full px-0.5 py-1 text-sm text-center"
-                              />
+                                ) : clubName && onInspectClub ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onInspectClub(clubName)}
+                                    className="w-full min-w-0 px-1 py-1 text-xs text-left uppercase font-bold truncate hover:underline"
+                                    style={{ color: bIdx === 0 ? accentColor : 'var(--sw-num)' }}
+                                    title={`Open ${clubName} Club Dossier`}
+                                  >
+                                    {clubName}
+                                  </button>
+                                ) : (
+                                  <span
+                                    className="w-full min-w-0 px-1 py-1 text-xs text-left uppercase font-bold truncate"
+                                    style={{
+                                      color: clubName
+                                        ? bIdx === 0
+                                          ? accentColor
+                                          : 'var(--sw-num)'
+                                        : 'rgba(255, 255, 255, 0.28)',
+                                    }}
+                                  >
+                                    {clubName || '—'}
+                                  </span>
+                                )}
+                              </div>
                             </td>
-                          ))}
-                          <td className="py-2 px-0.5">
-                            <input
-                              type="text"
-                              value={row[b.gd] ?? ''}
-                              onChange={(e) => handleCellChange(seasonIdx, b.gd, e.target.value)}
-                              className="sw-cell-input sw-cell-num w-full px-0.5 py-1 text-sm text-center"
-                            />
-                          </td>
-                          <td
-                            className={`py-2 px-2 text-center text-sm font-bold ${
-                              bIdx < 2 ? 'border-r border-[var(--sw-border)]' : ''
-                            }`}
-                            style={{ color: 'var(--sw-primary)' }}
-                            title="Auto-calculated: (W × 3) + D"
-                          >
-                            {row[b.pts] || ''}
-                          </td>
-                        </React.Fragment>
-                      ))}
+                            {([b.mp, b.w, b.d, b.l] as const).map((col) => (
+                              <td key={col} className="py-2 px-0.5 text-center">
+                                {canEdit ? (
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    value={row[col] ?? ''}
+                                    onChange={(e) => handleCellChange(seasonIdx, col, e.target.value)}
+                                    className="sw-cell-input sw-cell-num w-full px-0.5 py-1 text-sm text-center"
+                                  />
+                                ) : (
+                                  <span
+                                    className="inline-block w-full px-0.5 py-1 text-sm text-center"
+                                    style={{ color: 'var(--sw-num)' }}
+                                  >
+                                    {row[col] || ''}
+                                  </span>
+                                )}
+                              </td>
+                            ))}
+                            <td className="py-2 px-0.5 text-center">
+                              {canEdit ? (
+                                <input
+                                  type="text"
+                                  value={row[b.gd] ?? ''}
+                                  onChange={(e) => handleCellChange(seasonIdx, b.gd, e.target.value)}
+                                  className="sw-cell-input sw-cell-num w-full px-0.5 py-1 text-sm text-center"
+                                />
+                              ) : (
+                                <span
+                                  className="inline-block w-full px-0.5 py-1 text-sm text-center"
+                                  style={{ color: 'var(--sw-num)' }}
+                                >
+                                  {row[b.gd] || ''}
+                                </span>
+                              )}
+                            </td>
+                            <td
+                              className={`py-2 px-2 text-center text-sm font-bold ${
+                                bIdx < 2 ? 'border-r border-[var(--sw-border)]' : ''
+                              }`}
+                              style={{ color: 'var(--sw-primary)' }}
+                              title="Auto-calculated: (W × 3) + D"
+                            >
+                              {row[b.pts] || ''}
+                            </td>
+                          </React.Fragment>
+                        );
+                      })}
                     </tr>
                   );
                 })
@@ -319,7 +386,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
       </div>
 
       <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
-        {meta.note} Points auto-calculate from (W × 3) + D.
+        {canEdit ? `${meta.note} Points auto-calculate from (W × 3) + D.` : meta.readOnlyNote}
       </p>
     </div>
   );

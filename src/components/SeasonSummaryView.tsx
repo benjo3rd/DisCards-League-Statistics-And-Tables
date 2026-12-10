@@ -13,6 +13,7 @@ export type SummaryDatasetKey =
 
 interface SeasonSummaryViewProps {
   state: AppState;
+  canEdit?: boolean;
   onChangeSeason: (seasonIndex: number) => void;
   onUpdateField: (
     dataset: SummaryDatasetKey,
@@ -20,12 +21,15 @@ interface SeasonSummaryViewProps {
     fieldIdx: number,
     value: string
   ) => void;
+  onInspectClub?: (clubName: string) => void;
 }
 
 export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
   state,
+  canEdit = false,
   onChangeSeason,
   onUpdateField,
+  onInspectClub,
 }) => {
   const idx = state.summarySeason;
   const premRow = state.premierData[idx] || [`S${idx + 1}`, ...Array(21).fill('')];
@@ -103,54 +107,91 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sw-dim)]">
-              {slots.map((s, sIdx) => (
-                <tr key={s.pos} className="hover:bg-[var(--sw-surface-hover)] transition-colors">
-                  <td
-                    className="py-1.5 px-2 text-[11px] font-bold whitespace-nowrap"
-                    style={{ color: sIdx === 0 ? accentColor : 'var(--sw-muted)' }}
-                  >
-                    {s.pos}
-                  </td>
-                  <td className="py-1.5 px-1.5">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
-                        {(row[s.club] ?? '').trim() ? (
-                          <ClubCrest
-                            name={row[s.club]}
-                            clubMeta={state.clubMeta}
-                            size={19}
-                          />
-                        ) : null}
-                      </span>
-                      <input
-                        type="text"
-                        list="clubsDatalist"
-                        value={row[s.club] ?? ''}
-                        onChange={(e) => onUpdateField(dataset, idx, s.club, e.target.value)}
-                        placeholder="—"
-                        className="sw-cell-input w-full min-w-0 px-1 py-0.5 text-xs uppercase font-bold"
-                        style={{ color: sIdx === 0 ? accentColor : 'var(--sw-num)' }}
-                      />
-                    </div>
-                  </td>
-                  {([s.mp, s.w, s.d, s.l, s.gd] as const).map((field) => (
-                    <td key={field} className="py-1.5 px-0.5">
-                      <input
-                        type="text"
-                        value={row[field] ?? ''}
-                        onChange={(e) => onUpdateField(dataset, idx, field, e.target.value)}
-                        className="sw-cell-input sw-cell-num w-full px-0.5 py-0.5 text-xs text-center"
-                      />
+              {slots.map((s, sIdx) => {
+                const clubName = (row[s.club] ?? '').trim();
+                return (
+                  <tr key={s.pos} className="hover:bg-[var(--sw-surface-hover)] transition-colors">
+                    <td
+                      className="py-1.5 px-2 text-[11px] font-bold whitespace-nowrap"
+                      style={{ color: sIdx === 0 ? accentColor : 'var(--sw-muted)' }}
+                    >
+                      {s.pos}
                     </td>
-                  ))}
-                  <td
-                    className="py-1.5 px-2 text-right text-xs font-bold"
-                    style={{ color: sIdx === 0 ? accentColor : '#ffffff' }}
-                  >
-                    {calcPts(row[s.w], row[s.d])}
-                  </td>
-                </tr>
-              ))}
+                    <td className="py-1.5 px-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
+                          {clubName ? (
+                            <ClubCrest
+                              name={row[s.club]}
+                              clubMeta={state.clubMeta}
+                              size={19}
+                            />
+                          ) : null}
+                        </span>
+                        {canEdit ? (
+                          <input
+                            type="text"
+                            list="clubsDatalist"
+                            value={row[s.club] ?? ''}
+                            onChange={(e) => onUpdateField(dataset, idx, s.club, e.target.value)}
+                            placeholder="—"
+                            className="sw-cell-input w-full min-w-0 px-1 py-0.5 text-xs uppercase font-bold"
+                            style={{ color: sIdx === 0 ? accentColor : 'var(--sw-num)' }}
+                          />
+                        ) : clubName && onInspectClub ? (
+                          <button
+                            type="button"
+                            onClick={() => onInspectClub(clubName)}
+                            className="w-full min-w-0 px-1 py-0.5 text-left text-xs uppercase font-bold truncate hover:underline"
+                            style={{ color: sIdx === 0 ? accentColor : 'var(--sw-num)' }}
+                            title={`Open ${clubName} Club Dossier`}
+                          >
+                            {clubName}
+                          </button>
+                        ) : (
+                          <span
+                            className="w-full min-w-0 px-1 py-0.5 text-xs uppercase font-bold truncate"
+                            style={{
+                              color: clubName
+                                ? sIdx === 0
+                                  ? accentColor
+                                  : 'var(--sw-num)'
+                                : 'rgba(255, 255, 255, 0.28)',
+                            }}
+                          >
+                            {clubName || '—'}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    {([s.mp, s.w, s.d, s.l, s.gd] as const).map((field) => (
+                      <td key={field} className="py-1.5 px-0.5 text-center">
+                        {canEdit ? (
+                          <input
+                            type="text"
+                            value={row[field] ?? ''}
+                            onChange={(e) => onUpdateField(dataset, idx, field, e.target.value)}
+                            className="sw-cell-input sw-cell-num w-full px-0.5 py-0.5 text-xs text-center"
+                          />
+                        ) : (
+                          <span
+                            className="inline-block w-full px-0.5 py-0.5 text-xs text-center"
+                            style={{ color: 'var(--sw-num)' }}
+                          >
+                            {row[field] || ''}
+                          </span>
+                        )}
+                      </td>
+                    ))}
+                    <td
+                      className="py-1.5 px-2 text-right text-xs font-bold"
+                      style={{ color: sIdx === 0 ? accentColor : '#ffffff' }}
+                    >
+                      {calcPts(row[s.w], row[s.d])}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -165,6 +206,9 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
     row: string[]
   ) => {
     const hasPen = Boolean((row[5] ?? '').trim() || (row[6] ?? '').trim());
+    const winnerName = (row[1] ?? '').trim();
+    const runnerUpName = (row[4] ?? '').trim();
+
     return (
       <section className="sw-panel overflow-hidden flex flex-col">
         <div
@@ -180,92 +224,157 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
           >
             {title}
           </h3>
-          <div className="flex items-center gap-1.5 font-mono-tech text-[11px]">
-            <span style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}>PEN</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={row[5] ?? ''}
-              onChange={(e) => onUpdateField(dataset, idx, 5, e.target.value)}
-              placeholder="-"
-              aria-label={`${title} winner penalties`}
-              className="sw-cell-input w-8 py-0.5 text-center text-[11px] font-bold border border-[var(--sw-dim)]"
-              style={{
-                color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)',
-                borderColor: hasPen ? 'var(--sw-holo)' : 'var(--sw-dim)',
-              }}
-            />
-            <span style={{ color: 'var(--sw-muted)' }}>-</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={row[6] ?? ''}
-              onChange={(e) => onUpdateField(dataset, idx, 6, e.target.value)}
-              placeholder="-"
-              aria-label={`${title} runner-up penalties`}
-              className="sw-cell-input w-8 py-0.5 text-center text-[11px] font-bold border border-[var(--sw-dim)]"
-              style={{
-                color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)',
-                borderColor: hasPen ? 'var(--sw-holo)' : 'var(--sw-dim)',
-              }}
-            />
-          </div>
+          {canEdit ? (
+            <div className="flex items-center gap-1.5 font-mono-tech text-[11px]">
+              <span style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}>PEN</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={row[5] ?? ''}
+                onChange={(e) => onUpdateField(dataset, idx, 5, e.target.value)}
+                placeholder="-"
+                aria-label={`${title} winner penalties`}
+                className="sw-cell-input w-8 py-0.5 text-center text-[11px] font-bold border border-[var(--sw-dim)]"
+                style={{
+                  color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)',
+                  borderColor: hasPen ? 'var(--sw-holo)' : 'var(--sw-dim)',
+                }}
+              />
+              <span style={{ color: 'var(--sw-muted)' }}>-</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={row[6] ?? ''}
+                onChange={(e) => onUpdateField(dataset, idx, 6, e.target.value)}
+                placeholder="-"
+                aria-label={`${title} runner-up penalties`}
+                className="sw-cell-input w-8 py-0.5 text-center text-[11px] font-bold border border-[var(--sw-dim)]"
+                style={{
+                  color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)',
+                  borderColor: hasPen ? 'var(--sw-holo)' : 'var(--sw-dim)',
+                }}
+              />
+            </div>
+          ) : hasPen ? (
+            <span
+              className="font-mono-tech text-[11px] font-bold tabular-nums"
+              style={{ color: 'var(--sw-holo)' }}
+            >
+              PEN {row[5] || '0'} - {row[6] || '0'}
+            </span>
+          ) : null}
         </div>
 
         <div className="p-3.5 flex-1 flex items-center">
-          <div className="w-full grid grid-cols-[1fr_44px_14px_44px_1fr] items-center gap-1.5 font-mono-tech">
+          <div className="w-full grid grid-cols-[1fr_44px_14px_44px_1fr] items-center gap-1.5 font-mono-tech tabular-nums">
             <div className="flex items-center justify-end gap-1.5 min-w-0">
-              <input
-                type="text"
-                list="clubsDatalist"
-                value={row[1] ?? ''}
-                onChange={(e) => onUpdateField(dataset, idx, 1, e.target.value)}
-                placeholder="WINNER"
-                className="sw-cell-input w-full min-w-0 px-1.5 py-1.5 text-xs text-right uppercase font-bold"
-                style={{ color: accentColor }}
-              />
+              {canEdit ? (
+                <input
+                  type="text"
+                  list="clubsDatalist"
+                  value={row[1] ?? ''}
+                  onChange={(e) => onUpdateField(dataset, idx, 1, e.target.value)}
+                  placeholder="WINNER"
+                  className="sw-cell-input w-full min-w-0 px-1.5 py-1.5 text-xs text-right uppercase font-bold"
+                  style={{ color: accentColor }}
+                />
+              ) : winnerName && onInspectClub ? (
+                <button
+                  type="button"
+                  onClick={() => onInspectClub(winnerName)}
+                  className="w-full min-w-0 px-1.5 py-1.5 text-xs text-right uppercase font-bold truncate hover:underline"
+                  style={{ color: accentColor }}
+                  title={`Open ${winnerName} Club Dossier`}
+                >
+                  {winnerName}
+                </button>
+              ) : (
+                <span
+                  className="w-full min-w-0 px-1.5 py-1.5 text-xs text-right uppercase font-bold truncate"
+                  style={{ color: winnerName ? accentColor : 'rgba(255, 255, 255, 0.28)' }}
+                >
+                  {winnerName || '—'}
+                </span>
+              )}
               <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
-                {(row[1] ?? '').trim() ? (
+                {winnerName ? (
                   <ClubCrest name={row[1]} clubMeta={state.clubMeta} size={22} />
                 ) : null}
               </span>
             </div>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={row[2] ?? ''}
-              onChange={(e) => onUpdateField(dataset, idx, 2, e.target.value)}
-              placeholder="0"
-              aria-label={`${title} winner score`}
-              className="sw-cell-input sw-cell-num w-full px-1 py-1 text-center text-base font-bold"
-            />
+            {canEdit ? (
+              <input
+                type="text"
+                inputMode="numeric"
+                value={row[2] ?? ''}
+                onChange={(e) => onUpdateField(dataset, idx, 2, e.target.value)}
+                placeholder="0"
+                aria-label={`${title} winner score`}
+                className="sw-cell-input sw-cell-num w-full px-1 py-1 text-center text-base font-bold"
+              />
+            ) : (
+              <span
+                className="w-full px-1 py-1 text-center text-base font-bold"
+                style={{ color: 'var(--sw-num)' }}
+              >
+                {row[2] || '—'}
+              </span>
+            )}
             <span className="text-center font-bold text-sm" style={{ color: 'var(--sw-muted)' }}>
               -
             </span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={row[3] ?? ''}
-              onChange={(e) => onUpdateField(dataset, idx, 3, e.target.value)}
-              placeholder="0"
-              aria-label={`${title} runner-up score`}
-              className="sw-cell-input sw-cell-num w-full px-1 py-1 text-center text-base font-bold"
-            />
+            {canEdit ? (
+              <input
+                type="text"
+                inputMode="numeric"
+                value={row[3] ?? ''}
+                onChange={(e) => onUpdateField(dataset, idx, 3, e.target.value)}
+                placeholder="0"
+                aria-label={`${title} runner-up score`}
+                className="sw-cell-input sw-cell-num w-full px-1 py-1 text-center text-base font-bold"
+              />
+            ) : (
+              <span
+                className="w-full px-1 py-1 text-center text-base font-bold"
+                style={{ color: 'var(--sw-num)' }}
+              >
+                {row[3] || '—'}
+              </span>
+            )}
             <div className="flex items-center justify-start gap-1.5 min-w-0">
               <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
-                {(row[4] ?? '').trim() ? (
+                {runnerUpName ? (
                   <ClubCrest name={row[4]} clubMeta={state.clubMeta} size={22} />
                 ) : null}
               </span>
-              <input
-                type="text"
-                list="clubsDatalist"
-                value={row[4] ?? ''}
-                onChange={(e) => onUpdateField(dataset, idx, 4, e.target.value)}
-                placeholder="RUNNER-UP"
-                className="sw-cell-input w-full min-w-0 px-1.5 py-1.5 text-xs text-left uppercase font-bold"
-                style={{ color: 'var(--sw-num)' }}
-              />
+              {canEdit ? (
+                <input
+                  type="text"
+                  list="clubsDatalist"
+                  value={row[4] ?? ''}
+                  onChange={(e) => onUpdateField(dataset, idx, 4, e.target.value)}
+                  placeholder="RUNNER-UP"
+                  className="sw-cell-input w-full min-w-0 px-1.5 py-1.5 text-xs text-left uppercase font-bold"
+                  style={{ color: 'var(--sw-num)' }}
+                />
+              ) : runnerUpName && onInspectClub ? (
+                <button
+                  type="button"
+                  onClick={() => onInspectClub(runnerUpName)}
+                  className="w-full min-w-0 px-1.5 py-1.5 text-xs text-left uppercase font-bold truncate hover:underline"
+                  style={{ color: 'var(--sw-num)' }}
+                  title={`Open ${runnerUpName} Club Dossier`}
+                >
+                  {runnerUpName}
+                </button>
+              ) : (
+                <span
+                  className="w-full min-w-0 px-1.5 py-1.5 text-xs text-left uppercase font-bold truncate"
+                  style={{ color: runnerUpName ? 'var(--sw-num)' : 'rgba(255, 255, 255, 0.28)' }}
+                >
+                  {runnerUpName || '—'}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -316,9 +425,11 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="font-mono-tech text-[11px] hidden sm:inline" style={{ color: 'var(--sw-muted)' }}>
-            Inline editable · auto-saved
-          </span>
+          {canEdit && (
+            <span className="font-mono-tech text-[11px] hidden sm:inline" style={{ color: 'var(--sw-muted)' }}>
+              Inline editable · auto-saved
+            </span>
+          )}
           <button
             type="button"
             onClick={() => onChangeSeason(latestLoggedIdx)}

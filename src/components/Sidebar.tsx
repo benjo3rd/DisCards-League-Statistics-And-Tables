@@ -83,6 +83,7 @@ interface SidebarProps {
   displayPrefs: DisplayPrefs;
   saveLabel: 'ready' | 'saved' | 'saving' | 'cloud_saved' | 'cloud_error';
   showClearButton: boolean;
+  canEdit?: boolean;
   isAdmin?: boolean;
   authEmail?: string | null;
   authBusy?: boolean;
@@ -115,6 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   displayPrefs,
   saveLabel,
   showClearButton,
+  canEdit = false,
   isAdmin = false,
   authEmail = null,
   authBusy = false,
@@ -224,15 +226,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )}
             </button>
 
-            {/* Backup & Cloud Sync */}
-            <button
-              type="button"
-              onClick={onOpenDataSync}
-              className="sw-btn hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap"
-            >
-              <HardDrive className="w-3.5 h-3.5 shrink-0" />
-              Cloud / Backup
-            </button>
+            {/* Backup & Cloud Sync (Owner / Offline File Only) */}
+            {canEdit && (
+              <button
+                type="button"
+                onClick={onOpenDataSync}
+                className="sw-btn hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap"
+              >
+                <HardDrive className="w-3.5 h-3.5 shrink-0" />
+                Cloud / Backup
+              </button>
+            )}
 
             {/* Owner Google Sign-In / Sign-Out (hidden in file:// offline mode) */}
             {typeof window !== 'undefined' &&
@@ -266,26 +270,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
               ))}
 
-            {/* Standalone Offline .HTML Download */}
-            {typeof window !== 'undefined' && window.location.protocol !== 'file:' ? (
-              <a
-                href="/galactic-league-archives.html"
-                download="vice-city-league-archives.html"
-                className="sw-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap"
-              >
-                <Download className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">Offline</span> .HTML
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={onOpenDataSync}
-                className="sw-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap"
-              >
-                <Download className="w-3.5 h-3.5 shrink-0" />
-                Restore
-              </button>
-            )}
+            {/* Standalone Offline .HTML Download / Restore (Owner / Offline File Only) */}
+            {canEdit &&
+              (typeof window !== 'undefined' && window.location.protocol !== 'file:' ? (
+                <a
+                  href="/galactic-league-archives.html"
+                  download="vice-city-league-archives.html"
+                  className="sw-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Offline</span> .HTML
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onOpenDataSync}
+                  className="sw-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5 shrink-0" />
+                  Restore
+                </button>
+              ))}
           </div>
         </div>
 
@@ -312,51 +317,53 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0 text-xs">
-            {saveLabel === 'saving' && (
-              <span
-                className="font-mono-tech font-semibold hidden sm:inline"
-                style={{ color: 'var(--sw-muted)' }}
-              >
-                Syncing…
-              </span>
-            )}
-            {saveLabel === 'cloud_saved' && (
-              <span
-                className="font-mono-tech font-semibold hidden sm:inline"
-                style={{ color: 'var(--sw-promo)' }}
-              >
-                Cloud Saved
-              </span>
-            )}
-            {saveLabel === 'saved' && (
-              <span
-                className="font-mono-tech font-semibold hidden sm:inline"
-                style={{ color: 'var(--sw-promo)' }}
-              >
-                Saved
-              </span>
-            )}
-            {saveLabel === 'cloud_error' && (
-              <span
-                className="font-mono-tech font-semibold hidden sm:inline"
-                style={{ color: 'var(--sw-danger)' }}
-              >
-                Sync Error
-              </span>
-            )}
-            {showClearButton && (
-              <button
-                type="button"
-                onClick={onOpenClearModal}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold border border-white/15 rounded-[2px] text-white/75 hover:bg-white hover:text-[var(--sw-on-primary)] hover:border-white transition-colors whitespace-nowrap"
-              >
-                <Trash2 className="w-3 h-3 shrink-0" />
-                <span className="hidden sm:inline">Clear All Data</span>
-                <span className="sm:hidden">Clear</span>
-              </button>
-            )}
-          </div>
+          {canEdit && (
+            <div className="flex items-center gap-3 shrink-0 text-xs">
+              {saveLabel === 'saving' && (
+                <span
+                  className="font-mono-tech font-semibold hidden sm:inline"
+                  style={{ color: 'var(--sw-muted)' }}
+                >
+                  Syncing…
+                </span>
+              )}
+              {saveLabel === 'cloud_saved' && (
+                <span
+                  className="font-mono-tech font-semibold hidden sm:inline"
+                  style={{ color: 'var(--sw-promo)' }}
+                >
+                  Cloud Saved
+                </span>
+              )}
+              {saveLabel === 'saved' && (
+                <span
+                  className="font-mono-tech font-semibold hidden sm:inline"
+                  style={{ color: 'var(--sw-promo)' }}
+                >
+                  Saved
+                </span>
+              )}
+              {saveLabel === 'cloud_error' && (
+                <span
+                  className="font-mono-tech font-semibold hidden sm:inline"
+                  style={{ color: 'var(--sw-danger)' }}
+                >
+                  Sync Error
+                </span>
+              )}
+              {showClearButton && (
+                <button
+                  type="button"
+                  onClick={onOpenClearModal}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold border border-white/15 rounded-[2px] text-white/75 hover:bg-white hover:text-[var(--sw-on-primary)] hover:border-white transition-colors whitespace-nowrap"
+                >
+                  <Trash2 className="w-3 h-3 shrink-0" />
+                  <span className="hidden sm:inline">Clear All Data</span>
+                  <span className="sm:hidden">Clear</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -373,6 +380,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {currentGroup.items.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.tab;
+              const label =
+                !canEdit && item.tab === 'fulltables' ? 'Full Tables' : item.label;
               return (
                 <button
                   key={item.tab}
@@ -383,7 +392,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{item.label}</span>
+                  <span>{label}</span>
                 </button>
               );
             })}
