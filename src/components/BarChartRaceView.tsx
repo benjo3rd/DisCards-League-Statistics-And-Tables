@@ -23,6 +23,7 @@ interface BarChartRaceViewProps {
   theme: StarWarsTheme;
   onInspectClub?: (clubName: string) => void;
   onOpenSeasonSummary?: (seasonIndex: number) => void;
+  isMobile?: boolean;
 }
 
 const METRIC_OPTIONS: { value: RaceMetric; label: string }[] = [
@@ -41,6 +42,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
   theme,
   onInspectClub,
   onOpenSeasonSummary,
+  isMobile = false,
 }) => {
   const timeline = useMemo(() => computeRaceTimeline(state), [state]);
   const [viewMode, setViewMode] = useState<RaceViewMode>('bars');
@@ -313,11 +315,19 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Controls Panel */}
-      <div className="sw-panel p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className={`sw-panel ${isMobile ? 'p-3 space-y-2.5' : 'p-4 space-y-3'}`}>
+        <div
+          className={
+            isMobile
+              ? 'flex flex-col gap-2.5'
+              : 'flex flex-wrap items-center gap-3'
+          }
+        >
           {/* Segmented Mode Switch: Bar Race | Trajectory */}
           <div
-            className="inline-flex items-center p-0.5 rounded-[2px] border shrink-0"
+            className={`${
+              isMobile ? 'grid grid-cols-2 w-full' : 'inline-flex items-center shrink-0'
+            } p-0.5 rounded-[2px] border`}
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.06)',
               borderColor: 'rgba(255, 255, 255, 0.14)',
@@ -330,7 +340,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
               role="tab"
               aria-selected={viewMode === 'bars'}
               onClick={() => handleSwitchMode('bars')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0"
               style={
                 viewMode === 'bars'
                   ? { backgroundColor: '#ffffff', color: 'var(--sw-on-primary)' }
@@ -345,7 +355,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
               role="tab"
               aria-selected={viewMode === 'trajectory'}
               onClick={() => handleSwitchMode('trajectory')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0"
               style={
                 viewMode === 'trajectory'
                   ? { backgroundColor: '#ffffff', color: 'var(--sw-on-primary)' }
@@ -364,7 +374,11 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
               setMetric(e.target.value as RaceMetric);
             }}
             aria-label="Race metric"
-            className="sw-input px-3 py-2 text-xs font-mono-tech font-bold flex-1 min-w-[210px]"
+            className={
+              isMobile
+                ? 'sw-input px-2.5 py-2 text-xs font-mono-tech font-bold w-full min-w-0'
+                : 'sw-input px-3 py-2 text-xs font-mono-tech font-bold flex-1 min-w-[210px]'
+            }
           >
             {METRIC_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -373,70 +387,158 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
             ))}
           </select>
 
-          <div className="flex items-center gap-2 text-xs font-mono-tech flex-wrap">
-            <span style={{ color: 'var(--sw-muted)' }}>From:</span>
-            <select
-              value={startSzn}
-              onChange={(e) => {
-                const v = parseInt(e.target.value, 10);
-                setIsPlaying(false);
-                setStartSzn(v);
-                if (v > endSzn) setEndSzn(v);
-                if (currentSzn < v) {
-                  playheadRef.current = v;
-                  setPlayheadSeason(v);
-                  setCurrentSzn(v);
-                }
-              }}
-              className="sw-input px-2.5 py-2 text-xs font-mono-tech font-bold"
-            >
-              {Array.from({ length: timeline.maxRaceSzn + 1 }, (_, i) => (
-                <option key={i} value={i}>
-                  SZN {i + 1}
-                </option>
-              ))}
-            </select>
+          <div
+            className={
+              isMobile
+                ? 'grid grid-cols-3 gap-2 text-xs font-mono-tech'
+                : 'flex items-center gap-2 text-xs font-mono-tech flex-wrap'
+            }
+          >
+            {isMobile ? (
+              <>
+                <label className="flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    From
+                  </span>
+                  <select
+                    value={startSzn}
+                    onChange={(e) => {
+                      const v = parseInt(e.target.value, 10);
+                      setIsPlaying(false);
+                      setStartSzn(v);
+                      if (v > endSzn) setEndSzn(v);
+                      if (currentSzn < v) {
+                        playheadRef.current = v;
+                        setPlayheadSeason(v);
+                        setCurrentSzn(v);
+                      }
+                    }}
+                    className="sw-input px-2 py-1.5 text-xs font-mono-tech font-bold w-full min-w-0"
+                  >
+                    {Array.from({ length: timeline.maxRaceSzn + 1 }, (_, i) => (
+                      <option key={i} value={i}>
+                        S{i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-            <span style={{ color: 'var(--sw-muted)' }}>To:</span>
-            <select
-              value={endSzn}
-              onChange={(e) => {
-                const v = parseInt(e.target.value, 10);
-                setIsPlaying(false);
-                setEndSzn(v);
-                if (v < startSzn) setStartSzn(v);
-                if (currentSzn > v || viewMode === 'trajectory') {
-                  playheadRef.current = v;
-                  setPlayheadSeason(v);
-                  setCurrentSzn(v);
-                }
-              }}
-              className="sw-input px-2.5 py-2 text-xs font-mono-tech font-bold"
-            >
-              {Array.from({ length: timeline.maxRaceSzn + 1 }, (_, i) => (
-                <option key={i} value={i}>
-                  SZN {i + 1}
-                </option>
-              ))}
-            </select>
+                <label className="flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    To
+                  </span>
+                  <select
+                    value={endSzn}
+                    onChange={(e) => {
+                      const v = parseInt(e.target.value, 10);
+                      setIsPlaying(false);
+                      setEndSzn(v);
+                      if (v < startSzn) setStartSzn(v);
+                      if (currentSzn > v || viewMode === 'trajectory') {
+                        playheadRef.current = v;
+                        setPlayheadSeason(v);
+                        setCurrentSzn(v);
+                      }
+                    }}
+                    className="sw-input px-2 py-1.5 text-xs font-mono-tech font-bold w-full min-w-0"
+                  >
+                    {Array.from({ length: timeline.maxRaceSzn + 1 }, (_, i) => (
+                      <option key={i} value={i}>
+                        S{i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-            <select
-              value={speedMs}
-              onChange={(e) => setSpeedMs(parseInt(e.target.value, 10))}
-              aria-label="Playback speed"
-              className="sw-input px-2.5 py-2 text-xs font-mono-tech font-bold"
-            >
-              <option value={1400}>0.5x</option>
-              <option value={900}>1.0x</option>
-              <option value={450}>2.0x</option>
-            </select>
+                <label className="flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    Speed
+                  </span>
+                  <select
+                    value={speedMs}
+                    onChange={(e) => setSpeedMs(parseInt(e.target.value, 10))}
+                    aria-label="Playback speed"
+                    className="sw-input px-2 py-1.5 text-xs font-mono-tech font-bold w-full min-w-0"
+                  >
+                    <option value={1400}>0.5x</option>
+                    <option value={900}>1.0x</option>
+                    <option value={450}>2.0x</option>
+                  </select>
+                </label>
+              </>
+            ) : (
+              <>
+                <span style={{ color: 'var(--sw-muted)' }}>From:</span>
+                <select
+                  value={startSzn}
+                  onChange={(e) => {
+                    const v = parseInt(e.target.value, 10);
+                    setIsPlaying(false);
+                    setStartSzn(v);
+                    if (v > endSzn) setEndSzn(v);
+                    if (currentSzn < v) {
+                      playheadRef.current = v;
+                      setPlayheadSeason(v);
+                      setCurrentSzn(v);
+                    }
+                  }}
+                  className="sw-input px-2.5 py-2 text-xs font-mono-tech font-bold"
+                >
+                  {Array.from({ length: timeline.maxRaceSzn + 1 }, (_, i) => (
+                    <option key={i} value={i}>
+                      SZN {i + 1}
+                    </option>
+                  ))}
+                </select>
+
+                <span style={{ color: 'var(--sw-muted)' }}>To:</span>
+                <select
+                  value={endSzn}
+                  onChange={(e) => {
+                    const v = parseInt(e.target.value, 10);
+                    setIsPlaying(false);
+                    setEndSzn(v);
+                    if (v < startSzn) setStartSzn(v);
+                    if (currentSzn > v || viewMode === 'trajectory') {
+                      playheadRef.current = v;
+                      setPlayheadSeason(v);
+                      setCurrentSzn(v);
+                    }
+                  }}
+                  className="sw-input px-2.5 py-2 text-xs font-mono-tech font-bold"
+                >
+                  {Array.from({ length: timeline.maxRaceSzn + 1 }, (_, i) => (
+                    <option key={i} value={i}>
+                      SZN {i + 1}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={speedMs}
+                  onChange={(e) => setSpeedMs(parseInt(e.target.value, 10))}
+                  aria-label="Playback speed"
+                  className="sw-input px-2.5 py-2 text-xs font-mono-tech font-bold"
+                >
+                  <option value={1400}>0.5x</option>
+                  <option value={900}>1.0x</option>
+                  <option value={450}>2.0x</option>
+                </select>
+              </>
+            )}
           </div>
 
-          <div className="flex items-center gap-2 ml-auto flex-wrap">
+          <div
+            className={
+              isMobile
+                ? 'grid grid-cols-2 gap-2'
+                : 'flex items-center gap-2 ml-auto flex-wrap'
+            }
+          >
             <button
               type="button"
               onClick={handleTogglePlay}
-              className="sw-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs whitespace-nowrap"
+              className="sw-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs whitespace-nowrap"
             >
               {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               {isPlaying ? 'Pause' : 'Play'}
@@ -444,7 +546,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
             <button
               type="button"
               onClick={handleReset}
-              className="sw-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap"
+              className="sw-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset
@@ -453,7 +555,9 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
               type="button"
               disabled={exportDisabled}
               onClick={() => void handleExportGif()}
-              className="sw-btn-confirm inline-flex items-center gap-1.5 px-4 py-2 text-xs whitespace-nowrap disabled:opacity-55"
+              className={`sw-btn-confirm inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs whitespace-nowrap disabled:opacity-55 ${
+                isMobile ? 'col-span-2' : ''
+              }`}
             >
               <Film className="w-3.5 h-3.5" />
               {exportingGif
@@ -466,10 +570,12 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
         </div>
 
         {/* Scrubber Row */}
-        <div className="flex items-center gap-3 pt-1">
-          <span className="text-xs font-mono-tech font-bold" style={{ color: 'var(--sw-muted)' }}>
-            TIMELINE
-          </span>
+        <div className="flex items-center gap-2.5 pt-1">
+          {!isMobile && (
+            <span className="text-xs font-mono-tech font-bold" style={{ color: 'var(--sw-muted)' }}>
+              TIMELINE
+            </span>
+          )}
           <input
             type="range"
             min={startSzn}
@@ -483,7 +589,9 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
             className="sw-scrubber flex-1"
           />
           <span
-            className="font-display text-2xl font-bold leading-none min-w-[96px] text-right tabular-nums sw-text-glow"
+            className={`font-display ${
+              isMobile ? 'text-lg min-w-[66px]' : 'text-2xl min-w-[96px]'
+            } font-bold leading-none text-right tabular-nums sw-text-glow`}
             style={{ color: 'var(--sw-primary)' }}
           >
             SZN {currentSzn + 1}
@@ -510,6 +618,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
           clubMeta={state.clubMeta}
           onInspectClub={onInspectClub}
           onOpenSeasonSummary={onOpenSeasonSummary}
+          isMobile={isMobile}
         />
       ) : (
       <div className="sw-panel sw-holo-stage overflow-hidden">
@@ -543,7 +652,133 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-3">
+        <div className={isMobile ? 'p-3 space-y-2.5' : 'p-4 sm:p-5 space-y-3'}>
+          {isMobile ? (
+            <div className="relative overflow-hidden" style={{ height: 486 }}>
+              {/* Subtle Season Watermark */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute bottom-1 right-2 font-display font-bold leading-none tabular-nums"
+                style={{
+                  fontSize: '4rem',
+                  color: 'rgba(255, 255, 255, 0.06)',
+                }}
+              >
+                S{currentSzn + 1}
+              </div>
+
+              {standings.visible.length === 0 ? (
+                <div
+                  className="h-full flex items-center justify-center font-mono-tech text-xs text-center px-3"
+                  style={{ color: 'var(--sw-muted)' }}
+                >
+                  No clubs have recorded points for this metric by Season {currentSzn + 1}.
+                </div>
+              ) : (
+                timeline.clubs.map((club) => {
+                  const info = standings.rankMap.get(club);
+                  const isVisible = Boolean(info);
+                  const isLeader = info?.rank === 0;
+                  const yOffset = info ? info.rank * 48 + 4 : 520;
+                  const pct = info ? Math.max(4, (info.val / standings.maxVal) * 100) : 0;
+                  const meta = getClubMeta(club, state.clubMeta);
+                  const rankLabel = info
+                    ? info.rank + 1 < 10
+                      ? `0${info.rank + 1}`
+                      : String(info.rank + 1)
+                    : '';
+
+                  return (
+                    <div
+                      key={club}
+                      className="absolute left-0 right-0 h-11 flex flex-col justify-center gap-1"
+                      style={{
+                        transform: `translateY(${yOffset}px)`,
+                        opacity: isVisible ? 1 : 0,
+                        pointerEvents: isVisible ? 'auto' : 'none',
+                        transition: `transform ${Math.round(speedMs * 0.78)}ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease`,
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0 font-mono-tech text-xs font-bold uppercase">
+                          <span
+                            className="w-5 shrink-0 text-left tabular-nums text-[11px]"
+                            style={{
+                              color:
+                                info?.rank === 0
+                                  ? '#fbbf24'
+                                  : info && info.rank < 3
+                                    ? '#ffffff'
+                                    : 'rgba(255, 255, 255, 0.56)',
+                            }}
+                          >
+                            {rankLabel}
+                          </span>
+                          <ClubCrest name={club} clubMeta={state.clubMeta} size={17} />
+                          {onInspectClub ? (
+                            <button
+                              type="button"
+                              onClick={() => onInspectClub(club)}
+                              className="truncate text-left hover:underline"
+                              style={{
+                                color: isLeader ? '#ffffff' : 'rgba(255, 255, 255, 0.92)',
+                              }}
+                            >
+                              {club}
+                            </button>
+                          ) : (
+                            <span
+                              className="truncate"
+                              style={{
+                                color: isLeader ? '#ffffff' : 'rgba(255, 255, 255, 0.92)',
+                              }}
+                            >
+                              {club}
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className={`leading-none tabular-nums whitespace-nowrap shrink-0 ${
+                            metric === 'coefficient'
+                              ? 'sw-cash text-sm'
+                              : 'font-mono-tech text-xs font-bold sw-text-glow'
+                          }`}
+                          style={
+                            metric === 'coefficient'
+                              ? undefined
+                              : { color: isLeader ? '#ffffff' : 'rgba(255, 255, 255, 0.94)' }
+                          }
+                        >
+                          {info
+                            ? metric === 'coefficient'
+                              ? formatMoneyGained(info.val)
+                              : formatCoef(info.val)
+                            : 0}
+                        </span>
+                      </div>
+
+                      <div
+                        className="w-full h-2.5 rounded-[2px] overflow-hidden"
+                        style={{ backgroundColor: 'rgba(255, 255, 255, 0.08)' }}
+                      >
+                        <div
+                          className="h-full rounded-[2px] border"
+                          style={{
+                            width: `${pct}%`,
+                            background: isLeader
+                              ? 'linear-gradient(90deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.9) 68%, #ffffff 100%)'
+                              : `linear-gradient(90deg, ${meta.secondaryColor}b3, ${meta.primaryColor})`,
+                            borderColor: isLeader ? '#ffffff' : meta.primaryColor,
+                            transition: `width ${Math.round(speedMs * 0.78)}ms linear`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          ) : (
           <div className="relative overflow-hidden" style={{ height: 468 }}>
             {/* Vertical hairline axis guides matching website & GIF */}
             <div
@@ -679,6 +914,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
               })
             )}
           </div>
+          )}
 
           {/* Matching bottom hairline progress rail */}
           <div

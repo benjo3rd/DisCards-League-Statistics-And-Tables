@@ -33,6 +33,7 @@ import { TrophyArtwork } from './TrophyArtwork';
 interface MidSeasonPredictorViewProps {
   state: AppState;
   compactTables?: boolean;
+  isMobile?: boolean;
   useSelfCalibration?: boolean;
   onInspectClub: (clubName: string) => void;
 }
@@ -46,6 +47,7 @@ function formatPct(val: number): string {
 export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
   state,
   compactTables = false,
+  isMobile = false,
   useSelfCalibration = true,
   onInspectClub,
 }) => {
@@ -525,7 +527,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
       {showEditor && rows.length > 0 && (
         <div
           className={
-            previewUrl
+            previewUrl && !isMobile
               ? 'grid grid-cols-1 xl:grid-cols-12 gap-5 items-start'
               : 'space-y-4'
           }
@@ -617,96 +619,171 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
               </div>
             </div>
 
-            <div className="overflow-x-auto max-h-[380px] overflow-y-auto">
-              <table className="w-full border-collapse font-mono-tech text-xs tabular-nums">
-                <thead className="sticky top-0 z-10">
-                  <tr
-                    className="border-b border-white/15 text-[11px]"
-                    style={{
-                      backgroundColor: 'var(--sw-surface-elevated)',
-                      color: 'var(--sw-muted)',
-                    }}
-                  >
-                    <th className="py-2 px-2 w-12 text-center">POS</th>
-                    <th className="py-2 px-2 text-left min-w-[180px]">CLUB</th>
-                    <th className="py-2 px-1 w-14 text-center">P</th>
-                    <th className="py-2 px-1 w-14 text-center">W</th>
-                    <th className="py-2 px-1 w-14 text-center">D</th>
-                    <th className="py-2 px-1 w-14 text-center">L</th>
-                    <th className="py-2 px-1 w-16 text-center">GD</th>
-                    <th className="py-2 px-1 w-16 text-center text-white">PTS</th>
-                    <th className="py-2 px-2 w-10 text-center">DEL</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--sw-dim)]">
-                  {rows.map((row, idx) => {
-                    const v = validations[idx];
-                    return (
-                      <tr
-                        key={idx}
-                        style={{
-                          backgroundColor: !v.mathOk
-                            ? 'rgba(248, 113, 113, 0.14)'
-                            : undefined,
-                        }}
-                      >
-                        <td className="py-1 px-1.5 text-center text-white/70">
+            {isMobile ? (
+              <div className="divide-y divide-[var(--sw-dim)] max-h-[420px] overflow-y-auto font-mono-tech tabular-nums">
+                {rows.map((row, idx) => {
+                  const v = validations[idx];
+                  return (
+                    <div
+                      key={idx}
+                      className="p-2.5 space-y-2"
+                      style={{
+                        backgroundColor: !v.mathOk ? 'rgba(248, 113, 113, 0.14)' : undefined,
+                      }}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold text-white/70 w-5 text-center shrink-0">
                           {idx + 1}
-                        </td>
-                        <td className="py-1 px-1.5">
-                          <input
-                            type="text"
-                            list="clubsDatalist"
-                            value={row.club}
-                            onChange={(e) => updateRowField(idx, 'club', e.target.value)}
-                            className="sw-input w-full px-2 py-1 text-xs font-bold uppercase"
-                          />
-                        </td>
+                        </span>
+                        <input
+                          type="text"
+                          list="clubsDatalist"
+                          value={row.club}
+                          onChange={(e) => updateRowField(idx, 'club', e.target.value)}
+                          placeholder="Club name..."
+                          className="sw-input flex-1 min-w-0 px-2 py-1.5 text-xs font-bold uppercase"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveRow(idx)}
+                          className="sw-btn p-1.5 shrink-0"
+                          style={{ color: 'var(--sw-danger)' }}
+                          aria-label={`Remove row ${idx + 1}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-6 gap-1">
                         {(['mp', 'w', 'd', 'l'] as const).map((field) => (
-                          <td key={field} className="py-1 px-1 text-center">
+                          <label key={field} className="block text-center">
+                            <span className="block text-[9px] uppercase mb-0.5" style={{ color: 'var(--sw-muted)' }}>
+                              {field === 'mp' ? 'P' : field.toUpperCase()}
+                            </span>
                             <input
                               type="number"
                               value={row[field]}
-                              onChange={(e) =>
-                                updateRowField(idx, field, e.target.value)
-                              }
-                              className="sw-cell-input sw-cell-num w-12 py-1 text-center text-xs border border-[var(--sw-dim)]"
+                              onChange={(e) => updateRowField(idx, field, e.target.value)}
+                              className="sw-cell-input sw-cell-num w-full py-1 text-center text-xs border border-[var(--sw-dim)]"
                             />
-                          </td>
+                          </label>
                         ))}
-                        <td className="py-1 px-1 text-center">
+                        <label className="block text-center">
+                          <span className="block text-[9px] uppercase mb-0.5" style={{ color: 'var(--sw-muted)' }}>
+                            GD
+                          </span>
                           <input
                             type="text"
                             value={row.gd}
                             onChange={(e) => updateRowField(idx, 'gd', e.target.value)}
-                            className="sw-cell-input sw-cell-num w-14 py-1 text-center text-xs border border-[var(--sw-dim)]"
+                            className="sw-cell-input sw-cell-num w-full py-1 text-center text-xs border border-[var(--sw-dim)]"
                           />
-                        </td>
-                        <td className="py-1 px-1 text-center">
+                        </label>
+                        <label className="block text-center">
+                          <span className="block text-[9px] uppercase mb-0.5 text-white">PTS</span>
                           <input
                             type="number"
                             value={row.pts}
                             onChange={(e) => updateRowField(idx, 'pts', e.target.value)}
-                            className="sw-cell-input sw-cell-num w-14 py-1 text-center text-xs font-bold border border-white/25 text-white"
+                            className="sw-cell-input sw-cell-num w-full py-1 text-center text-xs font-bold border border-white/25 text-white"
                           />
-                        </td>
-                        <td className="py-1 px-1.5 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveRow(idx)}
-                            className="sw-btn p-1"
-                            style={{ color: 'var(--sw-danger)' }}
-                            aria-label={`Remove row ${idx + 1}`}
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="overflow-x-auto max-h-[380px] overflow-y-auto">
+                <table className="w-full border-collapse font-mono-tech text-xs tabular-nums">
+                  <thead className="sticky top-0 z-10">
+                    <tr
+                      className="border-b border-white/15 text-[11px]"
+                      style={{
+                        backgroundColor: 'var(--sw-surface-elevated)',
+                        color: 'var(--sw-muted)',
+                      }}
+                    >
+                      <th className="py-2 px-2 w-12 text-center">POS</th>
+                      <th className="py-2 px-2 text-left min-w-[180px]">CLUB</th>
+                      <th className="py-2 px-1 w-14 text-center">P</th>
+                      <th className="py-2 px-1 w-14 text-center">W</th>
+                      <th className="py-2 px-1 w-14 text-center">D</th>
+                      <th className="py-2 px-1 w-14 text-center">L</th>
+                      <th className="py-2 px-1 w-16 text-center">GD</th>
+                      <th className="py-2 px-1 w-16 text-center text-white">PTS</th>
+                      <th className="py-2 px-2 w-10 text-center">DEL</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--sw-dim)]">
+                    {rows.map((row, idx) => {
+                      const v = validations[idx];
+                      return (
+                        <tr
+                          key={idx}
+                          style={{
+                            backgroundColor: !v.mathOk
+                              ? 'rgba(248, 113, 113, 0.14)'
+                              : undefined,
+                          }}
+                        >
+                          <td className="py-1 px-1.5 text-center text-white/70">
+                            {idx + 1}
+                          </td>
+                          <td className="py-1 px-1.5">
+                            <input
+                              type="text"
+                              list="clubsDatalist"
+                              value={row.club}
+                              onChange={(e) => updateRowField(idx, 'club', e.target.value)}
+                              className="sw-input w-full px-2 py-1 text-xs font-bold uppercase"
+                            />
+                          </td>
+                          {(['mp', 'w', 'd', 'l'] as const).map((field) => (
+                            <td key={field} className="py-1 px-1 text-center">
+                              <input
+                                type="number"
+                                value={row[field]}
+                                onChange={(e) =>
+                                  updateRowField(idx, field, e.target.value)
+                                }
+                                className="sw-cell-input sw-cell-num w-12 py-1 text-center text-xs border border-[var(--sw-dim)]"
+                              />
+                            </td>
+                          ))}
+                          <td className="py-1 px-1 text-center">
+                            <input
+                              type="text"
+                              value={row.gd}
+                              onChange={(e) => updateRowField(idx, 'gd', e.target.value)}
+                              className="sw-cell-input sw-cell-num w-14 py-1 text-center text-xs border border-[var(--sw-dim)]"
+                            />
+                          </td>
+                          <td className="py-1 px-1 text-center">
+                            <input
+                              type="number"
+                              value={row.pts}
+                              onChange={(e) => updateRowField(idx, 'pts', e.target.value)}
+                              className="sw-cell-input sw-cell-num w-14 py-1 text-center text-xs font-bold border border-white/25 text-white"
+                            />
+                          </td>
+                          <td className="py-1 px-1.5 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveRow(idx)}
+                              className="sw-btn p-1"
+                              style={{ color: 'var(--sw-danger)' }}
+                              aria-label={`Remove row ${idx + 1}`}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -715,7 +792,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
       {hasForecast ? (
         <>
           {/* 3-Column Symmetrical Live Race Headline Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+          <div className={`grid grid-cols-1 ${isMobile ? '' : 'md:grid-cols-3'} gap-4 items-stretch`}>
             {/* Card 1: Projected Champion */}
             <button
               type="button"
@@ -973,6 +1050,181 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
               )}
             </div>
 
+            {isMobile ? (
+              <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
+                {filteredRows.length === 0 ? (
+                  <div className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                    No clubs match your filter.
+                  </div>
+                ) : (
+                  filteredRows.map((row) => {
+                    const isExpanded = expandedClub === row.club;
+                    const fullCount = forecast.totalTeams;
+                    const isTitleSlot = row.expectedPos === 1;
+                    const isTop3Slot = row.expectedPos <= 3;
+                    const isRelSlot = fullCount >= 6 && row.expectedPos > fullCount - 3;
+
+                    return (
+                      <div key={row.club}>
+                        <div
+                          onClick={() =>
+                            setExpandedClub((prev) => (prev === row.club ? null : row.club))
+                          }
+                          className="p-3 space-y-1.5 cursor-pointer active:bg-[var(--sw-surface-hover)]"
+                        >
+                          <div className="flex items-center justify-between gap-2 min-w-0">
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <span
+                                className="text-xs font-bold w-5 shrink-0"
+                                style={{
+                                  color: isTitleSlot
+                                    ? '#fbbf24'
+                                    : isTop3Slot
+                                    ? 'var(--sw-promo)'
+                                    : isRelSlot
+                                    ? 'var(--sw-danger)'
+                                    : 'var(--sw-muted)',
+                                }}
+                              >
+                                {String(row.expectedPos).padStart(2, '0')}
+                              </span>
+                              <ClubCrest
+                                name={row.club}
+                                clubMeta={state.clubMeta}
+                                size={22}
+                                className="shrink-0"
+                              />
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onInspectClub(row.club);
+                                }}
+                                className="text-xs font-bold uppercase text-white hover:underline truncate text-left"
+                              >
+                                {row.club}
+                              </button>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="text-sm font-bold text-white">
+                                {row.expectedPts.toFixed(1)}
+                              </span>
+                              <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                                xPts
+                              </span>
+                              {isExpanded ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-white/60" />
+                              ) : (
+                                <ChevronRight className="w-3.5 h-3.5 text-white/35" />
+                              )}
+                            </div>
+                          </div>
+
+                          <div
+                            className="pl-7 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"
+                            style={{ color: 'var(--sw-muted)' }}
+                          >
+                            <span>
+                              Now #{row.currentPos} ({row.currentPts} pts · {row.currentMp} MP)
+                            </span>
+                            <span>·</span>
+                            <span
+                              style={{
+                                color: row.titlePct >= 10 ? '#fbbf24' : 'var(--sw-bright)',
+                              }}
+                            >
+                              Title {formatPct(row.titlePct)}
+                            </span>
+                            <span>·</span>
+                            <span
+                              style={{
+                                color: row.top3Pct >= 40 ? 'var(--sw-promo)' : 'rgba(255,255,255,0.8)',
+                              }}
+                            >
+                              {league === 'premier' ? 'Top3' : 'Pro'} {formatPct(row.top3Pct)}
+                            </span>
+                            <span>·</span>
+                            <span
+                              style={{
+                                color:
+                                  row.relegationPct >= 30
+                                    ? 'var(--sw-danger)'
+                                    : 'rgba(255,255,255,0.7)',
+                              }}
+                            >
+                              {league === 'premier' ? 'Rel' : 'Bot3'} {formatPct(row.relegationPct)}
+                            </span>
+                          </div>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="px-3 pb-3 pt-2 bg-black/25 border-t border-white/10 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                              <span style={{ color: 'var(--sw-muted)' }}>
+                                Mean Pos {row.meanPos.toFixed(1)} · Rating {row.livePower.toFixed(1)} ±
+                                {row.liveUncertainty.toFixed(1)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onInspectClub(row.club);
+                                }}
+                                className="text-white/85 hover:underline shrink-0"
+                              >
+                                Dossier →
+                              </button>
+                            </div>
+                            <div
+                              className="grid gap-1 items-end pt-1"
+                              style={{
+                                gridTemplateColumns: `repeat(${row.posDistribution.length}, minmax(0, 1fr))`,
+                              }}
+                            >
+                              {row.posDistribution.map((pct, i) => {
+                                const pos = i + 1;
+                                const maxPosP = Math.max(1, ...row.posDistribution);
+                                const hPx =
+                                  pct > 0 ? Math.max(4, Math.round((pct / maxPosP) * 44)) : 2;
+                                const barColor =
+                                  pos === 1
+                                    ? '#fbbf24'
+                                    : pos <= 3
+                                    ? 'var(--sw-promo)'
+                                    : row.posDistribution.length >= 6 &&
+                                      pos > row.posDistribution.length - 3
+                                    ? 'var(--sw-danger)'
+                                    : 'rgba(255,255,255,0.6)';
+                                return (
+                                  <div key={pos} className="flex flex-col items-center gap-0.5 min-w-0">
+                                    <span className="text-[8px] tabular-nums leading-none text-white/75">
+                                      {pct >= 1 ? `${Math.round(pct)}` : pct > 0 ? '<1' : ''}
+                                    </span>
+                                    <div className="w-full h-[46px] flex items-end bg-white/[0.04] rounded-[1px]">
+                                      <div
+                                        className="w-full rounded-[1px]"
+                                        style={{
+                                          height: `${hPx}px`,
+                                          backgroundColor:
+                                            pct > 0 ? barColor : 'rgba(255,255,255,0.06)',
+                                        }}
+                                      />
+                                    </div>
+                                    <span className="text-[8px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
+                                      {pos}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse font-mono-tech tabular-nums">
                 <thead>
@@ -1394,6 +1646,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                 </tbody>
               </table>
             </div>
+            )}
 
             <div
               className="px-5 py-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px]"

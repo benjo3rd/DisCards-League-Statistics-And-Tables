@@ -23,6 +23,7 @@ interface TrophyCabinetViewProps {
   onSelectClub: (club: string) => void;
   onOpenSeasonSummary: (seasonIndex: number) => void;
   onOpenClubDossier: (club: string) => void;
+  isMobile?: boolean;
 }
 
 const COMPETITION_ORDER: TrophyCompetitionId[] = ['heist', 'elite', 'sprunk', 'gellhorn'];
@@ -40,6 +41,7 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
   onSelectClub,
   onOpenSeasonSummary,
   onOpenClubDossier,
+  isMobile = false,
 }) => {
   const [viewMode, setViewMode] = useState<CabinetViewMode>('season');
   const [compFilter, setCompFilter] = useState<CompetitionFilter>('all');
@@ -146,7 +148,7 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
           <TrophyArtwork
             competitionId={item.competitionId}
             seasonLabel={item.szn}
-            size={76}
+            size={isMobile ? 64 : 76}
             className="transition-transform duration-150 group-hover:scale-[1.04]"
           />
         </div>
@@ -159,7 +161,9 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
         </div>
 
         <div
-          className="font-mono-tech text-[10px] mt-0.5 max-w-[148px] truncate tabular-nums"
+          className={`font-mono-tech text-[10px] mt-0.5 ${
+            isMobile ? 'w-full' : 'max-w-[148px]'
+          } truncate tabular-nums`}
           style={{ color: 'rgba(255, 255, 255, 0.85)' }}
           title={item.detail}
         >
@@ -181,59 +185,85 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
       {/* Unified Club Selector + Clickable 5-Column Silverware Filter Ribbon */}
       <div className="sw-panel overflow-hidden">
         <div
-          className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3"
+          className={
+            isMobile
+              ? 'px-3 py-2.5 border-b flex flex-col gap-2.5'
+              : 'px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3'
+          }
           style={{
             backgroundColor: 'var(--sw-surface-elevated)',
             borderColor: 'var(--sw-border)',
           }}
         >
-          <div className="flex items-center gap-3 min-w-0 flex-wrap">
-            {activeClub && <ClubCrest name={activeClub} clubMeta={state.clubMeta} size={36} />}
+          <div
+            className={
+              isMobile
+                ? 'flex flex-col gap-1.5 min-w-0'
+                : 'flex items-center gap-3 min-w-0 flex-wrap'
+            }
+          >
+            <div className={isMobile ? 'flex items-center gap-2 min-w-0' : 'contents'}>
+              {activeClub && (
+                <ClubCrest
+                  name={activeClub}
+                  clubMeta={state.clubMeta}
+                  size={isMobile ? 32 : 36}
+                />
+              )}
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleStepClub(-1)}
-                disabled={sortedClubs.length <= 1}
-                aria-label="Previous club"
-                className="sw-btn p-1.5 disabled:opacity-35"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <select
-                id="cabinet-club-select"
-                aria-label="Select club trophy cabinet"
-                value={activeClub}
-                onChange={(e) => onSelectClub(e.target.value)}
-                className="sw-input px-3 py-1.5 font-mono-tech text-xs font-bold min-w-[200px] sm:min-w-[235px]"
-              >
-                {sortedClubs.length === 0 ? (
-                  <option value="">-- No Clubs Logged Yet --</option>
-                ) : (
-                  sortedClubs.map((club) => {
-                    const count = trophyCountByClub[club] || 0;
-                    return (
-                      <option key={club} value={club}>
-                        {club} {count > 0 ? `(${count})` : ''}
-                      </option>
-                    );
-                  })
-                )}
-              </select>
-              <button
-                type="button"
-                onClick={() => handleStepClub(1)}
-                disabled={sortedClubs.length <= 1}
-                aria-label="Next club"
-                className="sw-btn p-1.5 disabled:opacity-35"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+              <div className={isMobile ? 'flex items-center gap-1.5 flex-1 min-w-0' : 'flex items-center gap-1.5'}>
+                <button
+                  type="button"
+                  onClick={() => handleStepClub(-1)}
+                  disabled={sortedClubs.length <= 1}
+                  aria-label="Previous club"
+                  className="sw-btn p-1.5 shrink-0 disabled:opacity-35"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <select
+                  id="cabinet-club-select"
+                  aria-label="Select club trophy cabinet"
+                  value={activeClub}
+                  onChange={(e) => onSelectClub(e.target.value)}
+                  className={
+                    isMobile
+                      ? 'sw-input px-2.5 py-1.5 font-mono-tech text-xs font-bold flex-1 min-w-0 w-full'
+                      : 'sw-input px-3 py-1.5 font-mono-tech text-xs font-bold min-w-[200px] sm:min-w-[235px]'
+                  }
+                >
+                  {sortedClubs.length === 0 ? (
+                    <option value="">-- No Clubs Logged Yet --</option>
+                  ) : (
+                    sortedClubs.map((club) => {
+                      const count = trophyCountByClub[club] || 0;
+                      return (
+                        <option key={club} value={club}>
+                          {club} {count > 0 ? `(${count})` : ''}
+                        </option>
+                      );
+                    })
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => handleStepClub(1)}
+                  disabled={sortedClubs.length <= 1}
+                  aria-label="Next club"
+                  className="sw-btn p-1.5 shrink-0 disabled:opacity-35"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
             {activeMeta && (
               <div
-                className="hidden md:flex items-center gap-2 text-xs font-mono-tech"
+                className={
+                  isMobile
+                    ? 'flex items-center gap-1.5 text-[11px] font-mono-tech flex-wrap'
+                    : 'hidden md:flex items-center gap-2 text-xs font-mono-tech'
+                }
                 style={{ color: 'var(--sw-muted)' }}
               >
                 <span>{activeMeta.planet}</span>
@@ -243,7 +273,13 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div
+            className={
+              isMobile
+                ? 'flex items-center gap-2'
+                : 'flex items-center gap-2 flex-wrap'
+            }
+          >
             {activeClub && (
               <button
                 type="button"
@@ -256,14 +292,16 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
             )}
 
             <div
-              className="inline-flex items-center bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15"
+              className={`${
+                isMobile ? 'grid grid-cols-3 flex-1' : 'inline-flex items-center'
+              } bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15`}
               role="group"
               aria-label="Cabinet display layout"
             >
               {(
                 [
-                  { id: 'season', label: 'By Season' },
-                  { id: 'competition', label: 'By Trophy' },
+                  { id: 'season', label: isMobile ? 'Season' : 'By Season' },
+                  { id: 'competition', label: isMobile ? 'Trophy' : 'By Trophy' },
                   { id: 'gallery', label: 'Gallery' },
                 ] as const
               ).map((opt) => {
@@ -273,7 +311,7 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setViewMode(opt.id)}
-                    className={`px-2.5 py-1 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2 py-1 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0 text-center ${
                       active
                         ? 'bg-white text-[var(--sw-on-primary)]'
                         : 'text-white/75 hover:text-white'
@@ -289,11 +327,17 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
 
         {/* Integrated 5-Column Clickable Filter Ribbon (replaces 5 cards + duplicate filter bar) */}
         {history && activeClub && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)]">
+          <div
+            className={
+              isMobile
+                ? 'grid grid-cols-2 divide-y divide-x divide-[var(--sw-dim)]'
+                : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)]'
+            }
+          >
             <button
               type="button"
               onClick={() => setCompFilter('all')}
-              className={`px-3.5 py-2.5 text-left flex flex-col justify-between transition-colors ${
+              className={`${isMobile ? 'col-span-2 px-3 py-2' : 'px-3.5 py-2.5'} text-left flex flex-col justify-between transition-colors ${
                 compFilter === 'all' ? 'bg-white/[0.10]' : 'hover:bg-white/[0.05]'
               }`}
             >
@@ -369,10 +413,10 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
       </div>
 
       {!history || !activeClub ? (
-        <div className="sw-panel p-10 text-center space-y-3">
-          <div className="flex items-center justify-center gap-6 py-1">
+        <div className={`sw-panel ${isMobile ? 'p-6' : 'p-10'} text-center space-y-3`}>
+          <div className="flex items-center justify-center flex-wrap gap-4 py-1">
             {COMPETITION_ORDER.map((id) => (
-              <TrophyArtwork key={id} competitionId={id} size={64} dimmed />
+              <TrophyArtwork key={id} competitionId={id} size={isMobile ? 48 : 64} dimmed />
             ))}
           </div>
           <p className="font-display text-lg uppercase text-white">
@@ -383,11 +427,11 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
           </p>
         </div>
       ) : history.totalTrophies === 0 ? (
-        <div className="sw-panel p-8 text-center space-y-3">
-          <div className="flex items-center justify-center gap-6 py-1">
+        <div className={`sw-panel ${isMobile ? 'p-6' : 'p-8'} text-center space-y-3`}>
+          <div className="flex items-center justify-center flex-wrap gap-4 py-1">
             {COMPETITION_ORDER.map((id) => (
               <div key={id} className="flex flex-col items-center gap-1">
-                <TrophyArtwork competitionId={id} size={62} dimmed />
+                <TrophyArtwork competitionId={id} size={isMobile ? 48 : 62} dimmed />
                 <span
                   className="font-display text-[10px] uppercase tracking-wider"
                   style={{ color: 'var(--sw-muted)' }}
@@ -463,13 +507,19 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
                 </div>
 
                 <div
-                  className="px-4 pt-2.5 pb-3.5"
+                  className={isMobile ? 'px-3 pt-2.5 pb-3' : 'px-4 pt-2.5 pb-3.5'}
                   style={{
                     background:
                       'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(12,5,20,0.38) 100%)',
                   }}
                 >
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
+                  <div
+                    className={
+                      isMobile
+                        ? 'grid grid-cols-2 gap-2'
+                        : 'grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5'
+                    }
+                  >
                     {group.items.map(renderTrophyPedestal)}
                   </div>
                   <div className="mt-1.5 h-[2px] w-full bg-gradient-to-r from-white/5 via-white/30 to-white/5" />
@@ -512,13 +562,19 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
                 </div>
               ) : (
                 <div
-                  className="px-4 pt-2.5 pb-3.5"
+                  className={isMobile ? 'px-3 pt-2.5 pb-3' : 'px-4 pt-2.5 pb-3.5'}
                   style={{
                     background:
                       'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(12,5,20,0.38) 100%)',
                   }}
                 >
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
+                  <div
+                    className={
+                      isMobile
+                        ? 'grid grid-cols-2 gap-2'
+                        : 'grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5'
+                    }
+                  >
                     {items.map(renderTrophyPedestal)}
                   </div>
                   <div className="mt-1.5 h-[2px] w-full bg-gradient-to-r from-white/5 via-white/30 to-white/5" />
@@ -531,27 +587,33 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
         /* VIEW 3: GRAND CHRONOLOGICAL GALLERY */
         <section className="sw-panel overflow-hidden">
           <div
-            className="px-4 py-2 border-b border-white/12 flex items-center justify-between gap-2"
+            className="px-4 py-2 border-b border-white/12 flex flex-wrap items-center justify-between gap-2"
             style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
           >
-            <div className="flex items-center gap-2">
-              <Trophy className="w-3.5 h-3.5 text-white/80" />
-              <h3 className="font-display text-base tracking-wider uppercase text-white">
-                Complete Chronological Silverware ({filteredTrophies.length})
+            <div className="flex items-center gap-2 min-w-0">
+              <Trophy className="w-3.5 h-3.5 text-white/80 shrink-0" />
+              <h3 className="font-display text-base tracking-wider uppercase text-white truncate">
+                {isMobile ? `All Silverware (${filteredTrophies.length})` : `Complete Chronological Silverware (${filteredTrophies.length})`}
               </h3>
             </div>
-            <span className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
+            <span className="font-mono-tech text-[11px] tabular-nums shrink-0" style={{ color: 'var(--sw-muted)' }}>
               {filteredTrophies[0]?.szn} – {filteredTrophies[filteredTrophies.length - 1]?.szn}
             </span>
           </div>
           <div
-            className="px-4 pt-3 pb-4"
+            className={isMobile ? 'px-3 pt-3 pb-3.5' : 'px-4 pt-3 pb-4'}
             style={{
               background:
                 'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(12,5,20,0.42) 100%)',
             }}
           >
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-x-2.5 gap-y-4">
+            <div
+              className={
+                isMobile
+                  ? 'grid grid-cols-2 gap-x-2 gap-y-3'
+                  : 'grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-x-2.5 gap-y-4'
+              }
+            >
               {filteredTrophies.map(renderTrophyPedestal)}
             </div>
             <div className="mt-2 h-[2px] w-full bg-gradient-to-r from-white/5 via-white/30 to-white/5" />

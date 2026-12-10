@@ -512,6 +512,10 @@ export function loadDisplayPrefs(): DisplayPrefs {
         soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : false,
         parallaxFx: typeof parsed.parallaxFx === 'boolean' ? parsed.parallaxFx : true,
         compactTables: typeof parsed.compactTables === 'boolean' ? parsed.compactTables : false,
+        layoutMode:
+          parsed.layoutMode === 'mobile' || parsed.layoutMode === 'desktop'
+            ? parsed.layoutMode
+            : 'auto',
       };
     }
   } catch {
@@ -523,6 +527,7 @@ export function loadDisplayPrefs(): DisplayPrefs {
     soundEnabled: false,
     parallaxFx: true,
     compactTables: false,
+    layoutMode: 'auto',
   };
 }
 

@@ -44,6 +44,7 @@ interface RaceTrajectoryStageProps {
   clubMeta?: Record<string, ClubMeta>;
   onInspectClub?: (clubName: string) => void;
   onOpenSeasonSummary?: (seasonIndex: number) => void;
+  isMobile?: boolean;
 }
 
 export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
@@ -63,6 +64,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
   clubMeta,
   onInspectClub,
   onOpenSeasonSummary,
+  isMobile = false,
 }) => {
   const [hoveredSeason, setHoveredSeason] = useState<number | null>(null);
   const [focusedClub, setFocusedClub] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pickerRef = useRef<HTMLDivElement | null>(null);
-  const [stageWidth, setStageWidth] = useState<number>(840);
+  const [stageWidth, setStageWidth] = useState<number>(isMobile ? 340 : 840);
 
   // Close searchable club picker on outside click
   useEffect(() => {
@@ -91,7 +93,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
     if (!el) return;
     const update = () => {
       const w = el.clientWidth;
-      if (w > 200) setStageWidth(w);
+      if (w > 120) setStageWidth(w);
     };
     update();
     if (typeof ResizeObserver === 'undefined') return;
@@ -110,14 +112,24 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
   const displaySzn = Math.min(endSzn, Math.max(startSzn, Math.floor(clampedPlayhead + 0.001)));
   const isAtEnd = clampedPlayhead >= endSzn - 1e-3;
 
-  // Stage geometry (matched to BarChartRaceView's 468px stage height)
-  const chartH = 446;
-  const padL = yAxis === 'rank' ? 54 : metric === 'coefficient' ? 68 : 52;
-  const padR = 24;
-  const padT = 26;
-  const padB = 34;
-  const plotW = Math.max(180, stageWidth - padL - padR);
-  const plotH = Math.max(160, chartH - padT - padB);
+  // Stage geometry (matched to BarChartRaceView's 468px stage height on desktop, compact on mobile)
+  const chartH = isMobile ? 286 : 446;
+  const padL = isMobile
+    ? yAxis === 'rank'
+      ? 34
+      : metric === 'coefficient'
+        ? 48
+        : 36
+    : yAxis === 'rank'
+      ? 54
+      : metric === 'coefficient'
+        ? 68
+        : 52;
+  const padR = isMobile ? 16 : 24;
+  const padT = isMobile ? 20 : 26;
+  const padB = isMobile ? 28 : 34;
+  const plotW = Math.max(120, stageWidth - padL - padR);
+  const plotH = Math.max(140, chartH - padT - padB);
   const plotTop = padT;
   const plotBottom = chartH - padB;
   const plotRight = stageWidth - padR;
@@ -452,7 +464,9 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
 
             {pickerOpen && (
               <div
-                className="absolute right-0 mt-1.5 w-72 z-40 border border-white/20 shadow-2xl overflow-hidden"
+                className={`absolute ${
+                  isMobile ? 'left-0 w-[min(17.5rem,calc(100vw-2.5rem))]' : 'right-0 w-72'
+                } mt-1.5 z-40 border border-white/20 shadow-2xl overflow-hidden`}
                 style={{
                   backgroundColor: 'rgba(22, 11, 36, 0.97)',
                   backdropFilter: 'blur(12px)',
@@ -884,24 +898,25 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
               })}
 
               {/* HAIRLINE LEADER CONNECTORS TO RIGHT RAIL WHEN SETTLED OR NEAR RIGHT EDGE */}
-              {resolvedDock.map((item) => {
-                if (!isAtEnd && item.tipX < plotRight - 18) return null;
-                const isDimmed = focusedClub !== null && focusedClub !== item.club;
-                const midX = Math.min(stageWidth - 6, item.tipX + 10);
-                return (
-                  <path
-                    key={`conn-${item.club}`}
-                    d={`M ${(item.tipX + 12).toFixed(1)} ${item.tipY.toFixed(1)} L ${midX.toFixed(1)} ${item.tipY.toFixed(1)} L ${stageWidth.toFixed(1)} ${item.dockY.toFixed(1)}`}
-                    fill="none"
-                    stroke={item.color}
-                    strokeOpacity={isDimmed ? 0.12 : 0.42}
-                    strokeWidth="1.1"
-                    strokeDasharray={
-                      Math.abs(item.dockY - item.tipY) > 2 ? '2 2' : undefined
-                    }
-                  />
-                );
-              })}
+              {!isMobile &&
+                resolvedDock.map((item) => {
+                  if (!isAtEnd && item.tipX < plotRight - 18) return null;
+                  const isDimmed = focusedClub !== null && focusedClub !== item.club;
+                  const midX = Math.min(stageWidth - 6, item.tipX + 10);
+                  return (
+                    <path
+                      key={`conn-${item.club}`}
+                      d={`M ${(item.tipX + 12).toFixed(1)} ${item.tipY.toFixed(1)} L ${midX.toFixed(1)} ${item.tipY.toFixed(1)} L ${stageWidth.toFixed(1)} ${item.dockY.toFixed(1)}`}
+                      fill="none"
+                      stroke={item.color}
+                      strokeOpacity={isDimmed ? 0.12 : 0.42}
+                      strokeWidth="1.1"
+                      strokeDasharray={
+                        Math.abs(item.dockY - item.tipY) > 2 ? '2 2' : undefined
+                      }
+                    />
+                  );
+                })}
             </svg>
 
             {/* LIVE RIDING CLUB CRESTS AT EXACT SPLINE TIPS */}
@@ -935,11 +950,19 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
             {/* FLOATING HOVER SEASON READOUT CARD */}
             {hoveredSnapshot && (
               <div
-                className="pointer-events-none absolute top-3 z-30 w-64 border border-white/20 px-3 py-2.5 shadow-2xl"
+                className={`pointer-events-none absolute top-3 z-30 ${
+                  isMobile ? 'w-56' : 'w-64'
+                } border border-white/20 px-3 py-2.5 shadow-2xl`}
                 style={{
                   left: hoveredSnapshot.placeLeft
-                    ? Math.max(12, hoveredSnapshot.xPos - 270)
-                    : Math.min(stageWidth - 268, hoveredSnapshot.xPos + 14),
+                    ? Math.max(8, hoveredSnapshot.xPos - (isMobile ? 232 : 270))
+                    : Math.max(
+                        8,
+                        Math.min(
+                          stageWidth - (isMobile ? 232 : 268),
+                          hoveredSnapshot.xPos + 14
+                        )
+                      ),
                   backgroundColor: 'rgba(18, 9, 30, 0.95)',
                   backdropFilter: 'blur(10px)',
                 }}
@@ -1026,65 +1049,103 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
             )}
           </div>
 
-          {/* Right-Rail Collision-Resolved Live Standings Dock */}
-          <div
-            className="hidden md:block relative w-56 shrink-0 border-l border-white/10"
-            style={{
-              height: chartH,
-              backgroundColor: 'rgba(255, 255, 255, 0.015)',
-            }}
-          >
-            {resolvedDock.map((item) => {
-              const isFocused = focusedClub === item.club;
-              const isDimmed = focusedClub !== null && !isFocused;
+          {/* Right-Rail Collision-Resolved Live Standings Dock (desktop) */}
+          {!isMobile && (
+            <div
+              className="hidden md:block relative w-56 shrink-0 border-l border-white/10"
+              style={{
+                height: chartH,
+                backgroundColor: 'rgba(255, 255, 255, 0.015)',
+              }}
+            >
+              {resolvedDock.map((item) => {
+                const isFocused = focusedClub === item.club;
+                const isDimmed = focusedClub !== null && !isFocused;
 
-              return (
-                <button
-                  key={`dock-${item.club}`}
-                  type="button"
-                  onMouseEnter={() => setFocusedClub(item.club)}
-                  onMouseLeave={() => setFocusedClub(null)}
-                  onClick={() => onInspectClub?.(item.club)}
-                  className="absolute left-0 right-0 px-2.5 flex items-center justify-between gap-2 text-left transition-opacity duration-150 hover:bg-white/[0.04]"
-                  style={{
-                    height: 32,
-                    transform: `translateY(${Math.round(item.dockY - 16)}px)`,
-                    opacity: isDimmed ? 0.3 : 1,
-                  }}
-                  title={
-                    onInspectClub
-                      ? `${item.club} · Open Club Dossier`
-                      : item.club
-                  }
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="w-1 h-4 rounded-[1px] shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <ClubCrest name={item.club} clubMeta={clubMeta} size={18} />
-                    <span className="font-mono-tech text-[11px] font-bold uppercase text-white truncate">
-                      {item.club}
-                    </span>
-                  </div>
-                  <div className="text-right shrink-0 leading-tight font-mono-tech tabular-nums">
-                    <div
-                      className="text-[11px] font-bold"
-                      style={{ color: item.color }}
-                    >
-                      {item.primaryLabel}
+                return (
+                  <button
+                    key={`dock-${item.club}`}
+                    type="button"
+                    onMouseEnter={() => setFocusedClub(item.club)}
+                    onMouseLeave={() => setFocusedClub(null)}
+                    onClick={() => onInspectClub?.(item.club)}
+                    className="absolute left-0 right-0 px-2.5 flex items-center justify-between gap-2 text-left transition-opacity duration-150 hover:bg-white/[0.04]"
+                    style={{
+                      height: 32,
+                      transform: `translateY(${Math.round(item.dockY - 16)}px)`,
+                      opacity: isDimmed ? 0.3 : 1,
+                    }}
+                    title={
+                      onInspectClub
+                        ? `${item.club} · Open Club Dossier`
+                        : item.club
+                    }
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-1 h-4 rounded-[1px] shrink-0"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <ClubCrest name={item.club} clubMeta={clubMeta} size={18} />
+                      <span className="font-mono-tech text-[11px] font-bold uppercase text-white truncate">
+                        {item.club}
+                      </span>
                     </div>
-                    <div
-                      className="text-[9px]"
-                      style={{ color: 'var(--sw-muted)' }}
-                    >
-                      {item.subLabel}
+                    <div className="text-right shrink-0 leading-tight font-mono-tech tabular-nums">
+                      <div
+                        className="text-[11px] font-bold"
+                        style={{ color: item.color }}
+                      >
+                        {item.primaryLabel}
+                      </div>
+                      <div
+                        className="text-[9px]"
+                        style={{ color: 'var(--sw-muted)' }}
+                      >
+                        {item.subLabel}
+                      </div>
                     </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Mobile Compact 2-Column Live Standings Strip (replaces fixed right-rail dock) */}
+      {isMobile && hasPlottedPoints && resolvedDock.length > 0 && (
+        <div
+          className="grid grid-cols-2 divide-y divide-x divide-white/10 border-t border-white/10"
+          style={{ backgroundColor: 'rgba(255, 255, 255, 0.02)' }}
+        >
+          {resolvedDock.map((item) => (
+            <button
+              key={`mob-dock-${item.club}`}
+              type="button"
+              onClick={() => onInspectClub?.(item.club)}
+              className="px-2.5 py-2 flex items-center justify-between gap-1.5 text-left active:bg-white/[0.06]"
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="w-1 h-4 rounded-[1px] shrink-0"
+                  style={{ backgroundColor: item.color }}
+                />
+                <ClubCrest name={item.club} clubMeta={clubMeta} size={16} />
+                <span className="font-mono-tech text-[11px] font-bold uppercase text-white truncate">
+                  {item.club}
+                </span>
+              </div>
+              <div className="text-right shrink-0 leading-tight font-mono-tech tabular-nums">
+                <div className="text-[11px] font-bold" style={{ color: item.color }}>
+                  {item.primaryLabel}
+                </div>
+                <div className="text-[9px]" style={{ color: 'var(--sw-muted)' }}>
+                  {item.subLabel}
+                </div>
+              </div>
+            </button>
+          ))}
         </div>
       )}
 

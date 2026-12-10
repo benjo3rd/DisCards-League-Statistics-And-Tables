@@ -7,6 +7,7 @@ import type {
   CupSeasonArchive,
   DisplayPrefs,
   FullSeasonTable,
+  LayoutMode,
   StarWarsTheme,
   TabId,
 } from './types';
@@ -142,14 +143,32 @@ export default function App() {
   soundEnabledRef.current = displayPrefs.soundEnabled;
   themeRef.current = displayPrefs.theme;
 
+  const [isNarrowViewport, setIsNarrowViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent) => setIsNarrowViewport(e.matches);
+    setIsNarrowViewport(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const isMobileUI =
+    displayPrefs.layoutMode === 'mobile' ||
+    (displayPrefs.layoutMode === 'auto' && isNarrowViewport);
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', displayPrefs.theme);
     document.documentElement.setAttribute(
       'data-compact-tables',
       displayPrefs.compactTables ? 'true' : 'false'
     );
+    document.documentElement.setAttribute('data-mobile-ui', isMobileUI ? 'true' : 'false');
     saveDisplayPrefs(displayPrefs);
-  }, [displayPrefs]);
+  }, [displayPrefs, isMobileUI]);
 
   // 1. Firebase Auth Readiness Gate
   useEffect(() => {
@@ -987,11 +1006,13 @@ export default function App() {
         ))}
       </datalist>
 
-      {/* GTA 6 Pause-Menu Top Bar Navigation */}
+      {/* GTA 6 Pause-Menu Top Bar / Mobile Bottom-Tab Navigation */}
       <Sidebar
         activeCategory={appState.activeCategory}
         activeTab={appState.activeTab}
         displayPrefs={displayPrefs}
+        isMobileUI={isMobileUI}
+        isNarrowViewport={isNarrowViewport}
         saveLabel={saveLabel}
         showClearButton={showClearButton}
         canEdit={canEdit}
@@ -1002,6 +1023,10 @@ export default function App() {
         onSignOutOwner={() => void handleSignOutOwner()}
         onSelectTab={handleSelectTab}
         onChangeTheme={handleChangeTheme}
+        onChangeLayoutMode={(mode: LayoutMode) => {
+          playHoloClick(displayPrefs.theme, displayPrefs.soundEnabled);
+          setDisplayPrefs((prev) => ({ ...prev, layoutMode: mode }));
+        }}
         onToggleSound={handleToggleSound}
         onToggleCompactTables={handleToggleCompactTables}
         onOpenDataSync={() => {
@@ -1016,10 +1041,16 @@ export default function App() {
         }}
       />
 
-      {/* Unified 1720px Symmetrical Main Viewport */}
-      <div className="relative z-10 flex-1 min-w-0 flex flex-col">
+      {/* Unified Main Viewport (Mobile-framed when Mobile UI is active; 1720px on Desktop) */}
+      <div className={`relative z-10 flex-1 min-w-0 flex flex-col ${isMobileUI ? 'pb-20' : ''}`}>
         {/* Clean Contextual Page Title Strip */}
-        <div className="max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-1">
+        <div
+          className={
+            isMobileUI
+              ? `${isNarrowViewport ? 'w-full' : 'max-w-[480px] w-full mx-auto'} px-3 pt-3 pb-0.5`
+              : 'max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-1'
+          }
+        >
           <HolonetTitleCartridge
             section={pageMeta.section}
             title={!canEdit && appState.activeTab === 'fulltables' ? 'Full Tables' : pageMeta.title}
@@ -1027,9 +1058,15 @@ export default function App() {
           />
         </div>
 
-        {/* Active View Viewport (exact same 1720px + horizontal padding as header & title line) */}
-        <main className="flex-1 w-full py-4 sm:py-5">
-          <div className="max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 min-w-0">
+        {/* Active View Viewport */}
+        <main className={isMobileUI ? 'flex-1 w-full py-3' : 'flex-1 w-full py-4 sm:py-5'}>
+          <div
+            className={
+              isMobileUI
+                ? `${isNarrowViewport ? 'w-full' : 'max-w-[480px] w-full mx-auto'} px-3 min-w-0`
+                : 'max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 min-w-0'
+            }
+          >
             {(appState.activeTab === 'premier' ||
               appState.activeTab === 'championship' ||
               appState.activeTab === 'relegation') && (
@@ -1045,6 +1082,7 @@ export default function App() {
                 clubMeta={appState.clubMeta}
                 currentPage={appState.currentPage}
                 canEdit={canEdit}
+                isMobile={isMobileUI}
                 onChangePage={(page) =>
                   setAppState((prev) => ({ ...prev, currentPage: page }))
                 }
@@ -1065,6 +1103,7 @@ export default function App() {
                 state={appState}
                 compactTables={displayPrefs.compactTables}
                 canEdit={canEdit}
+                isMobile={isMobileUI}
                 onSaveFullTable={handleSaveFullTable}
                 onDeleteFullTable={handleDeleteFullTable}
                 onInspectClub={handleInspectClub}
@@ -1079,6 +1118,7 @@ export default function App() {
                 clubMeta={appState.clubMeta}
                 currentPage={appState.currentPage}
                 canEdit={canEdit}
+                isMobile={isMobileUI}
                 onChangePage={(page) =>
                   setAppState((prev) => ({ ...prev, currentPage: page }))
                 }
@@ -1099,6 +1139,7 @@ export default function App() {
               <SeasonSummaryView
                 state={appState}
                 canEdit={canEdit}
+                isMobile={isMobileUI}
                 onChangeSeason={(seasonIndex) => {
                   playHoloClick(displayPrefs.theme, displayPrefs.soundEnabled);
                   setAppState((prev) => ({ ...prev, summarySeason: seasonIndex }));
@@ -1111,6 +1152,7 @@ export default function App() {
             {appState.activeTab === 'misc' && (
               <MiscStatsView
                 state={appState}
+                isMobile={isMobileUI}
                 onInspectClub={handleInspectClub}
               />
             )}
@@ -1119,6 +1161,7 @@ export default function App() {
               <CoefficientView
                 state={appState}
                 compactTables={displayPrefs.compactTables}
+                isMobile={isMobileUI}
                 onInspectClub={handleInspectClub}
               />
             )}
@@ -1127,6 +1170,7 @@ export default function App() {
               <ClubDossierView
                 state={appState}
                 selectedClub={selectedDossierClub}
+                isMobile={isMobileUI}
                 onSelectClub={setSelectedDossierClub}
                 onOpenTrophyCabinet={handleOpenTrophyCabinet}
                 onOpenSeasonSummary={handleOpenSeasonSummary}
@@ -1137,6 +1181,7 @@ export default function App() {
               <TrophyCabinetView
                 state={appState}
                 selectedClub={selectedDossierClub}
+                isMobile={isMobileUI}
                 onSelectClub={setSelectedDossierClub}
                 onOpenSeasonSummary={handleOpenSeasonSummary}
                 onOpenClubDossier={handleInspectClub}
@@ -1148,6 +1193,7 @@ export default function App() {
                 state={appState}
                 theme={displayPrefs.theme}
                 compactTables={displayPrefs.compactTables}
+                isMobile={isMobileUI}
                 onInspectClub={handleInspectClub}
                 onOpenSeasonSummary={handleOpenSeasonSummary}
               />
@@ -1156,6 +1202,7 @@ export default function App() {
             {appState.activeTab === 'dynasties' && (
               <DynastiesView
                 state={appState}
+                isMobile={isMobileUI}
                 onInspectClub={handleInspectClub}
                 onOpenSeasonSummary={handleOpenSeasonSummary}
               />
@@ -1165,6 +1212,7 @@ export default function App() {
               <PredictionsView
                 state={appState}
                 compactTables={displayPrefs.compactTables}
+                isMobile={isMobileUI}
                 onInspectClub={handleInspectClub}
                 onOpenSeasonSummary={handleOpenSeasonSummary}
               />
@@ -1174,6 +1222,7 @@ export default function App() {
               <BarChartRaceView
                 state={appState}
                 theme={displayPrefs.theme}
+                isMobile={isMobileUI}
                 onInspectClub={handleInspectClub}
                 onOpenSeasonSummary={handleOpenSeasonSummary}
               />
@@ -1185,6 +1234,7 @@ export default function App() {
                 clubPlayers={appState.clubPlayers}
                 clubMeta={appState.clubMeta}
                 canEdit={canEdit}
+                isMobile={isMobileUI}
                 onInspectClub={handleInspectClub}
                 onAddClub={handleAddClub}
                 onRenameClub={handleRenameClubCascade}
@@ -1196,22 +1246,28 @@ export default function App() {
           </div>
         </main>
 
-        {/* Minimal GTA 6 Menu Footer (exact same 1720px symmetrical alignment) */}
+        {/* Minimal GTA 6 Menu Footer */}
         <footer
           className="w-full border-t border-[var(--sw-border)] text-xs backdrop-blur-sm"
           style={{ backgroundColor: 'var(--sw-footer-bg)' }}
         >
-          <div className="max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div
+            className={
+              isMobileUI
+                ? `${isNarrowViewport ? 'w-full' : 'max-w-[480px] w-full mx-auto'} px-3 py-2.5 flex items-center justify-between gap-2`
+                : 'max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3'
+            }
+          >
             <div className="flex items-center gap-2 font-mono-tech tabular-nums">
               <span className="text-white font-semibold">{loggedSeasons}</span>
               <span className="text-white/35">/</span>
               <span className="text-white/60">100 SEASONS</span>
             </div>
             <span
-              className="font-display text-xs tracking-[0.06em] uppercase"
+              className="font-display text-xs tracking-[0.06em] uppercase truncate"
               style={{ color: 'var(--sw-muted)' }}
             >
-              VICE CITY ELITE · PORT GELLHORN REGIONAL
+              VICE CITY ELITE · PORT GELLHORN
             </span>
           </div>
         </footer>

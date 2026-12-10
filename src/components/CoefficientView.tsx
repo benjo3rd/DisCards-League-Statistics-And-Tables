@@ -12,12 +12,14 @@ import { WantedStars } from './StarWarsHud';
 interface CoefficientViewProps {
   state: AppState;
   compactTables?: boolean;
+  isMobile?: boolean;
   onInspectClub: (clubName: string) => void;
 }
 
 export const CoefficientView: React.FC<CoefficientViewProps> = ({
   state,
   compactTables = false,
+  isMobile = false,
   onInspectClub,
 }) => {
   const [showAll, setShowAll] = useState(false);
@@ -27,12 +29,13 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
   const displayRows = showAll
     ? rankings
     : Array.from({ length: 10 }, (_, i) => rankings[i] ?? null);
+  const mobileRows = showAll ? rankings : rankings.slice(0, 10);
 
   return (
     <div className="space-y-4">
       {/* Prize Money Payout Legend & Export */}
-      <div className="sw-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs font-mono-tech flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <div className={`sw-panel ${isMobile ? 'p-3 space-y-2.5' : 'px-4 py-3 flex flex-wrap items-center justify-between gap-3'}`}>
+        <div className={`${isMobile ? 'text-[11px]' : 'text-xs'} font-mono-tech flex flex-wrap items-center gap-x-2 gap-y-1`}>
           <span className="font-bold" style={{ color: 'var(--sw-promo)' }}>
             PAYOUTS:
           </span>
@@ -50,11 +53,16 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
         </div>
 
         {rankings.length > 10 && (
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className={isMobile ? 'flex items-center justify-between gap-2 pt-1 border-t border-white/10' : 'flex items-center gap-2 flex-wrap'}>
+            {isMobile && (
+              <span className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
+                Showing {mobileRows.length} of {rankings.length} clubs
+              </span>
+            )}
             <button
               type="button"
               onClick={() => setShowAll((v) => !v)}
-              className="sw-btn px-3 py-1.5 text-xs whitespace-nowrap"
+              className={`sw-btn ${isMobile ? 'px-3 py-2 text-xs' : 'px-3 py-1.5 text-xs'} whitespace-nowrap`}
             >
               {showAll ? 'Top 10' : `Show All ${rankings.length}`}
             </button>
@@ -62,27 +70,100 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
         )}
       </div>
 
-      {/* Money Gained Rankings Table */}
-      <div className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame-wide' : ''}`}>
-        {compactTables && (
-          <div
-            className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
-            style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
-          >
-            <span className="font-bold uppercase tracking-wider text-white">
-              Vice City · Club Net Worth
-            </span>
-            <span style={{ color: 'var(--sw-muted)' }}>
-              {showAll ? `All ${rankings.length}` : 'Top 10'}
-            </span>
+      {isMobile ? (
+        mobileRows.length === 0 ? (
+          <div className="sw-panel p-8 text-center text-xs font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
+            No prize money earnings logged yet.
           </div>
-        )}
-        <div className="overflow-x-auto">
-          <table
-            className={`w-full border-collapse font-mono-tech tabular-nums ${
-              compactTables ? '' : 'min-w-[1040px]'
-            }`}
-          >
+        ) : (
+          <div className="space-y-2">
+            {mobileRows.map((team, i) => {
+              const posLabel = i + 1 < 10 ? `0${i + 1}` : String(i + 1);
+              const pct = Math.max(4, Math.round((team.coefficient / maxCoef) * 100));
+              const stars = getWantedStars(team.coefficient);
+              const honors: string[] = [];
+              if (team.ucl > 0) honors.push(`HST ${team.ucl}`);
+              if (team.premier > 0) honors.push(`ELT ${team.premier}`);
+              if (team.cup > 0) honors.push(`SPK ${team.cup}`);
+              if (team.champ > 0) honors.push(`GEL ${team.champ}`);
+              const runnersUp = team.ucl2nd + team.prem2nd;
+              if (runnersUp > 0) honors.push(`2ND ${runnersUp}`);
+
+              return (
+                <button
+                  key={team.name}
+                  type="button"
+                  onClick={() => onInspectClub(team.name)}
+                  className="sw-panel w-full text-left p-3 space-y-2 transition-colors active:bg-[var(--sw-surface-hover)]"
+                  style={i === 0 ? { backgroundColor: 'var(--sw-glow-soft)' } : undefined}
+                >
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span
+                        className="font-mono-tech text-xs font-bold tabular-nums w-6 shrink-0"
+                        style={{ color: i < 3 ? 'var(--sw-primary)' : 'var(--sw-muted)' }}
+                      >
+                        {posLabel}
+                      </span>
+                      <span className="w-7 h-7 shrink-0 inline-flex items-center justify-center">
+                        <ClubCrest name={team.name} clubMeta={state.clubMeta} size={26} />
+                      </span>
+                      <span
+                        className="font-mono-tech text-sm font-bold uppercase truncate"
+                        style={{ color: i === 0 ? 'var(--sw-primary)' : 'var(--sw-bright)' }}
+                      >
+                        {team.name}
+                      </span>
+                    </div>
+                    <span className="sw-cash text-base leading-none shrink-0 tabular-nums">
+                      {formatMoneyGained(team.coefficient)}
+                    </span>
+                  </div>
+
+                  <div className="w-full h-1.5 rounded-full bg-[var(--sw-bg)] border border-[var(--sw-dim)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${pct}%`,
+                        background: 'linear-gradient(90deg, var(--sw-primary-2), var(--sw-promo))',
+                        boxShadow: '0 0 8px rgba(34, 229, 139, 0.45)',
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-0.5">
+                    <WantedStars stars={stars} maxStars={6} size="xs" />
+                    <div className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
+                      {honors.length > 0 ? honors.join(' · ') : 'Runner-up payout'}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )
+      ) : (
+        /* Money Gained Rankings Table */
+        <div className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame-wide' : ''}`}>
+          {compactTables && (
+            <div
+              className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
+              style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+            >
+              <span className="font-bold uppercase tracking-wider text-white">
+                Vice City · Club Net Worth
+              </span>
+              <span style={{ color: 'var(--sw-muted)' }}>
+                {showAll ? `All ${rankings.length}` : 'Top 10'}
+              </span>
+            </div>
+          )}
+          <div className="overflow-x-auto">
+            <table
+              className={`w-full border-collapse font-mono-tech tabular-nums ${
+                compactTables ? '' : 'min-w-[1040px]'
+              }`}
+            >
             <thead>
               {compactTables ? (
                 <tr
@@ -349,9 +430,12 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
           </table>
         </div>
       </div>
+      )}
 
       <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
-        Click any club row to open its full Vice City Club Dossier and season-by-season chronology.
+        {isMobile
+          ? 'Tap any club card to open its full Vice City Club Dossier.'
+          : 'Click any club row to open its full Vice City Club Dossier and season-by-season chronology.'}
       </p>
     </div>
   );

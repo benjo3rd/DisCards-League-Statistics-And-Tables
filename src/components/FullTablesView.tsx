@@ -39,6 +39,7 @@ interface FullTablesViewProps {
   state: AppState;
   canEdit?: boolean;
   compactTables?: boolean;
+  isMobile?: boolean;
   onSaveFullTable: (table: FullSeasonTable, options: SaveFullTableOptions) => void;
   onDeleteFullTable: (key: string) => void;
   onInspectClub: (clubName: string) => void;
@@ -52,6 +53,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
   state,
   canEdit = false,
   compactTables = false,
+  isMobile = false,
   onSaveFullTable,
   onDeleteFullTable,
   onInspectClub,
@@ -410,32 +412,32 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
               </select>
             </div>
 
-            <div>
+            <div className={isMobile ? 'w-full' : ''}>
               <label className="block font-mono-tech text-[11px] uppercase mb-1" style={{ color: 'var(--sw-muted)' }}>
                 Division
               </label>
-              <div className="flex gap-1.5">
+              <div className={isMobile ? 'grid grid-cols-2 gap-1.5' : 'flex gap-1.5'}>
                 <button
                   type="button"
                   onClick={() => setLeague('premier')}
                   className={
                     league === 'premier'
-                      ? 'sw-btn-primary px-3.5 py-2 text-xs'
-                      : 'sw-btn px-3.5 py-2 text-xs'
+                      ? `sw-btn-primary ${isMobile ? 'px-2 py-2 text-[11px] min-h-[40px]' : 'px-3.5 py-2 text-xs'}`
+                      : `sw-btn ${isMobile ? 'px-2 py-2 text-[11px] min-h-[40px]' : 'px-3.5 py-2 text-xs'}`
                   }
                 >
-                  Vice City Elite Division
+                  {isMobile ? 'Vice City Elite' : 'Vice City Elite Division'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setLeague('championship')}
                   className={
                     league === 'championship'
-                      ? 'sw-btn-primary px-3.5 py-2 text-xs'
-                      : 'sw-btn px-3.5 py-2 text-xs'
+                      ? `sw-btn-primary ${isMobile ? 'px-2 py-2 text-[11px] min-h-[40px]' : 'px-3.5 py-2 text-xs'}`
+                      : `sw-btn ${isMobile ? 'px-2 py-2 text-[11px] min-h-[40px]' : 'px-3.5 py-2 text-xs'}`
                   }
                 >
-                  Port Gellhorn Regional Division
+                  {isMobile ? 'Port Gellhorn' : 'Port Gellhorn Regional Division'}
                 </button>
               </div>
             </div>
@@ -787,20 +789,203 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
             </div>
             )}
 
-            <div className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame' : ''}`}>
-              {(compactTables || !canEdit) && (
+            <div className={`sw-panel overflow-hidden ${compactTables && !isMobile ? 'compact-table-frame' : ''}`}>
+              {(compactTables || !canEdit || isMobile) && (
                 <div
-                  className="px-3.5 py-2.5 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
+                  className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
                   style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
                 >
                   <span className="font-bold uppercase tracking-wider text-white truncate">
-                    {leagueName} · S{seasonIndex + 1}
+                    {isMobile ? (league === 'premier' ? 'VC Elite' : 'Gellhorn') : leagueName} · S{seasonIndex + 1}
                   </span>
                   <span style={{ color: 'var(--sw-muted)' }} className="shrink-0">
                     {matchday.trim() ? matchday.trim() : `${rows.length} Clubs`}
                   </span>
                 </div>
               )}
+
+              {isMobile && !canEdit ? (
+                /* Zero-Scroll Fitted Mobile Standings Table */
+                <table className="w-full table-fixed border-collapse font-mono-tech text-xs tabular-nums">
+                  <thead>
+                    <tr
+                      className="border-b border-[var(--sw-border-strong)] text-[10px]"
+                      style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                    >
+                      <th className="py-2 px-1 w-8 text-center" style={{ color: 'var(--sw-primary)' }}>#</th>
+                      <th className="py-2 px-1.5 text-left" style={{ color: 'var(--sw-bright)' }}>CLUB</th>
+                      <th className="py-2 px-1 w-8 text-center" style={{ color: 'var(--sw-muted)' }}>P</th>
+                      <th className="py-2 px-1 w-10 text-center" style={{ color: 'var(--sw-muted)' }}>GD</th>
+                      <th className="py-2 px-1.5 w-11 text-right" style={{ color: 'var(--sw-primary)' }}>PTS</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--sw-dim)]">
+                    {rows.map((row, idx) => {
+                      const isRelZone =
+                        league === 'premier' && rows.length >= 6 && idx >= rows.length - 3;
+                      const isPromoZone = league === 'championship' && idx < 3;
+                      const isTop3Prem = league === 'premier' && idx < 3;
+                      const posColor = isRelZone
+                        ? 'var(--sw-danger)'
+                        : isPromoZone
+                        ? 'var(--sw-promo)'
+                        : isTop3Prem
+                        ? 'var(--sw-primary)'
+                        : 'var(--sw-num)';
+                      const gdNum = Number(row.gd);
+                      const gdLabel = Number.isFinite(gdNum)
+                        ? gdNum > 0
+                          ? `+${gdNum}`
+                          : String(gdNum)
+                        : row.gd;
+                      const gdColor = Number.isFinite(gdNum)
+                        ? gdNum > 0
+                          ? 'var(--sw-promo)'
+                          : gdNum < 0
+                          ? 'var(--sw-danger)'
+                          : 'var(--sw-muted)'
+                        : 'var(--sw-num)';
+
+                      return (
+                        <tr
+                          key={idx}
+                          style={{
+                            backgroundColor: isRelZone
+                              ? 'rgba(248, 113, 113, 0.09)'
+                              : isPromoZone
+                              ? 'rgba(74, 222, 128, 0.09)'
+                              : isTop3Prem
+                              ? 'rgba(255, 255, 255, 0.03)'
+                              : undefined,
+                          }}
+                        >
+                          <td className="py-2 px-1 text-center font-bold align-middle" style={{ color: posColor }}>
+                            {String(row.pos).padStart(2, '0')}
+                          </td>
+                          <td className="py-2 px-1.5 align-middle">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                row.club.trim() && onInspectClub(row.club.trim().toUpperCase())
+                              }
+                              className="flex items-center gap-2 text-left w-full min-w-0"
+                            >
+                              <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
+                                {row.club.trim() ? (
+                                  <ClubCrest name={row.club} clubMeta={state.clubMeta} size={19} />
+                                ) : null}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[11px] font-bold uppercase text-white truncate">
+                                  {row.club || '—'}
+                                </span>
+                                <span
+                                  className="block text-[9px] leading-tight"
+                                  style={{ color: 'var(--sw-muted)' }}
+                                >
+                                  {row.w}W-{row.d}D-{row.l}L
+                                </span>
+                              </span>
+                            </button>
+                          </td>
+                          <td className="py-2 px-1 text-center text-[11px] text-white/85 align-middle">
+                            {row.mp}
+                          </td>
+                          <td className="py-2 px-1 text-center text-[11px] font-semibold align-middle" style={{ color: gdColor }}>
+                            {gdLabel}
+                          </td>
+                          <td
+                            className="py-2 px-1.5 text-right text-sm font-bold align-middle"
+                            style={{ color: 'var(--sw-primary)' }}
+                          >
+                            {row.pts}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : isMobile && canEdit ? (
+                /* Zero-Scroll Mobile Owner Editor List */
+                <div className="divide-y divide-[var(--sw-dim)]">
+                  {rows.map((row, idx) => {
+                    const v = validations[idx];
+                    return (
+                      <div
+                        key={idx}
+                        className="p-2.5 space-y-2 font-mono-tech tabular-nums"
+                        style={{
+                          backgroundColor: !v.mathOk ? 'rgba(248, 113, 113, 0.14)' : undefined,
+                        }}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            value={row.pos}
+                            onChange={(e) => updateRowField(idx, 'pos', e.target.value)}
+                            aria-label="Position"
+                            className="sw-input w-10 py-1 text-center text-xs font-bold shrink-0"
+                          />
+                          <input
+                            type="text"
+                            list="clubsDatalist"
+                            value={row.club}
+                            onChange={(e) => updateRowField(idx, 'club', e.target.value)}
+                            placeholder="CLUB NAME"
+                            className="sw-input flex-1 min-w-0 px-2 py-1 text-xs font-bold uppercase"
+                          />
+                          {!v.mathOk && (
+                            <button
+                              type="button"
+                              onClick={() => handleFixRowMath(idx)}
+                              className="sw-btn px-1.5 py-1 text-[10px] shrink-0"
+                              style={{ borderColor: 'var(--sw-danger)', color: 'var(--sw-danger)' }}
+                            >
+                              Fix
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            aria-label={`Remove row ${idx + 1}`}
+                            onClick={() => handleRemoveRow(idx)}
+                            className="sw-btn p-1.5 shrink-0"
+                            style={{ color: 'var(--sw-danger)' }}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-6 gap-1">
+                          {(
+                            [
+                              { label: 'P', field: 'mp' },
+                              { label: 'W', field: 'w' },
+                              { label: 'D', field: 'd' },
+                              { label: 'L', field: 'l' },
+                              { label: 'GD', field: 'gd' },
+                              { label: 'PTS', field: 'pts' },
+                            ] as const
+                          ).map((item) => (
+                            <label key={item.field} className="block">
+                              <span
+                                className="block text-[9px] text-center mb-0.5"
+                                style={{ color: item.field === 'pts' ? 'var(--sw-primary)' : 'var(--sw-muted)' }}
+                              >
+                                {item.label}
+                              </span>
+                              <input
+                                type={item.field === 'gd' ? 'text' : 'number'}
+                                value={row[item.field]}
+                                onChange={(e) => updateRowField(idx, item.field, e.target.value)}
+                                className="sw-input w-full py-1 px-0.5 text-center text-xs font-bold"
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse font-mono-tech text-xs tabular-nums">
                   <thead>
@@ -1056,6 +1241,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
 
             {/* Save & Sync Footer Panel (Owner Only) */}

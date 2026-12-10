@@ -12,6 +12,7 @@ import { TROPHY_SPECS, TrophyArtwork } from './TrophyArtwork';
 
 interface DynastiesViewProps {
   state: AppState;
+  isMobile?: boolean;
   onInspectClub: (clubName: string) => void;
   onOpenSeasonSummary: (seasonIndex: number) => void;
 }
@@ -27,6 +28,7 @@ const STREAK_LABELS: Record<StreakCompetitionKey, { title: string; short: string
 
 export const DynastiesView: React.FC<DynastiesViewProps> = ({
   state,
+  isMobile = false,
   onInspectClub,
   onOpenSeasonSummary,
 }) => {
@@ -93,7 +95,13 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)]">
+        <div
+          className={`grid ${
+            isMobile
+              ? 'grid-cols-2 divide-y divide-[var(--sw-dim)]'
+              : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)]'
+          }`}
+        >
           {(['elite', 'heist', 'sprunk', 'majorAny'] as StreakCompetitionKey[]).map((key) => {
             const rec = data.streakRecords[key];
             const meta = STREAK_LABELS[key];
@@ -286,7 +294,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
       </section>
 
       {/* Split Section: Consecutive Title Streaks & Major Champion Droughts (Both Top 5 Default) */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5 items-start">
+      <div className={`grid grid-cols-1 ${isMobile ? '' : 'xl:grid-cols-2'} gap-3.5 items-start`}>
         {/* Left: Consecutive Title Streaks (2+) */}
         <section className="sw-panel overflow-hidden flex flex-col">
           <div
@@ -348,70 +356,119 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
-              <thead>
-                <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                  <th className="py-1.5 px-3 text-left">CLUB</th>
-                  <th className="py-1.5 px-2 text-left">COMP</th>
-                  <th className="py-1.5 px-2 text-center w-12">RUN</th>
-                  <th className="py-1.5 px-3 text-right">SEASONS</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--sw-dim)]">
-                {visibleStreaks.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                      No back-to-back title streaks recorded yet.
-                    </td>
-                  </tr>
-                ) : (
-                  visibleStreaks.map((s) => {
-                    const meta = STREAK_LABELS[s.competition];
-                    return (
-                      <tr
-                        key={s.id}
-                        className="hover:bg-[var(--sw-surface-hover)] transition-colors"
-                      >
-                        <td className="py-2 px-3">
-                          <button
-                            type="button"
-                            onClick={() => onInspectClub(s.club)}
-                            className="flex items-center gap-2 text-left hover:underline min-w-0"
-                          >
-                            <ClubCrest name={s.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
-                            <span className="font-bold uppercase text-white truncate max-w-[165px]">
-                              {s.club}
-                            </span>
-                          </button>
-                        </td>
-                        <td className="py-2 px-2 text-[11px] font-semibold whitespace-nowrap" style={{ color: meta.accent }}>
-                          {meta.short}
-                        </td>
-                        <td className="py-2 px-2 text-center font-bold text-white">
-                          {s.length}x
-                        </td>
-                        <td className="py-2 px-3 text-right text-[11px] whitespace-nowrap">
+          {isMobile ? (
+            <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
+              {visibleStreaks.length === 0 ? (
+                <div className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                  No back-to-back title streaks recorded yet.
+                </div>
+              ) : (
+                visibleStreaks.map((s) => {
+                  const meta = STREAK_LABELS[s.competition];
+                  return (
+                    <div key={s.id} className="px-3 py-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => onInspectClub(s.club)}
+                          className="flex items-center gap-2 text-left min-w-0 max-w-full"
+                        >
+                          <ClubCrest name={s.club} clubMeta={state.clubMeta} size={20} className="shrink-0" />
+                          <span className="text-xs font-bold uppercase text-white truncate">
+                            {s.club}
+                          </span>
+                        </button>
+                        <div className="mt-1 pl-7 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                          <span className="font-semibold" style={{ color: meta.accent }}>
+                            {meta.short}
+                          </span>
+                          <span style={{ color: 'var(--sw-muted)' }}>·</span>
                           <button
                             type="button"
                             onClick={() => onOpenSeasonSummary(s.endSeason)}
-                            className="hover:underline text-white/90"
+                            className="text-white/85 hover:underline"
                           >
                             {s.spanLabel}
                           </button>
                           {s.isActive && (
-                            <span className="ml-1.5 font-bold" style={{ color: 'var(--sw-promo)' }}>
+                            <span className="font-bold" style={{ color: 'var(--sw-promo)' }}>
                               · Active
                             </span>
                           )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                        </div>
+                      </div>
+                      <span className="text-sm font-bold text-white shrink-0">{s.length}x</span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    <th className="py-1.5 px-3 text-left">CLUB</th>
+                    <th className="py-1.5 px-2 text-left">COMP</th>
+                    <th className="py-1.5 px-2 text-center w-12">RUN</th>
+                    <th className="py-1.5 px-3 text-right">SEASONS</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--sw-dim)]">
+                  {visibleStreaks.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                        No back-to-back title streaks recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    visibleStreaks.map((s) => {
+                      const meta = STREAK_LABELS[s.competition];
+                      return (
+                        <tr
+                          key={s.id}
+                          className="hover:bg-[var(--sw-surface-hover)] transition-colors"
+                        >
+                          <td className="py-2 px-3">
+                            <button
+                              type="button"
+                              onClick={() => onInspectClub(s.club)}
+                              className="flex items-center gap-2 text-left hover:underline min-w-0"
+                            >
+                              <ClubCrest name={s.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
+                              <span className="font-bold uppercase text-white truncate max-w-[165px]">
+                                {s.club}
+                              </span>
+                            </button>
+                          </td>
+                          <td className="py-2 px-2 text-[11px] font-semibold whitespace-nowrap" style={{ color: meta.accent }}>
+                            {meta.short}
+                          </td>
+                          <td className="py-2 px-2 text-center font-bold text-white">
+                            {s.length}x
+                          </td>
+                          <td className="py-2 px-3 text-right text-[11px] whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => onOpenSeasonSummary(s.endSeason)}
+                              className="hover:underline text-white/90"
+                            >
+                              {s.spanLabel}
+                            </button>
+                            {s.isActive && (
+                              <span className="ml-1.5 font-bold" style={{ color: 'var(--sw-promo)' }}>
+                                · Active
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         {/* Right: Major Champion Trophy Droughts */}
@@ -442,70 +499,117 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
             )}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
-              <thead>
-                <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                  <th className="py-1.5 px-3 text-left">CLUB</th>
-                  <th className="py-1.5 px-2 text-center w-14">MAJORS</th>
-                  <th className="py-1.5 px-2 text-left">LAST TITLE</th>
-                  <th className="py-1.5 px-3 text-right">WAIT</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--sw-dim)]">
-                {visibleDroughts.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                      No major champions recorded yet.
-                    </td>
-                  </tr>
-                ) : (
-                  visibleDroughts.map((d) => (
-                    <tr
-                      key={d.club}
-                      className="hover:bg-[var(--sw-surface-hover)] transition-colors"
-                    >
-                      <td className="py-2 px-3">
-                        <button
-                          type="button"
-                          onClick={() => onInspectClub(d.club)}
-                          className="flex items-center gap-2 text-left hover:underline min-w-0"
-                        >
-                          <ClubCrest name={d.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
-                          <span className="font-bold uppercase text-white truncate max-w-[165px]">
-                            {d.club}
-                          </span>
-                        </button>
-                      </td>
-                      <td className="py-2 px-2 text-center sw-num">{d.totalMajorTitles}</td>
-                      <td className="py-2 px-2 text-[11px] whitespace-nowrap">
+          {isMobile ? (
+            <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
+              {visibleDroughts.length === 0 ? (
+                <div className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                  No major champions recorded yet.
+                </div>
+              ) : (
+                visibleDroughts.map((d) => (
+                  <div key={d.club} className="px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => onInspectClub(d.club)}
+                        className="flex items-center gap-2 text-left min-w-0 max-w-full"
+                      >
+                        <ClubCrest name={d.club} clubMeta={state.clubMeta} size={20} className="shrink-0" />
+                        <span className="text-xs font-bold uppercase text-white truncate">
+                          {d.club}
+                        </span>
+                      </button>
+                      <div className="mt-1 pl-7 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]" style={{ color: 'var(--sw-muted)' }}>
+                        <span>{d.totalMajorTitles} Majors</span>
+                        <span>·</span>
                         <button
                           type="button"
                           onClick={() => onOpenSeasonSummary(d.lastMajorSeasonIndex)}
-                          className="hover:underline text-white/85"
+                          className="text-white/85 hover:underline"
                         >
-                          {d.lastMajorSzn} · {TROPHY_SPECS[d.lastMajorCompetition].shortLabel}
+                          {d.lastMajorSzn} {TROPHY_SPECS[d.lastMajorCompetition].shortLabel}
                         </button>
-                      </td>
-                      <td className="py-2 px-3 text-right text-[11px] font-bold whitespace-nowrap">
-                        {d.isCurrentHolder ? (
-                          <span style={{ color: 'var(--sw-promo)' }}>Current</span>
-                        ) : (
-                          <span
-                            style={{
-                              color: d.seasonsSince >= 5 ? 'var(--sw-danger)' : '#ffffff',
-                            }}
-                          >
-                            {d.seasonsSince} {d.seasonsSince === 1 ? 'Szn' : 'Szns'}
-                          </span>
-                        )}
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold shrink-0 whitespace-nowrap">
+                      {d.isCurrentHolder ? (
+                        <span style={{ color: 'var(--sw-promo)' }}>Current</span>
+                      ) : (
+                        <span style={{ color: d.seasonsSince >= 5 ? 'var(--sw-danger)' : '#ffffff' }}>
+                          {d.seasonsSince} {d.seasonsSince === 1 ? 'Szn' : 'Szns'}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    <th className="py-1.5 px-3 text-left">CLUB</th>
+                    <th className="py-1.5 px-2 text-center w-14">MAJORS</th>
+                    <th className="py-1.5 px-2 text-left">LAST TITLE</th>
+                    <th className="py-1.5 px-3 text-right">WAIT</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--sw-dim)]">
+                  {visibleDroughts.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                        No major champions recorded yet.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    visibleDroughts.map((d) => (
+                      <tr
+                        key={d.club}
+                        className="hover:bg-[var(--sw-surface-hover)] transition-colors"
+                      >
+                        <td className="py-2 px-3">
+                          <button
+                            type="button"
+                            onClick={() => onInspectClub(d.club)}
+                            className="flex items-center gap-2 text-left hover:underline min-w-0"
+                          >
+                            <ClubCrest name={d.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
+                            <span className="font-bold uppercase text-white truncate max-w-[165px]">
+                              {d.club}
+                            </span>
+                          </button>
+                        </td>
+                        <td className="py-2 px-2 text-center sw-num">{d.totalMajorTitles}</td>
+                        <td className="py-2 px-2 text-[11px] whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => onOpenSeasonSummary(d.lastMajorSeasonIndex)}
+                            className="hover:underline text-white/85"
+                          >
+                            {d.lastMajorSzn} · {TROPHY_SPECS[d.lastMajorCompetition].shortLabel}
+                          </button>
+                        </td>
+                        <td className="py-2 px-3 text-right text-[11px] font-bold whitespace-nowrap">
+                          {d.isCurrentHolder ? (
+                            <span style={{ color: 'var(--sw-promo)' }}>Current</span>
+                          ) : (
+                            <span
+                              style={{
+                                color: d.seasonsSince >= 5 ? 'var(--sw-danger)' : '#ffffff',
+                              }}
+                            >
+                              {d.seasonsSince} {d.seasonsSince === 1 ? 'Szn' : 'Szns'}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
 
@@ -523,14 +627,15 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
 
           <div
             className={`grid grid-cols-1 gap-3.5 ${
-              data.eras.length > 1 ? 'lg:grid-cols-2' : ''
+              !isMobile && data.eras.length > 1 ? 'lg:grid-cols-2' : ''
             }`}
           >
             {data.eras.map((era, eraPos) => {
               const maxEraWorth = Math.max(era.topClubs[0]?.netWorth ?? 1, 1);
               const isFullSpan =
-                data.eras.length === 1 ||
-                (data.eras.length % 2 === 1 && eraPos === data.eras.length - 1);
+                !isMobile &&
+                (data.eras.length === 1 ||
+                  (data.eras.length % 2 === 1 && eraPos === data.eras.length - 1));
 
               return (
                 <div
@@ -761,7 +866,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
 
       {/* Biggest Single-Season Elite Swings (Symmetric Pair, Top 5 Default + Show All) */}
       {(data.biggestClimbs.length > 0 || data.biggestDrops.length > 0) && (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5 items-start">
+        <div className={`grid grid-cols-1 ${isMobile ? '' : 'xl:grid-cols-2'} gap-3.5 items-start`}>
           <section className="sw-panel overflow-hidden flex flex-col">
             <div
               className="px-3.5 py-2 border-b flex items-center justify-between gap-2"
@@ -796,26 +901,40 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
               {visibleClimbs.map((s) => (
                 <div
                   key={`climb-${s.club}-${s.fromSeasonIndex}`}
-                  className="px-3.5 py-2 flex items-center justify-between gap-3 hover:bg-[var(--sw-surface-hover)]"
+                  className="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-[var(--sw-surface-hover)]"
                 >
-                  <button
-                    type="button"
-                    onClick={() => onInspectClub(s.club)}
-                    className="flex items-center gap-2 min-w-0 hover:underline text-left"
-                  >
-                    <ClubCrest name={s.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
-                    <span className="text-xs font-bold uppercase text-white truncate">{s.club}</span>
-                  </button>
-                  <div className="flex items-center gap-2.5 text-[11px] shrink-0">
+                  <div className="min-w-0 flex-1">
                     <button
                       type="button"
-                      onClick={() => onOpenSeasonSummary(s.toSeasonIndex)}
-                      className="hover:underline whitespace-nowrap"
-                      style={{ color: 'var(--sw-muted)' }}
+                      onClick={() => onInspectClub(s.club)}
+                      className="flex items-center gap-2 min-w-0 hover:underline text-left max-w-full"
                     >
-                      S{s.fromSeasonIndex + 1}→S{s.toSeasonIndex + 1} ({formatOrdinal(s.fromPos)}→{formatOrdinal(s.toPos)})
+                      <ClubCrest name={s.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
+                      <span className="text-xs font-bold uppercase text-white truncate">{s.club}</span>
                     </button>
-                    <span className="font-bold w-8 text-right" style={{ color: 'var(--sw-promo)' }}>
+                    {isMobile && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSeasonSummary(s.toSeasonIndex)}
+                        className="mt-0.5 pl-7 block text-[11px] hover:underline"
+                        style={{ color: 'var(--sw-muted)' }}
+                      >
+                        S{s.fromSeasonIndex + 1}→S{s.toSeasonIndex + 1} ({formatOrdinal(s.fromPos)}→{formatOrdinal(s.toPos)})
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2.5 text-[11px] shrink-0">
+                    {!isMobile && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSeasonSummary(s.toSeasonIndex)}
+                        className="hover:underline whitespace-nowrap"
+                        style={{ color: 'var(--sw-muted)' }}
+                      >
+                        S{s.fromSeasonIndex + 1}→S{s.toSeasonIndex + 1} ({formatOrdinal(s.fromPos)}→{formatOrdinal(s.toPos)})
+                      </button>
+                    )}
+                    <span className="font-bold text-sm sm:text-xs w-8 text-right" style={{ color: 'var(--sw-promo)' }}>
                       +{s.delta}
                     </span>
                   </div>
@@ -858,26 +977,40 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
               {visibleDrops.map((s) => (
                 <div
                   key={`drop-${s.club}-${s.fromSeasonIndex}`}
-                  className="px-3.5 py-2 flex items-center justify-between gap-3 hover:bg-[var(--sw-surface-hover)]"
+                  className="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-[var(--sw-surface-hover)]"
                 >
-                  <button
-                    type="button"
-                    onClick={() => onInspectClub(s.club)}
-                    className="flex items-center gap-2 min-w-0 hover:underline text-left"
-                  >
-                    <ClubCrest name={s.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
-                    <span className="text-xs font-bold uppercase text-white truncate">{s.club}</span>
-                  </button>
-                  <div className="flex items-center gap-2.5 text-[11px] shrink-0">
+                  <div className="min-w-0 flex-1">
                     <button
                       type="button"
-                      onClick={() => onOpenSeasonSummary(s.toSeasonIndex)}
-                      className="hover:underline whitespace-nowrap"
-                      style={{ color: 'var(--sw-muted)' }}
+                      onClick={() => onInspectClub(s.club)}
+                      className="flex items-center gap-2 min-w-0 hover:underline text-left max-w-full"
                     >
-                      S{s.fromSeasonIndex + 1}→S{s.toSeasonIndex + 1} ({formatOrdinal(s.fromPos)}→{formatOrdinal(s.toPos)})
+                      <ClubCrest name={s.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
+                      <span className="text-xs font-bold uppercase text-white truncate">{s.club}</span>
                     </button>
-                    <span className="font-bold w-8 text-right" style={{ color: 'var(--sw-danger)' }}>
+                    {isMobile && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSeasonSummary(s.toSeasonIndex)}
+                        className="mt-0.5 pl-7 block text-[11px] hover:underline"
+                        style={{ color: 'var(--sw-muted)' }}
+                      >
+                        S{s.fromSeasonIndex + 1}→S{s.toSeasonIndex + 1} ({formatOrdinal(s.fromPos)}→{formatOrdinal(s.toPos)})
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2.5 text-[11px] shrink-0">
+                    {!isMobile && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSeasonSummary(s.toSeasonIndex)}
+                        className="hover:underline whitespace-nowrap"
+                        style={{ color: 'var(--sw-muted)' }}
+                      >
+                        S{s.fromSeasonIndex + 1}→S{s.toSeasonIndex + 1} ({formatOrdinal(s.fromPos)}→{formatOrdinal(s.toPos)})
+                      </button>
+                    )}
+                    <span className="font-bold text-sm sm:text-xs w-8 text-right" style={{ color: 'var(--sw-danger)' }}>
                       {s.delta}
                     </span>
                   </div>

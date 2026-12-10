@@ -10,6 +10,7 @@ interface LeagueTableViewProps {
   clubMeta?: Record<string, ClubMeta>;
   currentPage: number;
   canEdit?: boolean;
+  isMobile?: boolean;
   onChangePage: (page: number) => void;
   onUpdateRow: (seasonIndex: number, updatedRow: string[]) => void;
   onOpenSeasonSummary: (seasonIndex: number) => void;
@@ -55,6 +56,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
   clubMeta,
   currentPage,
   canEdit = false,
+  isMobile = false,
   onChangePage,
   onUpdateRow,
   onOpenSeasonSummary,
@@ -107,8 +109,8 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Pagination + Search Bar */}
-      <div className="sw-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className={`sw-panel ${isMobile ? 'p-3 space-y-2.5' : 'px-4 py-3 flex flex-wrap items-center justify-between gap-3'}`}>
+        <div className={`flex items-center ${isMobile ? 'justify-between gap-2 w-full' : 'gap-3'}`}>
           <select
             aria-label="Season range"
             value={currentPage}
@@ -116,7 +118,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
               setFilterClub('');
               onChangePage(Number(e.target.value));
             }}
-            className="sw-input px-3 py-1.5 font-body text-xs font-semibold"
+            className={`sw-input px-3 ${isMobile ? 'py-2 flex-1 min-h-[40px]' : 'py-1.5'} font-body text-xs font-semibold`}
           >
             {Array.from({ length: 10 }, (_, i) => (
               <option key={i} value={i}>
@@ -125,7 +127,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
             ))}
           </select>
 
-          <div className="inline-flex items-center gap-2 font-mono-tech text-xs tabular-nums select-none">
+          <div className="inline-flex items-center gap-1.5 font-mono-tech text-xs tabular-nums select-none shrink-0">
             <span className="text-white font-semibold">{currentPage + 1}</span>
             <span className="text-white/35">/</span>
             <span className="text-white/65">10</span>
@@ -134,7 +136,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                 type="button"
                 disabled={currentPage === 0 || Boolean(filterClub.trim())}
                 onClick={() => onChangePage(Math.max(0, currentPage - 1))}
-                className="w-7 h-7 inline-flex items-center justify-center rounded-[2px] text-white/80 hover:bg-white hover:text-[var(--sw-on-primary)] disabled:opacity-30 transition-colors"
+                className={`${isMobile ? 'w-9 h-9' : 'w-7 h-7'} inline-flex items-center justify-center rounded-[2px] border border-white/15 text-white/80 hover:bg-white hover:text-[var(--sw-on-primary)] disabled:opacity-30 transition-colors`}
                 aria-label="Previous decade"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -143,7 +145,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                 type="button"
                 disabled={currentPage === 9 || Boolean(filterClub.trim())}
                 onClick={() => onChangePage(Math.min(9, currentPage + 1))}
-                className="w-7 h-7 inline-flex items-center justify-center rounded-[2px] text-white/80 hover:bg-white hover:text-[var(--sw-on-primary)] disabled:opacity-30 transition-colors"
+                className={`${isMobile ? 'w-9 h-9' : 'w-7 h-7'} inline-flex items-center justify-center rounded-[2px] border border-white/15 text-white/80 hover:bg-white hover:text-[var(--sw-on-primary)] disabled:opacity-30 transition-colors`}
                 aria-label="Next decade"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -152,8 +154,8 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-60">
+        <div className={`flex items-center gap-2.5 flex-wrap ${isMobile ? 'w-full' : 'w-full sm:w-auto'}`}>
+          <div className={`relative flex-1 ${isMobile ? 'w-full' : 'sm:w-60'}`}>
             <Search
               className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               style={{ color: 'var(--sw-muted)' }}
@@ -163,14 +165,14 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
               value={filterClub}
               onChange={(e) => setFilterClub(e.target.value)}
               placeholder="Filter club or season..."
-              className="sw-input w-full pl-8 pr-8 py-1.5 text-xs font-mono-tech"
+              className={`sw-input w-full pl-8 pr-8 ${isMobile ? 'py-2 min-h-[40px]' : 'py-1.5'} text-xs font-mono-tech`}
             />
             {filterClub && (
               <button
                 type="button"
                 onClick={() => setFilterClub('')}
                 aria-label="Clear filter"
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 hover:bg-[var(--sw-surface-hover)]"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-[var(--sw-surface-hover)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -179,7 +181,239 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
         </div>
       </div>
 
-      {/* 22-Column High-Contrast Scoreboard Grid with Fixed Logo Gutters & Symmetrical Blocks */}
+      {/* Mobile Stacked Season Cards (Zero Side-Scrolling) */}
+      {isMobile ? (
+        <div className="space-y-3">
+          {visibleIndices.length === 0 ? (
+            <div className="sw-panel py-10 px-4 text-center text-xs font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
+              No seasons match &ldquo;{filterClub}&rdquo;.
+            </div>
+          ) : (
+            visibleIndices.map((seasonIdx) => {
+              const row = data[seasonIdx] || [`S${seasonIdx + 1}`, ...Array(21).fill('')];
+              const blocks = [
+                {
+                  rank: mode === 'relegation' ? 'REL 1' : '1ST',
+                  club: 1,
+                  mp: 2,
+                  w: 3,
+                  d: 4,
+                  l: 5,
+                  gd: 6,
+                  pts: 7,
+                },
+                {
+                  rank: mode === 'relegation' ? 'REL 2' : '2ND',
+                  club: 8,
+                  mp: 9,
+                  w: 10,
+                  d: 11,
+                  l: 12,
+                  gd: 13,
+                  pts: 14,
+                },
+                {
+                  rank: mode === 'relegation' ? 'LAST' : '3RD',
+                  club: 15,
+                  mp: 16,
+                  w: 17,
+                  d: 18,
+                  l: 19,
+                  gd: 20,
+                  pts: 21,
+                },
+              ];
+
+              return (
+                <article key={seasonIdx} className="sw-panel overflow-hidden">
+                  <div
+                    className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2"
+                    style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                  >
+                    {canEdit ? (
+                      <input
+                        type="text"
+                        value={row[0] ?? `S${seasonIdx + 1}`}
+                        onChange={(e) => handleCellChange(seasonIdx, 0, e.target.value)}
+                        aria-label={`Season ${seasonIdx + 1} label`}
+                        className="sw-cell-input w-20 px-1.5 py-0.5 font-mono-tech text-xs font-bold"
+                        style={{ color: 'var(--sw-primary)' }}
+                      />
+                    ) : (
+                      <span
+                        className="font-display text-sm tracking-wider uppercase"
+                        style={{ color: accentColor }}
+                      >
+                        Season {seasonIdx + 1} · {row[0] || `S${seasonIdx + 1}`}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onOpenSeasonSummary(seasonIdx)}
+                      className="font-mono-tech text-[11px] font-semibold px-2 py-1 rounded-[2px] text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                    >
+                      Summary ›
+                    </button>
+                  </div>
+
+                  <div className="divide-y divide-[var(--sw-dim)]">
+                    {blocks.map((b, bIdx) => {
+                      const clubName = (row[b.club] ?? '').trim();
+                      const mp = (row[b.mp] ?? '').trim();
+                      const w = (row[b.w] ?? '').trim();
+                      const d = (row[b.d] ?? '').trim();
+                      const l = (row[b.l] ?? '').trim();
+                      const gd = (row[b.gd] ?? '').trim();
+                      const pts = (row[b.pts] ?? '').trim();
+                      const hasRecord = Boolean(mp || w || d || l || gd);
+
+                      if (!canEdit) {
+                        return (
+                          <div
+                            key={b.club}
+                            className="px-3 py-2.5 flex items-center justify-between gap-2.5 font-mono-tech tabular-nums"
+                          >
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <span
+                                className="w-10 shrink-0 text-[10px] font-bold uppercase"
+                                style={{ color: bIdx === 0 ? accentColor : 'var(--sw-muted)' }}
+                              >
+                                {b.rank}
+                              </span>
+                              <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
+                                {clubName ? (
+                                  <ClubCrest name={clubName} clubMeta={clubMeta} size={22} />
+                                ) : null}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                {clubName && onInspectClub ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onInspectClub(clubName)}
+                                    className="block w-full text-left text-xs font-bold uppercase truncate hover:underline"
+                                    style={{ color: bIdx === 0 ? accentColor : 'var(--sw-num)' }}
+                                  >
+                                    {clubName}
+                                  </button>
+                                ) : (
+                                  <span
+                                    className="block text-xs font-bold uppercase truncate"
+                                    style={{
+                                      color: clubName
+                                        ? bIdx === 0
+                                          ? accentColor
+                                          : 'var(--sw-num)'
+                                        : 'rgba(255,255,255,0.28)',
+                                    }}
+                                  >
+                                    {clubName || '—'}
+                                  </span>
+                                )}
+                                {hasRecord && (
+                                  <div
+                                    className="text-[10px] mt-0.5 truncate"
+                                    style={{ color: 'var(--sw-muted)' }}
+                                  >
+                                    {[
+                                      mp ? `${mp}P` : null,
+                                      w || d || l ? `${w || 0}W-${d || 0}D-${l || 0}L` : null,
+                                      gd ? `GD ${gd}` : null,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="text-right shrink-0">
+                              <span
+                                className="text-sm font-bold"
+                                style={{ color: bIdx === 0 ? accentColor : 'var(--sw-primary)' }}
+                              >
+                                {pts || '—'}
+                              </span>
+                              {pts && (
+                                <span
+                                  className="block text-[9px] uppercase"
+                                  style={{ color: 'var(--sw-muted)' }}
+                                >
+                                  PTS
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div key={b.club} className="px-3 py-2.5 space-y-2 font-mono-tech tabular-nums">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="w-10 shrink-0 text-[10px] font-bold uppercase"
+                              style={{ color: bIdx === 0 ? accentColor : 'var(--sw-muted)' }}
+                            >
+                              {b.rank}
+                            </span>
+                            <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
+                              {clubName ? (
+                                <ClubCrest name={clubName} clubMeta={clubMeta} size={22} />
+                              ) : null}
+                            </span>
+                            <input
+                              type="text"
+                              list="clubsDatalist"
+                              value={row[b.club] ?? ''}
+                              onChange={(e) => handleCellChange(seasonIdx, b.club, e.target.value)}
+                              placeholder="CLUB..."
+                              className="sw-input flex-1 min-w-0 px-2 py-1 text-xs uppercase font-bold"
+                              style={{ color: bIdx === 0 ? accentColor : 'var(--sw-num)' }}
+                            />
+                            <span
+                              className="w-10 text-right text-sm font-bold shrink-0"
+                              style={{ color: 'var(--sw-primary)' }}
+                            >
+                              {pts || '—'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-5 gap-1.5 pl-12">
+                            {(
+                              [
+                                { label: 'MP', col: b.mp },
+                                { label: 'W', col: b.w },
+                                { label: 'D', col: b.d },
+                                { label: 'L', col: b.l },
+                                { label: 'GD', col: b.gd },
+                              ] as const
+                            ).map((item) => (
+                              <label key={item.label} className="block">
+                                <span
+                                  className="block text-[9px] text-center mb-0.5"
+                                  style={{ color: 'var(--sw-muted)' }}
+                                >
+                                  {item.label}
+                                </span>
+                                <input
+                                  type="text"
+                                  inputMode={item.label === 'GD' ? 'text' : 'numeric'}
+                                  value={row[item.col] ?? ''}
+                                  onChange={(e) => handleCellChange(seasonIdx, item.col, e.target.value)}
+                                  className="sw-input w-full py-1 px-1 text-xs text-center"
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
+      ) : (
+      /* 22-Column High-Contrast Scoreboard Grid (Desktop) */
       <div className="sw-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full table-fixed border-collapse font-mono-tech tabular-nums min-w-[1440px]">
@@ -384,6 +618,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
           </table>
         </div>
       </div>
+      )}
 
       <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
         {canEdit ? `${meta.note} Points auto-calculate from (W × 3) + D.` : meta.readOnlyNote}

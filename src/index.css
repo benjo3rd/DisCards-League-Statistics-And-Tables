@@ -647,3 +647,30 @@ select.sw-input option {
   margin-right: auto;
 }
 
+/* ==========================================================================
+   MOBILE UI ERGONOMICS & SAFE-AREA UTILITIES
+   ========================================================================== */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@keyframes vc-sheet-up {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vc-sheet-enter {
+  animation: vc-sheet-up 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-mobile-ui="true"] .sw-panel {
+  border-radius: 4px;
+}
+
+

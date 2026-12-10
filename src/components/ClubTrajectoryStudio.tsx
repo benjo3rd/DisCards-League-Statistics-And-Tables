@@ -45,6 +45,7 @@ type RangePreset = 'all' | 'last5' | 'last10' | 'custom';
 interface ClubTrajectoryStudioProps {
   division: AllTimeDivisionScope;
   theme?: StarWarsTheme;
+  isMobile?: boolean;
   rows: AllTimeClubRow[];
   clubTrajectories: Record<string, SeasonFinishPoint[]>;
   minSeason: number;
@@ -84,6 +85,7 @@ interface ResolvedDockItem {
 export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
   division,
   theme = 'republic',
+  isMobile = false,
   rows,
   clubTrajectories,
   minSeason,
@@ -111,7 +113,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pickerRef = useRef<HTMLDivElement | null>(null);
-  const [stageWidth, setStageWidth] = useState<number>(860);
+  const [stageWidth, setStageWidth] = useState<number>(isMobile ? 340 : 860);
 
   // Keep custom season bounds synced with data changes
   useEffect(() => {
@@ -137,7 +139,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
     if (!el) return;
     const update = () => {
       const w = el.clientWidth;
-      if (w > 200) setStageWidth(w);
+      if (w > 180) setStageWidth(w);
     };
     update();
     if (typeof ResizeObserver === 'undefined') return;
@@ -283,12 +285,12 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
   }, [seriesData, division]);
 
   // Responsive SVG Canvas Dimensions
-  const chartH = 388;
-  const padL = metric === 'position' ? 74 : 56;
-  const padR = 20;
-  const padT = 26;
-  const padB = 34;
-  const plotW = Math.max(240, stageWidth - padL - padR);
+  const chartH = isMobile ? 268 : 388;
+  const padL = isMobile ? (metric === 'position' ? 54 : 38) : metric === 'position' ? 74 : 56;
+  const padR = isMobile ? 12 : 20;
+  const padT = isMobile ? 20 : 26;
+  const padB = isMobile ? 28 : 34;
+  const plotW = Math.max(160, stageWidth - padL - padR);
   const plotH = chartH - padT - padB;
 
   // Position mode vertical band coordinates
@@ -564,7 +566,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
     <section className="sw-panel overflow-visible">
       {/* Row 1: Studio Hero Header — Title, 4-Way Metric Switcher, Season Range Filter */}
       <div
-        className="px-5 py-3 border-b border-white/12 flex flex-wrap items-center justify-between gap-3"
+        className={`${isMobile ? 'px-3 py-2.5' : 'px-5 py-3'} border-b border-white/12 flex flex-wrap items-center justify-between gap-2.5`}
         style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
       >
         <div className="flex items-baseline gap-2.5 flex-wrap min-w-0">
@@ -716,7 +718,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
       </div>
 
       {/* Row 2: Interactive Spotlight Legend & Club Selection Controls */}
-      <div className="px-5 py-2.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+      <div className={`${isMobile ? 'px-3 py-2' : 'px-5 py-2.5'} border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5`}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
           {seriesData.length === 0 ? (
             <span className="font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
@@ -793,7 +795,9 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
 
             {pickerOpen && (
               <div
-                className="absolute right-0 mt-1.5 w-72 z-40 border border-white/20 shadow-2xl overflow-hidden"
+                className={`absolute ${
+                  isMobile ? 'left-0 w-[min(280px,calc(100vw-3rem))]' : 'right-0 w-72'
+                } mt-1.5 z-40 border border-white/20 shadow-2xl overflow-hidden`}
                 style={{ backgroundColor: 'rgba(22, 11, 36, 0.97)', backdropFilter: 'blur(12px)' }}
               >
                 <div className="p-2 border-b border-white/12">
@@ -1397,6 +1401,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                 const isFocused = focusedClub === item.club;
                 const isDimmed = focusedClub !== null && !isFocused;
                 const targetX = stageWidth;
+                if (isMobile) return null;
                 const midX = Math.min(targetX - 6, item.endX + 10);
                 return (
                   <path
@@ -1415,11 +1420,15 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
             {/* Floating Season Inspection Tooltip Card */}
             {tooltipPayload && (
               <div
-                className="pointer-events-none absolute top-3 z-30 w-64 border border-white/20 shadow-2xl px-3 py-2.5 font-mono-tech text-xs"
+                className={`pointer-events-none absolute top-3 z-30 ${
+                  isMobile ? 'w-[220px] px-2.5 py-2' : 'w-64 px-3 py-2.5'
+                } border border-white/20 shadow-2xl font-mono-tech text-xs`}
                 style={{
                   backgroundColor: 'rgba(20, 10, 34, 0.94)',
                   backdropFilter: 'blur(12px)',
-                  left: tooltipPayload.flipLeft
+                  left: isMobile
+                    ? Math.max(8, Math.min(stageWidth - 228, tooltipPayload.xPx - 110))
+                    : tooltipPayload.flipLeft
                     ? Math.max(padL + 6, tooltipPayload.xPx - 270)
                     : Math.min(stageWidth - 262, tooltipPayload.xPx + 14),
                   transition: 'left 110ms cubic-bezier(0.16, 1, 0.3, 1)',
@@ -1430,7 +1439,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                     Season {tooltipPayload.seasonIndex + 1}
                   </span>
                   <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                    Click for summary
+                    {isMobile ? 'Tap for summary' : 'Click for summary'}
                   </span>
                 </div>
 
@@ -1506,67 +1515,102 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
             )}
           </div>
 
-          {/* Right-Rail Club Crest & Live Value Dock (Collision-Resolved) */}
-          <div
-            className="relative w-[178px] sm:w-[206px] shrink-0 border-l border-white/10 bg-white/[0.015]"
-            style={{ height: chartH }}
-            aria-label="Latest club positions and values"
-          >
-            {dockItems.map((item) => {
-              const isFocused = focusedClub === item.club;
-              const isDimmed = focusedClub !== null && !isFocused;
-              return (
-                <button
-                  key={`dock-${item.club}`}
-                  type="button"
-                  onMouseEnter={() => setFocusedClub(item.club)}
-                  onMouseLeave={() => setFocusedClub(null)}
-                  onClick={() => onInspectClub(item.club)}
-                  className="absolute left-0 right-1.5 -translate-y-1/2 flex items-center justify-between gap-1.5 px-2 py-1 text-left transition-all duration-150 hover:bg-white/[0.06] rounded-r-[2px]"
-                  style={{
-                    top: item.dockY,
-                    opacity: isDimmed ? 0.25 : 1,
-                  }}
-                  title={`${item.club} — Latest S${item.lastPoint.seasonIndex + 1}: ${item.labelValue} ${item.subValue}`}
-                >
-                  <span className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className="w-1.5 h-4 shrink-0 rounded-[1px]"
-                      style={{ backgroundColor: item.color }}
-                      aria-hidden="true"
-                    />
-                    <ClubCrest name={item.club} clubMeta={clubMeta} size={20} />
-                    <span className="font-mono-tech text-[11px] font-bold uppercase text-white truncate">
-                      {item.club}
+          {/* Right-Rail Club Crest & Live Value Dock (Desktop only; mobile renders below) */}
+          {!isMobile && (
+            <div
+              className="relative w-[178px] sm:w-[206px] shrink-0 border-l border-white/10 bg-white/[0.015]"
+              style={{ height: chartH }}
+              aria-label="Latest club positions and values"
+            >
+              {dockItems.map((item) => {
+                const isFocused = focusedClub === item.club;
+                const isDimmed = focusedClub !== null && !isFocused;
+                return (
+                  <button
+                    key={`dock-${item.club}`}
+                    type="button"
+                    onMouseEnter={() => setFocusedClub(item.club)}
+                    onMouseLeave={() => setFocusedClub(null)}
+                    onClick={() => onInspectClub(item.club)}
+                    className="absolute left-0 right-1.5 -translate-y-1/2 flex items-center justify-between gap-1.5 px-2 py-1 text-left transition-all duration-150 hover:bg-white/[0.06] rounded-r-[2px]"
+                    style={{
+                      top: item.dockY,
+                      opacity: isDimmed ? 0.25 : 1,
+                    }}
+                    title={`${item.club} — Latest S${item.lastPoint.seasonIndex + 1}: ${item.labelValue} ${item.subValue}`}
+                  >
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-1.5 h-4 shrink-0 rounded-[1px]"
+                        style={{ backgroundColor: item.color }}
+                        aria-hidden="true"
+                      />
+                      <ClubCrest name={item.club} clubMeta={clubMeta} size={20} />
+                      <span className="font-mono-tech text-[11px] font-bold uppercase text-white truncate">
+                        {item.club}
+                      </span>
                     </span>
-                  </span>
-                  <span className="font-mono-tech text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap">
-                    <span style={{ color: item.color }}>{item.labelValue}</span>
-                    <span
-                      className="ml-0.5 text-[9px] font-normal"
-                      style={{ color: 'var(--sw-muted)' }}
-                    >
-                      {item.subValue}
+                    <span className="font-mono-tech text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap">
+                      <span style={{ color: item.color }}>{item.labelValue}</span>
+                      <span
+                        className="ml-0.5 text-[9px] font-normal"
+                        style={{ color: 'var(--sw-muted)' }}
+                      >
+                        {item.subValue}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Mobile Compact Latest Club Readout Dock */}
+      {isMobile && dockItems.length > 0 && (
+        <div className="px-3 py-2 border-t border-white/10 grid grid-cols-2 gap-1.5 bg-white/[0.02]">
+          {dockItems.map((item) => (
+            <button
+              key={`mobile-dock-${item.club}`}
+              type="button"
+              onClick={() => onInspectClub(item.club)}
+              className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-[2px] border border-white/10 bg-black/20 text-left min-w-0"
+            >
+              <span className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="w-1 h-3.5 shrink-0 rounded-[1px]"
+                  style={{ backgroundColor: item.color }}
+                  aria-hidden="true"
+                />
+                <ClubCrest name={item.club} clubMeta={clubMeta} size={16} />
+                <span className="font-mono-tech text-[10px] font-bold uppercase text-white truncate">
+                  {item.club}
+                </span>
+              </span>
+              <span className="font-mono-tech text-[10px] font-bold tabular-nums shrink-0" style={{ color: item.color }}>
+                {item.labelValue}
+              </span>
+            </button>
+          ))}
         </div>
       )}
 
       {/* Subtle Bottom Helper Readout */}
       <div
-        className="px-5 py-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px]"
+        className={`${isMobile ? 'px-3 py-2 text-[10px]' : 'px-5 py-2 text-[11px]'} border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono-tech`}
         style={{ color: 'var(--sw-muted)', backgroundColor: 'var(--sw-surface-elevated)' }}
       >
         <span>
-          Hover curves or crests to spotlight · Click any season column to inspect Season Summary
+          {isMobile
+            ? 'Tap a season to inspect Summary · Gold ring = Elite Champion'
+            : 'Hover curves or crests to spotlight · Click any season column to inspect Season Summary'}
         </span>
-        <span>
-          Gold ring = Elite Champion · Dashed span = Missed season
-        </span>
+        {!isMobile && (
+          <span>
+            Gold ring = Elite Champion · Dashed span = Missed season
+          </span>
+        )}
       </div>
     </section>
   );

@@ -5,6 +5,7 @@ import { ClubCrest } from './ClubCrest';
 
 interface MiscStatsViewProps {
   state: AppState;
+  isMobile?: boolean;
   onInspectClub: (clubName: string) => void;
 }
 
@@ -12,6 +13,7 @@ const DEFAULT_LIMIT = 5;
 
 export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
   state,
+  isMobile = false,
   onInspectClub,
 }) => {
   const [showAllRel, setShowAllRel] = useState(false);
@@ -112,7 +114,13 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)]">
+        <div
+          className={`grid ${
+            isMobile
+              ? 'grid-cols-2 divide-y divide-[var(--sw-dim)]'
+              : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)]'
+          }`}
+        >
           {recordItems.map((rec) => (
             <div key={rec.label} className="px-3 py-2.5 flex flex-col justify-between min-w-0">
               <div className="text-[11px] font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
@@ -153,7 +161,7 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
       </div>
 
       {/* 3-Column Compact Infamy, Promotions & Heartbreak Leaderboards (Top 5 Default) */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3.5 items-start">
+      <div className={`grid grid-cols-1 ${isMobile ? '' : 'xl:grid-cols-3'} gap-3.5 items-start`}>
         {/* 1. Relegation Infamy */}
         <section className="sw-panel overflow-hidden">
           <div
@@ -185,68 +193,113 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
             )}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
-              <thead>
-                <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                  <th className="py-1.5 px-2.5 text-left w-8">#</th>
-                  <th className="py-1.5 px-2 text-left">CLUB</th>
-                  <th className="py-1.5 px-2 text-right w-12" title="Total Relegations">
-                    REL
-                  </th>
-                  <th
-                    className="py-1.5 px-2.5 text-right w-14"
-                    style={{ color: 'var(--sw-danger)' }}
-                    title="Dead Last Finishes"
+          {isMobile ? (
+            <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
+              {visibleRel.length === 0 ? (
+                <div className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                  No relegation data recorded yet.
+                </div>
+              ) : (
+                visibleRel.map((c, i) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => onInspectClub(c.name)}
+                    className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left active:bg-[var(--sw-surface-hover)]"
                   >
-                    LAST
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--sw-dim)]">
-                {visibleRel.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                      No relegation data recorded yet.
-                    </td>
-                  </tr>
-                ) : (
-                  visibleRel.map((c, i) => (
-                    <tr
-                      key={c.name}
-                      onClick={() => onInspectClub(c.name)}
-                      className="hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors"
-                    >
-                      <td
-                        className="py-2 px-2.5 text-[11px]"
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span
+                        className="text-[11px] font-bold w-5 shrink-0"
                         style={{ color: i === 0 ? 'var(--sw-danger)' : 'var(--sw-muted)' }}
                       >
                         {i + 1 < 10 ? `0${i + 1}` : i + 1}
-                      </td>
-                      <td className="py-2 px-2 max-w-[180px]">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <ClubCrest name={c.name} clubMeta={state.clubMeta} size={19} className="shrink-0" />
-                          <span
-                            className="font-bold uppercase truncate"
-                            style={{ color: i === 0 ? 'var(--sw-danger)' : '#ffffff' }}
-                          >
-                            {c.name}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-2 px-2 text-right font-semibold text-white/90">{c.total}</td>
-                      <td
-                        className="py-2 px-2.5 text-right font-bold"
-                        style={{ color: c.deadLast > 0 ? 'var(--sw-danger)' : 'rgba(255,255,255,0.32)' }}
+                      </span>
+                      <ClubCrest name={c.name} clubMeta={state.clubMeta} size={22} className="shrink-0" />
+                      <span
+                        className="text-xs font-bold uppercase truncate"
+                        style={{ color: i === 0 ? 'var(--sw-danger)' : '#ffffff' }}
                       >
-                        {c.deadLast}
+                        {c.name}
+                      </span>
+                    </div>
+                    <div className="text-right shrink-0 text-[11px]">
+                      <span className="font-semibold text-white/90">{c.total} Rel</span>
+                      <span className="mx-1.5 opacity-40">·</span>
+                      <span
+                        className="font-bold"
+                        style={{ color: c.deadLast > 0 ? 'var(--sw-danger)' : 'rgba(255,255,255,0.4)' }}
+                      >
+                        {c.deadLast} Last
+                      </span>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    <th className="py-1.5 px-2.5 text-left w-8">#</th>
+                    <th className="py-1.5 px-2 text-left">CLUB</th>
+                    <th className="py-1.5 px-2 text-right w-12" title="Total Relegations">
+                      REL
+                    </th>
+                    <th
+                      className="py-1.5 px-2.5 text-right w-14"
+                      style={{ color: 'var(--sw-danger)' }}
+                      title="Dead Last Finishes"
+                    >
+                      LAST
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--sw-dim)]">
+                  {visibleRel.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                        No relegation data recorded yet.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    visibleRel.map((c, i) => (
+                      <tr
+                        key={c.name}
+                        onClick={() => onInspectClub(c.name)}
+                        className="hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors"
+                      >
+                        <td
+                          className="py-2 px-2.5 text-[11px]"
+                          style={{ color: i === 0 ? 'var(--sw-danger)' : 'var(--sw-muted)' }}
+                        >
+                          {i + 1 < 10 ? `0${i + 1}` : i + 1}
+                        </td>
+                        <td className="py-2 px-2 max-w-[180px]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <ClubCrest name={c.name} clubMeta={state.clubMeta} size={19} className="shrink-0" />
+                            <span
+                              className="font-bold uppercase truncate"
+                              style={{ color: i === 0 ? 'var(--sw-danger)' : '#ffffff' }}
+                            >
+                              {c.name}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-2 px-2 text-right font-semibold text-white/90">{c.total}</td>
+                        <td
+                          className="py-2 px-2.5 text-right font-bold"
+                          style={{ color: c.deadLast > 0 ? 'var(--sw-danger)' : 'rgba(255,255,255,0.32)' }}
+                        >
+                          {c.deadLast}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         {/* 2. Promotion Masters */}
@@ -280,68 +333,110 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
             )}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
-              <thead>
-                <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                  <th className="py-1.5 px-2.5 text-left w-8">#</th>
-                  <th className="py-1.5 px-2 text-left">CLUB</th>
-                  <th className="py-1.5 px-2 text-right w-12" title="Port Gellhorn 1st Place Titles">
-                    1ST
-                  </th>
-                  <th
-                    className="py-1.5 px-2.5 text-right w-14"
-                    style={{ color: 'var(--sw-promo)' }}
-                    title="Total Promotions"
+          {isMobile ? (
+            <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
+              {visiblePromo.length === 0 ? (
+                <div className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                  No promotion data recorded yet.
+                </div>
+              ) : (
+                visiblePromo.map((c, i) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => onInspectClub(c.name)}
+                    className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left active:bg-[var(--sw-surface-hover)]"
                   >
-                    PRO
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--sw-dim)]">
-                {visiblePromo.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                      No promotion data recorded yet.
-                    </td>
-                  </tr>
-                ) : (
-                  visiblePromo.map((c, i) => (
-                    <tr
-                      key={c.name}
-                      onClick={() => onInspectClub(c.name)}
-                      className="hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors"
-                    >
-                      <td
-                        className="py-2 px-2.5 text-[11px]"
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span
+                        className="text-[11px] font-bold w-5 shrink-0"
                         style={{ color: i === 0 ? 'var(--sw-promo)' : 'var(--sw-muted)' }}
                       >
                         {i + 1 < 10 ? `0${i + 1}` : i + 1}
-                      </td>
-                      <td className="py-2 px-2 max-w-[180px]">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <ClubCrest name={c.name} clubMeta={state.clubMeta} size={19} className="shrink-0" />
-                          <span
-                            className="font-bold uppercase truncate"
-                            style={{ color: i === 0 ? 'var(--sw-promo)' : '#ffffff' }}
-                          >
-                            {c.name}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-2 px-2 text-right font-semibold text-white/90">{c.titles}</td>
-                      <td
-                        className="py-2 px-2.5 text-right font-bold"
-                        style={{ color: 'var(--sw-promo)' }}
+                      </span>
+                      <ClubCrest name={c.name} clubMeta={state.clubMeta} size={22} className="shrink-0" />
+                      <span
+                        className="text-xs font-bold uppercase truncate"
+                        style={{ color: i === 0 ? 'var(--sw-promo)' : '#ffffff' }}
                       >
-                        {c.total}
+                        {c.name}
+                      </span>
+                    </div>
+                    <div className="text-right shrink-0 text-[11px]">
+                      <span className="font-semibold text-white/90">{c.titles} 1st</span>
+                      <span className="mx-1.5 opacity-40">·</span>
+                      <span className="font-bold" style={{ color: 'var(--sw-promo)' }}>
+                        {c.total} Pro
+                      </span>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    <th className="py-1.5 px-2.5 text-left w-8">#</th>
+                    <th className="py-1.5 px-2 text-left">CLUB</th>
+                    <th className="py-1.5 px-2 text-right w-12" title="Port Gellhorn 1st Place Titles">
+                      1ST
+                    </th>
+                    <th
+                      className="py-1.5 px-2.5 text-right w-14"
+                      style={{ color: 'var(--sw-promo)' }}
+                      title="Total Promotions"
+                    >
+                      PRO
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--sw-dim)]">
+                  {visiblePromo.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                        No promotion data recorded yet.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    visiblePromo.map((c, i) => (
+                      <tr
+                        key={c.name}
+                        onClick={() => onInspectClub(c.name)}
+                        className="hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors"
+                      >
+                        <td
+                          className="py-2 px-2.5 text-[11px]"
+                          style={{ color: i === 0 ? 'var(--sw-promo)' : 'var(--sw-muted)' }}
+                        >
+                          {i + 1 < 10 ? `0${i + 1}` : i + 1}
+                        </td>
+                        <td className="py-2 px-2 max-w-[180px]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <ClubCrest name={c.name} clubMeta={state.clubMeta} size={19} className="shrink-0" />
+                            <span
+                              className="font-bold uppercase truncate"
+                              style={{ color: i === 0 ? 'var(--sw-promo)' : '#ffffff' }}
+                            >
+                              {c.name}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-2 px-2 text-right font-semibold text-white/90">{c.titles}</td>
+                        <td
+                          className="py-2 px-2.5 text-right font-bold"
+                          style={{ color: 'var(--sw-promo)' }}
+                        >
+                          {c.total}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         {/* 3. Silverware Heartbreak */}
@@ -372,87 +467,133 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
             )}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
-              <thead>
-                <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                  <th className="py-1.5 px-2.5 text-left w-8">#</th>
-                  <th className="py-1.5 px-2 text-left">CLUB</th>
-                  <th className="py-1.5 px-1.5 text-right w-9" title="Leonida State Heist 2nd">
-                    H
-                  </th>
-                  <th className="py-1.5 px-1.5 text-right w-9" title="Vice City Elite 2nd">
-                    E
-                  </th>
-                  <th className="py-1.5 px-1.5 text-right w-9" title="Sprunk Cup 2nd">
-                    S
-                  </th>
-                  <th className="py-1.5 px-2.5 text-right w-12 text-white" title="Total Runner-Ups">
-                    TOT
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--sw-dim)]">
-                {visibleRunners.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                      No runner-up data recorded yet.
-                    </td>
-                  </tr>
-                ) : (
-                  visibleRunners.map((c, i) => (
-                    <tr
-                      key={c.name}
-                      onClick={() => onInspectClub(c.name)}
-                      className="hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors"
-                    >
-                      <td
-                        className="py-2 px-2.5 text-[11px]"
+          {isMobile ? (
+            <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
+              {visibleRunners.length === 0 ? (
+                <div className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                  No runner-up data recorded yet.
+                </div>
+              ) : (
+                visibleRunners.map((c, i) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => onInspectClub(c.name)}
+                    className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left active:bg-[var(--sw-surface-hover)]"
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span
+                        className="text-[11px] font-bold w-5 shrink-0"
                         style={{ color: i === 0 ? '#fbbf24' : 'var(--sw-muted)' }}
                       >
                         {i + 1 < 10 ? `0${i + 1}` : i + 1}
-                      </td>
-                      <td className="py-2 px-2 max-w-[160px]">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <ClubCrest name={c.name} clubMeta={state.clubMeta} size={19} className="shrink-0" />
-                          <span
-                            className="font-bold uppercase truncate"
-                            style={{ color: i === 0 ? '#fbbf24' : '#ffffff' }}
-                          >
-                            {c.name}
-                          </span>
+                      </span>
+                      <ClubCrest name={c.name} clubMeta={state.clubMeta} size={22} className="shrink-0" />
+                      <div className="min-w-0">
+                        <div
+                          className="text-xs font-bold uppercase truncate"
+                          style={{ color: i === 0 ? '#fbbf24' : '#ffffff' }}
+                        >
+                          {c.name}
                         </div>
-                      </td>
-                      <td
-                        className="py-2 px-1.5 text-right"
-                        style={{ color: c.ucl2nd > 0 ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.28)' }}
-                      >
-                        {c.ucl2nd}
-                      </td>
-                      <td
-                        className="py-2 px-1.5 text-right"
-                        style={{ color: c.prem2nd > 0 ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.28)' }}
-                      >
-                        {c.prem2nd}
-                      </td>
-                      <td
-                        className="py-2 px-1.5 text-right"
-                        style={{ color: c.cup2nd > 0 ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.28)' }}
-                      >
-                        {c.cup2nd}
-                      </td>
-                      <td
-                        className="py-2 px-2.5 text-right font-bold"
-                        style={{ color: i === 0 ? '#fbbf24' : '#ffffff' }}
-                      >
-                        {c.grandTotal}
+                        <div className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                          H {c.ucl2nd} · E {c.prem2nd} · S {c.cup2nd}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className="text-sm font-bold shrink-0"
+                      style={{ color: i === 0 ? '#fbbf24' : '#ffffff' }}
+                    >
+                      {c.grandTotal}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    <th className="py-1.5 px-2.5 text-left w-8">#</th>
+                    <th className="py-1.5 px-2 text-left">CLUB</th>
+                    <th className="py-1.5 px-1.5 text-right w-9" title="Leonida State Heist 2nd">
+                      H
+                    </th>
+                    <th className="py-1.5 px-1.5 text-right w-9" title="Vice City Elite 2nd">
+                      E
+                    </th>
+                    <th className="py-1.5 px-1.5 text-right w-9" title="Sprunk Cup 2nd">
+                      S
+                    </th>
+                    <th className="py-1.5 px-2.5 text-right w-12 text-white" title="Total Runner-Ups">
+                      TOT
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--sw-dim)]">
+                  {visibleRunners.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                        No runner-up data recorded yet.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    visibleRunners.map((c, i) => (
+                      <tr
+                        key={c.name}
+                        onClick={() => onInspectClub(c.name)}
+                        className="hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors"
+                      >
+                        <td
+                          className="py-2 px-2.5 text-[11px]"
+                          style={{ color: i === 0 ? '#fbbf24' : 'var(--sw-muted)' }}
+                        >
+                          {i + 1 < 10 ? `0${i + 1}` : i + 1}
+                        </td>
+                        <td className="py-2 px-2 max-w-[160px]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <ClubCrest name={c.name} clubMeta={state.clubMeta} size={19} className="shrink-0" />
+                            <span
+                              className="font-bold uppercase truncate"
+                              style={{ color: i === 0 ? '#fbbf24' : '#ffffff' }}
+                            >
+                              {c.name}
+                            </span>
+                          </div>
+                        </td>
+                        <td
+                          className="py-2 px-1.5 text-right"
+                          style={{ color: c.ucl2nd > 0 ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.28)' }}
+                        >
+                          {c.ucl2nd}
+                        </td>
+                        <td
+                          className="py-2 px-1.5 text-right"
+                          style={{ color: c.prem2nd > 0 ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.28)' }}
+                        >
+                          {c.prem2nd}
+                        </td>
+                        <td
+                          className="py-2 px-1.5 text-right"
+                          style={{ color: c.cup2nd > 0 ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.28)' }}
+                        >
+                          {c.cup2nd}
+                        </td>
+                        <td
+                          className="py-2 px-2.5 text-right font-bold"
+                          style={{ color: i === 0 ? '#fbbf24' : '#ffffff' }}
+                        >
+                          {c.grandTotal}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
     </div>

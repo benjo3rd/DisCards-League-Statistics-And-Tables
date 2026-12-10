@@ -26,6 +26,7 @@ import { TrophyArtwork } from './TrophyArtwork';
 interface PredictionsViewProps {
   state: AppState;
   compactTables?: boolean;
+  isMobile?: boolean;
   onInspectClub: (clubName: string) => void;
   onOpenSeasonSummary: (seasonIndex: number) => void;
 }
@@ -49,6 +50,7 @@ function originLabel(origin: ClubOriginStatus): { text: string; color: string } 
 export const PredictionsView: React.FC<PredictionsViewProps> = ({
   state,
   compactTables = false,
+  isMobile = false,
   onInspectClub,
   onOpenSeasonSummary,
 }) => {
@@ -210,7 +212,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
     return (
       <div className="space-y-5">
         {/* 2-Column Symmetrical Highlights Strip: Top 5 Contenders vs Tier 2 Dark Horses */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+        <div className={`grid grid-cols-1 ${isMobile ? '' : 'lg:grid-cols-2'} gap-5 items-stretch`}>
           <section className="sw-panel overflow-hidden flex flex-col h-full">
             <div
               className="px-5 py-2.5 min-h-[48px] border-b border-white/12 flex items-center justify-between gap-2"
@@ -453,6 +455,109 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             )}
           </div>
 
+          {isMobile ? (
+            <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
+              {rows.length === 0 ? (
+                <div className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                  No clubs match your current filter.
+                </div>
+              ) : (
+                rows.map((row) => {
+                  const overallRank = activeCupRaw.findIndex((c) => c.club === row.club) + 1;
+                  const barW =
+                    row.winPct > 0
+                      ? Math.max(2, Math.round((row.winPct / maxCupWinPct) * 100))
+                      : 0;
+                  return (
+                    <button
+                      key={row.club}
+                      type="button"
+                      onClick={() => onInspectClub(row.club)}
+                      className="w-full p-3 text-left space-y-1.5 active:bg-[var(--sw-surface-hover)]"
+                    >
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span
+                            className="text-xs font-bold w-5 shrink-0"
+                            style={{
+                              color:
+                                overallRank === 1
+                                  ? accent
+                                  : overallRank <= 4
+                                  ? '#ffffff'
+                                  : 'var(--sw-muted)',
+                            }}
+                          >
+                            {String(overallRank).padStart(2, '0')}
+                          </span>
+                          <ClubCrest
+                            name={row.club}
+                            clubMeta={state.clubMeta}
+                            size={22}
+                            className="shrink-0"
+                          />
+                          <span className="text-xs font-bold uppercase text-white truncate">
+                            {row.club}
+                          </span>
+                          {row.tier === 'championship' && (
+                            <span className="text-[10px] font-bold shrink-0 text-[#fbbf24]">T2</span>
+                          )}
+                          {row.isDefending && (
+                            <span className="text-[10px] font-bold shrink-0 text-[#fbbf24]">★</span>
+                          )}
+                        </div>
+                        <span
+                          className="text-sm font-bold shrink-0"
+                          style={{ color: overallRank === 1 ? accent : '#ffffff' }}
+                        >
+                          {formatPct(row.winPct)}
+                        </span>
+                      </div>
+
+                      <div className="h-1.5 w-full bg-white/[0.08] overflow-hidden rounded-[1px]">
+                        <div
+                          className="h-full"
+                          style={{
+                            width: `${barW}%`,
+                            backgroundColor:
+                              overallRank === 1
+                                ? accent
+                                : row.tier === 'championship'
+                                ? 'rgba(251, 191, 36, 0.65)'
+                                : 'rgba(255, 255, 255, 0.55)',
+                          }}
+                        />
+                      </div>
+
+                      <div
+                        className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"
+                        style={{ color: 'var(--sw-muted)' }}
+                      >
+                        <span>RTG {row.cupRating.toFixed(1)}</span>
+                        <span>·</span>
+                        <span>QF {formatPct(row.quarterPct)}</span>
+                        <span>·</span>
+                        <span>SF {formatPct(row.semiPct)}</span>
+                        <span>·</span>
+                        <span className="text-white/90">FIN {formatPct(row.finalPct)}</span>
+                        {!forecast.isUpcomingSeason && row.actualResult && (
+                          <>
+                            <span>·</span>
+                            <span
+                              className="font-bold"
+                              style={{ color: row.actualResult === 'winner' ? accent : '#ffffff' }}
+                            >
+                              {row.actualResult === 'winner' ? 'Winner' : 'Finalist'}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse font-mono-tech tabular-nums">
               <thead>
@@ -661,6 +766,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               </tbody>
             </table>
           </div>
+          )}
         </section>
       </div>
     );
@@ -669,10 +775,14 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Top Toolbar: Competition Selector + Season Target + Re-run Simulations */}
-      <div className="sw-panel p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={`sw-panel ${isMobile ? 'p-3' : 'p-4'} space-y-3`}>
+        <div className={isMobile ? 'space-y-2.5' : 'flex flex-wrap items-center justify-between gap-3'}>
           <div
-            className="inline-flex items-center bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15 overflow-x-auto max-w-full"
+            className={
+              isMobile
+                ? 'grid grid-cols-2 gap-1 bg-white/[0.07] p-1 rounded-[2px] border border-white/15 w-full'
+                : 'inline-flex items-center bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15 overflow-x-auto max-w-full'
+            }
             role="group"
             aria-label="Prediction competition mode"
           >
@@ -681,8 +791,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 { id: 'league', label: 'Expected Table' },
                 { id: 'midseason', label: 'Mid-Season Live' },
                 { id: 'power', label: 'Power Rankings' },
-                { id: 'overunder', label: 'Over / Underachievers' },
-                { id: 'heist', label: 'Leonida State Heist' },
+                { id: 'overunder', label: isMobile ? 'Over / Under' : 'Over / Underachievers' },
+                { id: 'heist', label: isMobile ? 'Leonida Heist' : 'Leonida State Heist' },
                 { id: 'sprunk', label: 'Sprunk Cup' },
               ] as const
             ).map((opt) => {
@@ -695,7 +805,9 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                     setViewMode(opt.id);
                     setExpandedClub(null);
                   }}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap ${
+                  className={`${
+                    isMobile ? 'px-2 py-2 text-[11px] text-center' : 'px-3 py-1.5 text-xs'
+                  } font-semibold rounded-[1px] transition-colors whitespace-nowrap ${
                     active
                       ? 'bg-white text-[var(--sw-on-primary)]'
                       : 'text-white/75 hover:text-white'
@@ -935,30 +1047,18 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
             {/* Season-by-Season Walk-Forward Audit Ledger */}
             {forecast.calibration.isCalibrated && forecast.calibration.seasonAudit.length > 0 && (
-              <div className="border border-white/10 bg-white/[0.02] overflow-x-auto">
-                <div className="px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2">
+              <div className="border border-white/10 bg-white/[0.02] overflow-hidden">
+                <div className="px-3 py-2 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[10px] uppercase tracking-wider font-semibold text-white">
                     Season-by-Season Out-of-Sample Audit
                   </span>
                   <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
                     Latest {Math.min(6, forecast.calibration.seasonAudit.length)} of{' '}
-                    {forecast.calibration.seasonAudit.length} evaluated division-seasons
+                    {forecast.calibration.seasonAudit.length} evaluated
                   </span>
                 </div>
-                <table className="w-full border-collapse tabular-nums text-[11px]">
-                  <thead>
-                    <tr className="border-b border-white/10 text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                      <th className="py-1.5 px-3 text-left">SZN</th>
-                      <th className="py-1.5 px-2 text-left">DIVISION</th>
-                      <th className="py-1.5 px-2 text-left">PRE-SZN FAVORITE</th>
-                      <th className="py-1.5 px-2 text-left">ACTUAL CHAMPION</th>
-                      <th className="py-1.5 px-2 text-right">PTS MAE</th>
-                      <th className="py-1.5 px-2 text-right">RNK MAE</th>
-                      <th className="py-1.5 px-2 text-right">BRIER</th>
-                      <th className="py-1.5 px-3 text-right">TOP-3 / REL</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                {isMobile ? (
+                  <div className="divide-y divide-white/[0.06] text-[11px] tabular-nums">
                     {[...forecast.calibration.seasonAudit]
                       .slice(-6)
                       .reverse()
@@ -966,74 +1066,135 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                         const hitExactChamp =
                           audit.predictedChamp.toLowerCase() === audit.actualChamp.toLowerCase();
                         return (
-                          <tr
-                            key={`${audit.seasonIndex}-${audit.league}`}
-                            className="border-b border-white/[0.06] last:border-b-0 hover:bg-white/[0.03]"
-                          >
-                            <td className="py-1.5 px-3 text-left">
+                          <div key={`${audit.seasonIndex}-${audit.league}`} className="p-2.5 space-y-1">
+                            <div className="flex items-center justify-between gap-2">
                               <button
                                 type="button"
                                 onClick={() => onOpenSeasonSummary(audit.seasonIndex)}
-                                className="font-semibold text-white hover:underline"
+                                className="font-bold text-white hover:underline"
                               >
-                                S{audit.seasonIndex + 1}
+                                S{audit.seasonIndex + 1} ·{' '}
+                                <span
+                                  style={{
+                                    color:
+                                      audit.league === 'premier' ? 'var(--sw-bright)' : '#fbbf24',
+                                  }}
+                                >
+                                  {audit.league === 'premier' ? 'VC Elite' : 'Gellhorn'}
+                                </span>
                               </button>
-                            </td>
-                            <td
-                              className="py-1.5 px-2 text-left whitespace-nowrap"
-                              style={{
-                                color:
-                                  audit.league === 'premier' ? 'var(--sw-bright)' : '#fbbf24',
-                              }}
-                            >
-                              {audit.league === 'premier' ? 'VC Elite' : 'Port Gellhorn'}
-                            </td>
-                            <td className="py-1.5 px-2 text-left text-white/80 uppercase truncate max-w-[160px]">
-                              {audit.predictedChamp}
-                            </td>
-                            <td className="py-1.5 px-2 text-left whitespace-nowrap">
+                              <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                                MAE {audit.ptsMae.toFixed(1)} · Brier {audit.brierScore.toFixed(2)}
+                              </span>
+                            </div>
+                            <div className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                              Fav: <span className="text-white/80 uppercase">{audit.predictedChamp}</span> ·
+                              Act:{' '}
                               <span
                                 className="uppercase font-semibold"
-                                style={{
-                                  color: hitExactChamp ? 'var(--sw-promo)' : '#ffffff',
-                                }}
+                                style={{ color: hitExactChamp ? 'var(--sw-promo)' : '#ffffff' }}
                               >
                                 {audit.actualChamp}
                               </span>
-                              {audit.actualChampPredRank !== null && (
-                                <span
-                                  className="ml-1.5 text-[10px]"
-                                  style={{
-                                    color:
-                                      audit.actualChampPredRank <= 3
-                                        ? 'var(--sw-promo)'
-                                        : 'var(--sw-muted)',
-                                  }}
-                                >
-                                  (pred #{audit.actualChampPredRank})
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-1.5 px-2 text-right text-white/85">
-                              {audit.ptsMae.toFixed(2)}
-                            </td>
-                            <td className="py-1.5 px-2 text-right text-white/85">
-                              {audit.rankMae.toFixed(2)}
-                            </td>
-                            <td className="py-1.5 px-2 text-right text-white/85">
-                              {audit.brierScore.toFixed(3)}
-                            </td>
-                            <td
-                              className="py-1.5 px-3 text-right whitespace-nowrap"
-                              style={{ color: 'var(--sw-muted)' }}
-                            >
-                              {audit.top3Hits}/3 · {audit.relegationHits}/3
-                            </td>
-                          </tr>
+                              {audit.actualChampPredRank !== null && ` (#${audit.actualChampPredRank})`}
+                            </div>
+                          </div>
                         );
                       })}
-                  </tbody>
-                </table>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse tabular-nums text-[11px]">
+                      <thead>
+                        <tr className="border-b border-white/10 text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                          <th className="py-1.5 px-3 text-left">SZN</th>
+                          <th className="py-1.5 px-2 text-left">DIVISION</th>
+                          <th className="py-1.5 px-2 text-left">PRE-SZN FAVORITE</th>
+                          <th className="py-1.5 px-2 text-left">ACTUAL CHAMPION</th>
+                          <th className="py-1.5 px-2 text-right">PTS MAE</th>
+                          <th className="py-1.5 px-2 text-right">RNK MAE</th>
+                          <th className="py-1.5 px-2 text-right">BRIER</th>
+                          <th className="py-1.5 px-3 text-right">TOP-3 / REL</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[...forecast.calibration.seasonAudit]
+                          .slice(-6)
+                          .reverse()
+                          .map((audit) => {
+                            const hitExactChamp =
+                              audit.predictedChamp.toLowerCase() === audit.actualChamp.toLowerCase();
+                            return (
+                              <tr
+                                key={`${audit.seasonIndex}-${audit.league}`}
+                                className="border-b border-white/[0.06] last:border-b-0 hover:bg-white/[0.03]"
+                              >
+                                <td className="py-1.5 px-3 text-left">
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenSeasonSummary(audit.seasonIndex)}
+                                    className="font-semibold text-white hover:underline"
+                                  >
+                                    S{audit.seasonIndex + 1}
+                                  </button>
+                                </td>
+                                <td
+                                  className="py-1.5 px-2 text-left whitespace-nowrap"
+                                  style={{
+                                    color:
+                                      audit.league === 'premier' ? 'var(--sw-bright)' : '#fbbf24',
+                                  }}
+                                >
+                                  {audit.league === 'premier' ? 'VC Elite' : 'Port Gellhorn'}
+                                </td>
+                                <td className="py-1.5 px-2 text-left text-white/80 uppercase truncate max-w-[160px]">
+                                  {audit.predictedChamp}
+                                </td>
+                                <td className="py-1.5 px-2 text-left whitespace-nowrap">
+                                  <span
+                                    className="uppercase font-semibold"
+                                    style={{
+                                      color: hitExactChamp ? 'var(--sw-promo)' : '#ffffff',
+                                    }}
+                                  >
+                                    {audit.actualChamp}
+                                  </span>
+                                  {audit.actualChampPredRank !== null && (
+                                    <span
+                                      className="ml-1.5 text-[10px]"
+                                      style={{
+                                        color:
+                                          audit.actualChampPredRank <= 3
+                                            ? 'var(--sw-promo)'
+                                            : 'var(--sw-muted)',
+                                      }}
+                                    >
+                                      (pred #{audit.actualChampPredRank})
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="py-1.5 px-2 text-right text-white/85">
+                                  {audit.ptsMae.toFixed(2)}
+                                </td>
+                                <td className="py-1.5 px-2 text-right text-white/85">
+                                  {audit.rankMae.toFixed(2)}
+                                </td>
+                                <td className="py-1.5 px-2 text-right text-white/85">
+                                  {audit.brierScore.toFixed(3)}
+                                </td>
+                                <td
+                                  className="py-1.5 px-3 text-right whitespace-nowrap"
+                                  style={{ color: 'var(--sw-muted)' }}
+                                >
+                                  {audit.top3Hits}/3 · {audit.relegationHits}/3
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1163,87 +1324,131 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
             {/* Compact Cup & UCL Out-of-Sample Backtest Ledger */}
             {forecast.calibration.isCalibrated && forecast.calibration.cupAudit.length > 0 && (
-              <div className="border border-white/10 bg-white/[0.02] overflow-x-auto">
-                <div className="px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2">
+              <div className="border border-white/10 bg-white/[0.02] overflow-hidden">
+                <div className="px-3 py-2 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[10px] uppercase tracking-wider font-semibold text-white">
                     Cup &amp; Heist Out-of-Sample Audit
                   </span>
                   <span className="text-[10px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
                     Latest {Math.min(6, forecast.calibration.cupAudit.length)} of{' '}
-                    {forecast.calibration.cupAudit.length} evaluated tournaments
+                    {forecast.calibration.cupAudit.length} evaluated
                   </span>
                 </div>
-                <table className="w-full border-collapse tabular-nums text-[11px]">
-                  <thead>
-                    <tr className="border-b border-white/10 text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                      <th className="py-1.5 px-3 text-left">SZN</th>
-                      <th className="py-1.5 px-2 text-left">COMPETITION</th>
-                      <th className="py-1.5 px-2 text-left">PRE-CUP FAVORITE</th>
-                      <th className="py-1.5 px-2 text-left">ACTUAL WINNER</th>
-                      <th className="py-1.5 px-3 text-right">MATCH LL</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                {isMobile ? (
+                  <div className="divide-y divide-white/[0.06] text-[11px] tabular-nums">
                     {forecast.calibration.cupAudit.slice(0, 6).map((audit) => {
                       const hitExact =
                         audit.predictedFav.toLowerCase() === audit.actualWinner.toLowerCase();
                       return (
-                        <tr
-                          key={`${audit.seasonIndex}-${audit.cupType}`}
-                          className="border-b border-white/[0.06] last:border-b-0 hover:bg-white/[0.03]"
-                        >
-                          <td className="py-1.5 px-3 text-left">
+                        <div key={`${audit.seasonIndex}-${audit.cupType}`} className="p-2.5 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
                             <button
                               type="button"
                               onClick={() => onOpenSeasonSummary(audit.seasonIndex)}
-                              className="font-semibold text-white hover:underline"
+                              className="font-bold text-white hover:underline"
                             >
-                              S{audit.seasonIndex + 1}
+                              S{audit.seasonIndex + 1} ·{' '}
+                              <span
+                                style={{
+                                  color: audit.cupType === 'heist' ? '#fbbf24' : 'var(--sw-promo)',
+                                }}
+                              >
+                                {audit.cupType === 'heist' ? 'Heist' : 'Sprunk'}
+                              </span>
                             </button>
-                          </td>
-                          <td
-                            className="py-1.5 px-2 text-left whitespace-nowrap"
-                            style={{
-                              color: audit.cupType === 'heist' ? '#fbbf24' : 'var(--sw-promo)',
-                            }}
-                          >
-                            {audit.cupType === 'heist' ? 'Leonida Heist' : 'Sprunk Cup'}
-                          </td>
-                          <td className="py-1.5 px-2 text-left text-white/80 uppercase truncate max-w-[180px]">
-                            {audit.predictedFav}{' '}
                             <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                              ({audit.predictedFavWinPct.toFixed(1)}%)
+                              LL {audit.matchLogLoss !== null ? audit.matchLogLoss.toFixed(2) : '—'}
                             </span>
-                          </td>
-                          <td className="py-1.5 px-2 text-left whitespace-nowrap">
+                          </div>
+                          <div className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                            Fav: <span className="text-white/80 uppercase">{audit.predictedFav}</span> ({audit.predictedFavWinPct.toFixed(1)}%) · Win:{' '}
                             <span
                               className="uppercase font-semibold"
                               style={{ color: hitExact ? 'var(--sw-promo)' : '#ffffff' }}
                             >
                               {audit.actualWinner}
                             </span>
-                            {audit.actualWinnerPredRank !== null && (
-                              <span
-                                className="ml-1.5 text-[10px]"
-                                style={{
-                                  color:
-                                    audit.actualWinnerPredRank <= 5
-                                      ? 'var(--sw-promo)'
-                                      : 'var(--sw-muted)',
-                                }}
-                              >
-                                (pred #{audit.actualWinnerPredRank})
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-1.5 px-3 text-right text-white/85">
-                            {audit.matchLogLoss !== null ? audit.matchLogLoss.toFixed(3) : '—'}
-                          </td>
-                        </tr>
+                            {audit.actualWinnerPredRank !== null && ` (#${audit.actualWinnerPredRank})`}
+                          </div>
+                        </div>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse tabular-nums text-[11px]">
+                      <thead>
+                        <tr className="border-b border-white/10 text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                          <th className="py-1.5 px-3 text-left">SZN</th>
+                          <th className="py-1.5 px-2 text-left">COMPETITION</th>
+                          <th className="py-1.5 px-2 text-left">PRE-CUP FAVORITE</th>
+                          <th className="py-1.5 px-2 text-left">ACTUAL WINNER</th>
+                          <th className="py-1.5 px-3 text-right">MATCH LL</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {forecast.calibration.cupAudit.slice(0, 6).map((audit) => {
+                          const hitExact =
+                            audit.predictedFav.toLowerCase() === audit.actualWinner.toLowerCase();
+                          return (
+                            <tr
+                              key={`${audit.seasonIndex}-${audit.cupType}`}
+                              className="border-b border-white/[0.06] last:border-b-0 hover:bg-white/[0.03]"
+                            >
+                              <td className="py-1.5 px-3 text-left">
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenSeasonSummary(audit.seasonIndex)}
+                                  className="font-semibold text-white hover:underline"
+                                >
+                                  S{audit.seasonIndex + 1}
+                                </button>
+                              </td>
+                              <td
+                                className="py-1.5 px-2 text-left whitespace-nowrap"
+                                style={{
+                                  color: audit.cupType === 'heist' ? '#fbbf24' : 'var(--sw-promo)',
+                                }}
+                              >
+                                {audit.cupType === 'heist' ? 'Leonida Heist' : 'Sprunk Cup'}
+                              </td>
+                              <td className="py-1.5 px-2 text-left text-white/80 uppercase truncate max-w-[180px]">
+                                {audit.predictedFav}{' '}
+                                <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                                  ({audit.predictedFavWinPct.toFixed(1)}%)
+                                </span>
+                              </td>
+                              <td className="py-1.5 px-2 text-left whitespace-nowrap">
+                                <span
+                                  className="uppercase font-semibold"
+                                  style={{ color: hitExact ? 'var(--sw-promo)' : '#ffffff' }}
+                                >
+                                  {audit.actualWinner}
+                                </span>
+                                {audit.actualWinnerPredRank !== null && (
+                                  <span
+                                    className="ml-1.5 text-[10px]"
+                                    style={{
+                                      color:
+                                        audit.actualWinnerPredRank <= 5
+                                          ? 'var(--sw-promo)'
+                                          : 'var(--sw-muted)',
+                                    }}
+                                  >
+                                    (pred #{audit.actualWinnerPredRank})
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-1.5 px-3 text-right text-white/85">
+                                {audit.matchLogLoss !== null ? audit.matchLogLoss.toFixed(3) : '—'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1311,7 +1516,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
       {/* 3-Column Symmetrical Pre-Season Favorites Hero Strip (Expected Table & Cup views) */}
       {(viewMode === 'league' || viewMode === 'heist' || viewMode === 'sprunk') && (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+      <div className={`grid grid-cols-1 ${isMobile ? '' : 'md:grid-cols-3'} gap-4 items-stretch`}>
         {/* Card 1: Vice City Elite Favorite */}
         <button
           type="button"
@@ -1579,6 +1784,206 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             )}
           </div>
 
+          {isMobile ? (
+            <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
+              {activeLeagueRows.length === 0 ? (
+                <div className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                  {leagueTab === 'championship' && forecast.gellhornTable.length === 0
+                    ? 'No Port Gellhorn Regional clubs logged yet.'
+                    : 'No clubs match your filter.'}
+                </div>
+              ) : (
+                activeLeagueRows.map((row) => {
+                  const isExpanded = expandedClub === row.club;
+                  const origin = originLabel(row.origin);
+                  const isTitleSlot = row.expectedPos === 1;
+                  const isTop3Slot = row.expectedPos <= 3;
+                  const isRelSlot =
+                    fullLeagueCount >= 6 && row.expectedPos > fullLeagueCount - 3;
+
+                  return (
+                    <div key={row.club}>
+                      <div
+                        onClick={() =>
+                          setExpandedClub((prev) => (prev === row.club ? null : row.club))
+                        }
+                        className="p-3 space-y-1.5 cursor-pointer active:bg-[var(--sw-surface-hover)]"
+                      >
+                        <div className="flex items-center justify-between gap-2 min-w-0">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <span
+                              className="text-xs font-bold w-5 shrink-0"
+                              style={{
+                                color: isTitleSlot
+                                  ? '#fbbf24'
+                                  : isTop3Slot
+                                  ? 'var(--sw-promo)'
+                                  : isRelSlot
+                                  ? 'var(--sw-danger)'
+                                  : 'var(--sw-muted)',
+                              }}
+                            >
+                              {String(row.expectedPos).padStart(2, '0')}
+                            </span>
+                            <ClubCrest
+                              name={row.club}
+                              clubMeta={state.clubMeta}
+                              size={22}
+                              className="shrink-0"
+                            />
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onInspectClub(row.club);
+                              }}
+                              className="text-xs font-bold uppercase text-white hover:underline truncate text-left"
+                            >
+                              {row.club}
+                            </button>
+                            {origin && (
+                              <span
+                                className="text-[10px] font-bold shrink-0"
+                                style={{ color: origin.color }}
+                              >
+                                {origin.text === 'Defending'
+                                  ? '★'
+                                  : origin.text === 'Promoted'
+                                  ? '↑'
+                                  : '↓'}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-sm font-bold text-white">
+                              {row.expectedPts.toFixed(1)}
+                            </span>
+                            <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                              xPts
+                            </span>
+                            {isExpanded ? (
+                              <ChevronDown className="w-3.5 h-3.5 text-white/60" />
+                            ) : (
+                              <ChevronRight className="w-3.5 h-3.5 text-white/35" />
+                            )}
+                          </div>
+                        </div>
+
+                        <div
+                          className="pl-7 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"
+                          style={{ color: 'var(--sw-muted)' }}
+                        >
+                          <span>PWR {row.powerRating.toFixed(1)}</span>
+                          <span>·</span>
+                          <span
+                            style={{
+                              color: row.titlePct >= 10 ? '#fbbf24' : 'var(--sw-bright)',
+                            }}
+                          >
+                            Title {formatPct(row.titlePct)}
+                          </span>
+                          <span>·</span>
+                          <span
+                            style={{
+                              color:
+                                row.top3Pct >= 40
+                                  ? 'var(--sw-promo)'
+                                  : 'rgba(255,255,255,0.8)',
+                            }}
+                          >
+                            {leagueTab === 'premier' ? 'Top3' : 'Pro'} {formatPct(row.top3Pct)}
+                          </span>
+                          <span>·</span>
+                          <span
+                            style={{
+                              color:
+                                row.relegationPct >= 30
+                                  ? 'var(--sw-danger)'
+                                  : 'rgba(255,255,255,0.7)',
+                            }}
+                          >
+                            {leagueTab === 'premier' ? 'Rel' : 'Bot3'}{' '}
+                            {formatPct(row.relegationPct)}
+                          </span>
+                          {!forecast.isUpcomingSeason && row.actualPos !== null && (
+                            <>
+                              <span>·</span>
+                              <span className="text-white font-semibold">
+                                Act {formatOrdinal(row.actualPos)}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {isExpanded && (
+                        <div className="px-3 pb-3 pt-2 bg-black/25 border-t border-white/10 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span style={{ color: 'var(--sw-muted)' }}>
+                              Mean Pos {row.meanPos.toFixed(1)} · ±{row.ratingUncertainty.toFixed(1)} σ
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onInspectClub(row.club);
+                              }}
+                              className="text-white/85 hover:underline shrink-0"
+                            >
+                              Dossier →
+                            </button>
+                          </div>
+                          <div
+                            className="grid gap-1 items-end pt-1"
+                            style={{
+                              gridTemplateColumns: `repeat(${row.posDistribution.length}, minmax(0, 1fr))`,
+                            }}
+                          >
+                            {row.posDistribution.map((pct, i) => {
+                              const pos = i + 1;
+                              const maxPosP = Math.max(1, ...row.posDistribution);
+                              const hPx =
+                                pct > 0 ? Math.max(4, Math.round((pct / maxPosP) * 44)) : 2;
+                              const barColor =
+                                pos === 1
+                                  ? '#fbbf24'
+                                  : pos <= 3
+                                  ? 'var(--sw-promo)'
+                                  : row.posDistribution.length >= 6 &&
+                                    pos > row.posDistribution.length - 3
+                                  ? 'var(--sw-danger)'
+                                  : 'rgba(255,255,255,0.6)';
+                              return (
+                                <div key={pos} className="flex flex-col items-center gap-0.5 min-w-0">
+                                  <span className="text-[8px] tabular-nums leading-none text-white/75">
+                                    {pct >= 1 ? `${Math.round(pct)}` : pct > 0 ? '<1' : ''}
+                                  </span>
+                                  <div className="w-full h-[46px] flex items-end bg-white/[0.04] rounded-[1px]">
+                                    <div
+                                      className="w-full rounded-[1px]"
+                                      style={{
+                                        height: `${hPx}px`,
+                                        backgroundColor:
+                                          pct > 0 ? barColor : 'rgba(255,255,255,0.06)',
+                                      }}
+                                    />
+                                  </div>
+                                  <span className="text-[8px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
+                                    {pos}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse font-mono-tech tabular-nums">
               <thead>
@@ -2080,6 +2485,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               </tbody>
             </table>
           </div>
+          )}
 
           <div
             className="px-5 py-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px]"
@@ -2348,6 +2754,123 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   )}
                 </div>
 
+                {isMobile ? (
+                  <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
+                    {filteredPowerRows.length === 0 ? (
+                      <div className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                        No clubs match your filter.
+                      </div>
+                    ) : (
+                      filteredPowerRows.map((row) => {
+                        const barPct = Math.max(
+                          6,
+                          Math.min(
+                            100,
+                            Math.round(((row.powerRating - minRating) / ratingSpan) * 100)
+                          )
+                        );
+                        const honorsParts: string[] = [];
+                        if (row.eliteTitles > 0) honorsParts.push(`${row.eliteTitles}E`);
+                        if (row.heistWins > 0) honorsParts.push(`${row.heistWins}H`);
+                        if (row.sprunkWins > 0) honorsParts.push(`${row.sprunkWins}S`);
+                        if (row.gellhornTitles > 0) honorsParts.push(`${row.gellhornTitles}G`);
+
+                        return (
+                          <button
+                            key={row.club}
+                            type="button"
+                            onClick={() => onInspectClub(row.club)}
+                            className="w-full p-3 text-left space-y-1.5 active:bg-[var(--sw-surface-hover)]"
+                          >
+                            <div className="flex items-center justify-between gap-2 min-w-0">
+                              <div className="flex items-center gap-2 min-w-0 flex-1">
+                                <span
+                                  className="text-xs font-bold w-5 shrink-0"
+                                  style={{
+                                    color:
+                                      row.overallRank === 1
+                                        ? '#fbbf24'
+                                        : row.overallRank <= 5
+                                        ? '#ffffff'
+                                        : 'var(--sw-muted)',
+                                  }}
+                                >
+                                  {String(row.overallRank).padStart(2, '0')}
+                                </span>
+                                <ClubCrest
+                                  name={row.club}
+                                  clubMeta={state.clubMeta}
+                                  size={22}
+                                  className="shrink-0"
+                                />
+                                <span className="text-xs font-bold uppercase text-white truncate">
+                                  {row.club}
+                                </span>
+                                <span
+                                  className="text-[10px] font-bold shrink-0"
+                                  style={{
+                                    color: row.tier === 'premier' ? 'var(--sw-bright)' : '#fbbf24',
+                                  }}
+                                >
+                                  {row.tier === 'premier' ? 'VCE' : 'PGR'}
+                                </span>
+                              </div>
+                              <span
+                                className="text-sm font-bold shrink-0"
+                                style={{ color: row.overallRank === 1 ? '#fbbf24' : '#ffffff' }}
+                              >
+                                {row.powerRating.toFixed(1)}
+                              </span>
+                            </div>
+
+                            <div className="h-1.5 w-full bg-white/[0.08] overflow-hidden rounded-[1px]">
+                              <div
+                                className="h-full"
+                                style={{
+                                  width: `${barPct}%`,
+                                  backgroundColor:
+                                    row.overallRank === 1
+                                      ? '#fbbf24'
+                                      : row.tier === 'premier'
+                                      ? 'rgba(255, 255, 255, 0.72)'
+                                      : 'rgba(251, 191, 36, 0.65)',
+                                }}
+                              />
+                            </div>
+
+                            <div
+                              className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"
+                              style={{ color: 'var(--sw-muted)' }}
+                            >
+                              <span>
+                                Exp {formatOrdinal(row.expectedDivisionPos)} ({row.expectedPts.toFixed(1)})
+                              </span>
+                              <span>·</span>
+                              <span
+                                style={{
+                                  color:
+                                    row.formDelta >= 0.5
+                                      ? 'var(--sw-promo)'
+                                      : row.formDelta <= -0.5
+                                      ? 'var(--sw-danger)'
+                                      : 'var(--sw-muted)',
+                                }}
+                              >
+                                Form {row.formDelta >= 0 ? `+${row.formDelta.toFixed(1)}` : row.formDelta.toFixed(1)}
+                              </span>
+                              {honorsParts.length > 0 && (
+                                <>
+                                  <span>·</span>
+                                  <span style={{ color: '#fbbf24' }}>{honorsParts.join(' ')}</span>
+                                </>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse font-mono-tech tabular-nums">
                     <thead>
@@ -2568,6 +3091,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                     </tbody>
                   </table>
                 </div>
+                )}
 
                 <div
                   className="px-5 py-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px]"
@@ -2765,7 +3289,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               ) : (
                 <>
                   {/* Twin Equal-Height Podium Cards */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+                  <div className={`grid grid-cols-1 ${isMobile ? '' : 'lg:grid-cols-2'} gap-5 items-stretch`}>
                     <section className="sw-panel overflow-hidden flex flex-col h-full">
                       <div
                         className="px-5 py-2.5 min-h-[48px] border-b border-white/12 flex items-center justify-between gap-2"
@@ -2819,6 +3343,89 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
                   {/* Full Comparison Table with Center-Zero Diverging Bar */}
                   <section className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame' : ''}`}>
+                    {isMobile ? (
+                      <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
+                        {filteredOverUnderRows.length === 0 ? (
+                          <div className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
+                            No clubs match your filter.
+                          </div>
+                        ) : (
+                          filteredOverUnderRows.map((row) => {
+                            const rank =
+                              overUnder.entries.findIndex((e) => e.club === row.club) + 1;
+                            const isPos = row.ptsDelta > 0;
+                            const isNeg = row.ptsDelta < 0;
+                            const ptsSign = row.ptsDelta > 0 ? '+' : '';
+                            const posSign = row.posDelta > 0 ? '+' : '';
+
+                            return (
+                              <button
+                                key={row.club}
+                                type="button"
+                                onClick={() => onInspectClub(row.club)}
+                                className="w-full p-3 text-left space-y-1 active:bg-[var(--sw-surface-hover)]"
+                              >
+                                <div className="flex items-center justify-between gap-2 min-w-0">
+                                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                                    <span className="text-xs font-bold w-5 shrink-0" style={{ color: 'var(--sw-muted)' }}>
+                                      {String(rank).padStart(2, '0')}
+                                    </span>
+                                    <ClubCrest
+                                      name={row.club}
+                                      clubMeta={state.clubMeta}
+                                      size={22}
+                                      className="shrink-0"
+                                    />
+                                    <span className="text-xs font-bold uppercase text-white truncate">
+                                      {row.club}
+                                    </span>
+                                  </div>
+                                  <span
+                                    className="text-sm font-bold shrink-0"
+                                    style={{
+                                      color: isPos
+                                        ? 'var(--sw-promo)'
+                                        : isNeg
+                                        ? 'var(--sw-danger)'
+                                        : 'var(--sw-muted)',
+                                    }}
+                                  >
+                                    {ptsSign}
+                                    {row.ptsDelta.toFixed(1)}
+                                  </span>
+                                </div>
+                                <div
+                                  className="pl-7 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"
+                                  style={{ color: 'var(--sw-muted)' }}
+                                >
+                                  <span>
+                                    Pos {isAllTime ? row.expectedPos.toFixed(1) : formatOrdinal(Math.round(row.expectedPos))}→
+                                    {isAllTime ? row.actualPos.toFixed(1) : formatOrdinal(Math.round(row.actualPos))}
+                                  </span>
+                                  <span>·</span>
+                                  <span>
+                                    xPts {row.expectedPts.toFixed(1)} vs {isAllTime ? row.actualPts.toFixed(1) : Math.round(row.actualPts)}
+                                  </span>
+                                  {row.posDelta !== 0 && (
+                                    <>
+                                      <span>·</span>
+                                      <span
+                                        style={{
+                                          color: row.posDelta > 0 ? 'var(--sw-promo)' : 'var(--sw-danger)',
+                                        }}
+                                      >
+                                        {posSign}
+                                        {isAllTime ? row.posDelta.toFixed(1) : row.posDelta} pos
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full border-collapse font-mono-tech tabular-nums">
                         <thead>
@@ -3012,6 +3619,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                         </tbody>
                       </table>
                     </div>
+                    )}
 
                     <div
                       className="px-4 py-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px]"
@@ -3032,6 +3640,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
         <MidSeasonPredictorView
           state={state}
           compactTables={compactTables}
+          isMobile={isMobile}
           useSelfCalibration={useSelfCalibration}
           onInspectClub={onInspectClub}
         />

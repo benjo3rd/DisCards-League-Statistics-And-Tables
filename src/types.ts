@@ -27,6 +27,7 @@ export type TabId =
   | 'clubs';
 
 export type StarWarsTheme = 'republic' | 'holonet' | 'empire';
+export type LayoutMode = 'auto' | 'mobile' | 'desktop';
 
 export type ClubEmblemId =
   | 'sunburst'
@@ -167,6 +168,7 @@ export interface DisplayPrefs {
   soundEnabled: boolean;
   parallaxFx: boolean;
   compactTables: boolean;
+  layoutMode: LayoutMode;
 }
 
 export interface CoefficientEntry {

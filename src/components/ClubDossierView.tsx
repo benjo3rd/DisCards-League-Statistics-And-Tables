@@ -18,6 +18,7 @@ interface ClubDossierViewProps {
   onSelectClub: (club: string) => void;
   onOpenTrophyCabinet: (club: string) => void;
   onOpenSeasonSummary: (seasonIndex: number) => void;
+  isMobile?: boolean;
 }
 
 type CupTab = 'heist' | 'sprunk';
@@ -29,6 +30,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
   onSelectClub,
   onOpenTrophyCabinet,
   onOpenSeasonSummary,
+  isMobile = false,
 }) => {
   const [cupTab, setCupTab] = useState<CupTab>('heist');
   const [timelineFilter, setTimelineFilter] = useState<TimelineFilter>('all');
@@ -106,53 +108,75 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
       <div className="sw-panel overflow-hidden">
         {/* Top Selector & Identity Bar */}
         <div
-          className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b"
+          className={
+            isMobile
+              ? 'px-3 py-2.5 flex flex-col gap-2.5 border-b'
+              : 'px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b'
+          }
           style={{
             backgroundColor: 'var(--sw-surface-elevated)',
             borderColor: 'var(--sw-border)',
           }}
         >
-          <div className="flex items-center gap-3 min-w-0 flex-wrap">
-            {selectedClub && <ClubCrest name={selectedClub} clubMeta={state.clubMeta} size={36} />}
+          <div
+            className={
+              isMobile
+                ? 'flex flex-col gap-2 min-w-0'
+                : 'flex items-center gap-3 min-w-0 flex-wrap'
+            }
+          >
+            <div className={isMobile ? 'flex items-center gap-2 min-w-0' : 'contents'}>
+              {selectedClub && (
+                <ClubCrest
+                  name={selectedClub}
+                  clubMeta={state.clubMeta}
+                  size={isMobile ? 32 : 36}
+                />
+              )}
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleStepClub(-1)}
-                disabled={sortedClubs.length <= 1}
-                aria-label="Previous club"
-                className="sw-btn p-1.5 disabled:opacity-35"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <select
-                id="dossier-club-select"
-                aria-label="Select club dossier"
-                value={selectedClub}
-                onChange={(e) => onSelectClub(e.target.value)}
-                className="sw-input px-3 py-1.5 font-mono-tech text-xs font-bold min-w-[210px] sm:min-w-[240px]"
-              >
-                <option value="">-- Select a Club --</option>
-                {sortedClubs.map((club) => (
-                  <option key={club} value={club}>
-                    {club}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => handleStepClub(1)}
-                disabled={sortedClubs.length <= 1}
-                aria-label="Next club"
-                className="sw-btn p-1.5 disabled:opacity-35"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+              <div className={isMobile ? 'flex items-center gap-1.5 flex-1 min-w-0' : 'flex items-center gap-1.5'}>
+                <button
+                  type="button"
+                  onClick={() => handleStepClub(-1)}
+                  disabled={sortedClubs.length <= 1}
+                  aria-label="Previous club"
+                  className="sw-btn p-1.5 shrink-0 disabled:opacity-35"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <select
+                  id="dossier-club-select"
+                  aria-label="Select club dossier"
+                  value={selectedClub}
+                  onChange={(e) => onSelectClub(e.target.value)}
+                  className={
+                    isMobile
+                      ? 'sw-input px-2.5 py-1.5 font-mono-tech text-xs font-bold flex-1 min-w-0 w-full'
+                      : 'sw-input px-3 py-1.5 font-mono-tech text-xs font-bold min-w-[210px] sm:min-w-[240px]'
+                  }
+                >
+                  <option value="">-- Select a Club --</option>
+                  {sortedClubs.map((club) => (
+                    <option key={club} value={club}>
+                      {club}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => handleStepClub(1)}
+                  disabled={sortedClubs.length <= 1}
+                  aria-label="Next club"
+                  className="sw-btn p-1.5 shrink-0 disabled:opacity-35"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
             {selectedMeta && (
               <div
-                className="flex items-center gap-2 text-xs font-mono-tech flex-wrap"
+                className="flex items-center gap-1.5 text-[11px] font-mono-tech flex-wrap"
                 style={{ color: 'var(--sw-muted)' }}
               >
                 <span>{selectedMeta.planet}</span>
@@ -161,7 +185,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                 {roster.length > 0 && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-white/90">{roster.join(', ')}</span>
+                    <span className="text-white/90 break-words">{roster.join(', ')}</span>
                   </>
                 )}
               </div>
@@ -172,7 +196,9 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenTrophyCabinet(selectedClub)}
-              className="sw-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap shrink-0"
+              className={`sw-btn inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap shrink-0 ${
+                isMobile ? 'w-full' : ''
+              }`}
             >
               <Trophy className="w-3.5 h-3.5" />
               Trophy Cabinet ({history.totalTrophies})
@@ -182,7 +208,13 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
 
         {/* Integrated 6-Column Key Metrics Ribbon (replaces 15 oversized stat cards) */}
         {history && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)]">
+          <div
+            className={
+              isMobile
+                ? 'grid grid-cols-2 divide-y divide-x divide-[var(--sw-dim)]'
+                : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)]'
+            }
+          >
             {/* 1. Net Worth & Infamy */}
             <div className="px-3.5 py-2.5 flex flex-col justify-between">
               <div className="text-[11px] font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
@@ -328,7 +360,13 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
             </div>
 
             {/* 4-Column Competition Honours Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)] border-b border-[var(--sw-dim)]">
+            <div
+              className={
+                isMobile
+                  ? 'grid grid-cols-2 divide-y divide-x divide-[var(--sw-dim)] border-b border-[var(--sw-dim)]'
+                  : 'grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)] border-b border-[var(--sw-dim)]'
+              }
+            >
               {[
                 { label: 'Leonida State Heist', count: history.uWins, szns: history.uWinSzns, accent: '#fbbf24' },
                 { label: 'Vice City Elite', count: history.pWins, szns: history.pWinSzns, accent: '#ffffff' },
@@ -361,13 +399,19 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
             {/* Compact Illuminated Trophy Shelf */}
             {history.trophies.length > 0 && (
               <div
-                className="px-4 pt-2.5 pb-3"
+                className={isMobile ? 'px-3 pt-2.5 pb-3' : 'px-4 pt-2.5 pb-3'}
                 style={{
                   background:
                     'linear-gradient(180deg, rgba(255,255,255,0.025) 0%, rgba(12,5,20,0.34) 100%)',
                 }}
               >
-                <div className="flex items-end gap-3 overflow-x-auto pb-1.5">
+                <div
+                  className={
+                    isMobile
+                      ? 'grid grid-cols-3 gap-2 pb-1.5'
+                      : 'flex items-end gap-3 overflow-x-auto pb-1.5'
+                  }
+                >
                   {history.trophies.map((t) => (
                     <button
                       key={t.id}
@@ -379,7 +423,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                       <TrophyArtwork
                         competitionId={t.competitionId}
                         seasonLabel={t.szn}
-                        size={50}
+                        size={isMobile ? 44 : 50}
                       />
                       <span
                         className="font-display text-[10px] uppercase tracking-wider mt-0.5 whitespace-nowrap"
@@ -396,10 +440,20 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
           </div>
 
           {/* 2-Column Analytical Deck: Cup Campaigns (Left) + Chronology (Right) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          <div
+            className={
+              isMobile
+                ? 'grid grid-cols-1 gap-3.5 items-stretch'
+                : 'grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch'
+            }
+          >
             {/* Left: Unified Tabbed Cup Campaigns Panel */}
             {activeCup && (
-              <div className="lg:col-span-6 sw-panel overflow-hidden flex flex-col">
+              <div
+                className={`${
+                  isMobile ? '' : 'lg:col-span-6'
+                } sw-panel overflow-hidden flex flex-col`}
+              >
                 <div
                   className="px-3.5 py-2 border-b flex flex-wrap items-center justify-between gap-2"
                   style={{
@@ -458,13 +512,16 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                   ].map((cell) => (
                     <div
                       key={cell.label}
-                      className="py-1.5 px-1 border-r border-[var(--sw-dim)] last:border-r-0"
+                      className={`${isMobile ? 'py-1.5 px-0.5' : 'py-1.5 px-1'} border-r border-[var(--sw-dim)] last:border-r-0`}
                     >
-                      <div className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                      <div
+                        className={isMobile ? 'text-[9px]' : 'text-[10px]'}
+                        style={{ color: 'var(--sw-muted)' }}
+                      >
                         {cell.label}
                       </div>
                       <div
-                        className="text-sm font-bold leading-tight"
+                        className={`${isMobile ? 'text-xs' : 'text-sm'} font-bold leading-tight`}
                         style={{ color: cell.val > 0 ? cell.color : 'rgba(255,255,255,0.26)' }}
                       >
                         {cell.val}
@@ -485,7 +542,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                     {[...activeCup.summary.entries].reverse().map((entry) => (
                       <div
                         key={`${entry.competition}-${entry.seasonIndex}`}
-                        className="px-3.5 py-2 hover:bg-[var(--sw-surface-hover)] transition-colors space-y-0.5"
+                        className={`${isMobile ? 'px-3 py-2' : 'px-3.5 py-2'} hover:bg-[var(--sw-surface-hover)] transition-colors space-y-0.5`}
                       >
                         <div className="flex items-baseline justify-between gap-2">
                           <div className="flex items-baseline gap-2 min-w-0">
@@ -514,7 +571,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                         </div>
                         {entry.detail && (
                           <div
-                            className="pl-11 text-[11px] leading-snug break-words"
+                            className={`${isMobile ? 'pl-0' : 'pl-11'} text-[11px] leading-snug break-words`}
                             style={{ color: 'rgba(255, 255, 255, 0.80)' }}
                           >
                             {entry.detail}
@@ -528,7 +585,11 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
             )}
 
             {/* Right: Filterable Chronological Log */}
-            <div className="lg:col-span-6 sw-panel overflow-hidden flex flex-col">
+            <div
+              className={`${
+                isMobile ? '' : 'lg:col-span-6'
+              } sw-panel overflow-hidden flex flex-col`}
+            >
               <div
                 className="px-3.5 py-2 border-b flex flex-wrap items-center justify-between gap-2"
                 style={{
@@ -608,7 +669,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                       </div>
                       {ev.detail && (
                         <div
-                          className="pl-11 text-[11px] leading-snug tabular-nums break-words"
+                          className={`${isMobile ? 'pl-0' : 'pl-11'} text-[11px] leading-snug tabular-nums break-words`}
                           style={{ color: 'rgba(255, 255, 255, 0.78)' }}
                         >
                           {ev.detail}

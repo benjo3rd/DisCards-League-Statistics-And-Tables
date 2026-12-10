@@ -10,6 +10,7 @@ interface CupTableViewProps {
   data: string[][];
   clubMeta?: Record<string, ClubMeta>;
   canEdit?: boolean;
+  isMobile?: boolean;
   currentPage: number;
   onChangePage: (page: number) => void;
   onUpdateRow: (seasonIndex: number, updatedRow: string[]) => void;
@@ -27,6 +28,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
   data,
   clubMeta,
   canEdit = false,
+  isMobile = false,
   currentPage,
   onChangePage,
   onUpdateRow,
@@ -86,42 +88,54 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Sub-view Switcher: Finals Archive | Brackets & Groups */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex border border-[var(--sw-border)] bg-[var(--sw-surface)]">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div
+          className={`${
+            isMobile ? 'grid grid-cols-2 w-full' : 'inline-flex'
+          } border border-[var(--sw-border)] bg-[var(--sw-surface)]`}
+        >
           <button
             type="button"
             onClick={() => setSubView('finals')}
-            className="inline-flex items-center gap-2 px-4 py-2 font-display text-xs uppercase tracking-wider transition-colors"
+            className={`inline-flex items-center justify-center gap-1.5 ${
+              isMobile ? 'min-h-[42px] px-2 py-2' : 'px-4 py-2'
+            } font-display text-xs uppercase tracking-wider transition-colors`}
             style={{
               backgroundColor: subView === 'finals' ? 'var(--sw-primary)' : 'transparent',
               color: subView === 'finals' ? 'var(--sw-on-primary)' : 'var(--sw-bright)',
             }}
           >
-            <Trophy className="w-3.5 h-3.5" />
-            Finals Archive
+            <Trophy className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Finals Archive</span>
           </button>
           <button
             type="button"
             onClick={() => setSubView('brackets')}
-            className="inline-flex items-center gap-2 px-4 py-2 font-display text-xs uppercase tracking-wider transition-colors border-l border-[var(--sw-border)]"
+            className={`inline-flex items-center justify-center gap-1.5 ${
+              isMobile ? 'min-h-[42px] px-2 py-2' : 'px-4 py-2'
+            } font-display text-xs uppercase tracking-wider transition-colors border-l border-[var(--sw-border)]`}
             style={{
               backgroundColor: subView === 'brackets' ? 'var(--sw-primary)' : 'transparent',
               color: subView === 'brackets' ? 'var(--sw-on-primary)' : 'var(--sw-bright)',
             }}
           >
-            <GitBranch className="w-3.5 h-3.5" />
-            {mode === 'ucl' ? 'Brackets & Groups' : 'Knockout Brackets'}
-            {archivedCount > 0 ? ` (${archivedCount})` : ''}
+            <GitBranch className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
+              {mode === 'ucl' ? 'Brackets & Groups' : 'Brackets'}
+              {archivedCount > 0 ? ` (${archivedCount})` : ''}
+            </span>
           </button>
         </div>
 
-        <span className="font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
-          {subView === 'brackets'
-            ? canEdit
-              ? 'Scan dark-and-gold screenshots or edit ties manually · Feeds Club Dossiers & Cup Odds'
-              : 'Archived knockout brackets & group stage standings'
-            : 'Season-by-season cup finals ledger'}
-        </span>
+        {!isMobile && (
+          <span className="font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
+            {subView === 'brackets'
+              ? canEdit
+                ? 'Scan dark-and-gold screenshots or edit ties manually · Feeds Club Dossiers & Cup Odds'
+                : 'Archived knockout brackets & group stage standings'
+              : 'Season-by-season cup finals ledger'}
+          </span>
+        )}
       </div>
 
       {subView === 'brackets' ? (
@@ -129,6 +143,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
           mode={mode}
           state={state}
           canEdit={canEdit}
+          isMobile={isMobile}
           onSaveTournament={onSaveCupTournament}
           onDeleteTournament={onDeleteCupTournament}
           onInspectClub={onInspectClub}
@@ -136,8 +151,8 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
       ) : (
         <>
       {/* Toolbar */}
-      <div className="sw-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className={`sw-panel ${isMobile ? 'p-3 space-y-2.5' : 'px-4 py-3 flex flex-wrap items-center justify-between gap-3'}`}>
+        <div className={`flex items-center ${isMobile ? 'justify-between gap-2 w-full' : 'gap-3'}`}>
           <select
             aria-label="Season range"
             value={currentPage}
@@ -145,7 +160,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
               setFilterClub('');
               onChangePage(Number(e.target.value));
             }}
-            className="sw-input px-3 py-1.5 font-body text-xs font-semibold"
+            className={`sw-input px-3 ${isMobile ? 'py-2 flex-1 min-h-[40px]' : 'py-1.5'} font-body text-xs font-semibold`}
           >
             {Array.from({ length: 10 }, (_, i) => (
               <option key={i} value={i}>
@@ -154,7 +169,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
             ))}
           </select>
 
-          <div className="inline-flex items-center gap-2 font-mono-tech text-xs tabular-nums select-none">
+          <div className="inline-flex items-center gap-1.5 font-mono-tech text-xs tabular-nums select-none shrink-0">
             <span className="text-white font-semibold">{currentPage + 1}</span>
             <span className="text-white/35">/</span>
             <span className="text-white/65">10</span>
@@ -163,7 +178,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                 type="button"
                 disabled={currentPage === 0 || Boolean(filterClub.trim())}
                 onClick={() => onChangePage(Math.max(0, currentPage - 1))}
-                className="w-7 h-7 inline-flex items-center justify-center rounded-[2px] text-white/80 hover:bg-white hover:text-[var(--sw-on-primary)] disabled:opacity-30 transition-colors"
+                className={`${isMobile ? 'w-9 h-9 border border-white/15' : 'w-7 h-7'} inline-flex items-center justify-center rounded-[2px] text-white/80 hover:bg-white hover:text-[var(--sw-on-primary)] disabled:opacity-30 transition-colors`}
                 aria-label="Previous decade"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -172,7 +187,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                 type="button"
                 disabled={currentPage === 9 || Boolean(filterClub.trim())}
                 onClick={() => onChangePage(Math.min(9, currentPage + 1))}
-                className="w-7 h-7 inline-flex items-center justify-center rounded-[2px] text-white/80 hover:bg-white hover:text-[var(--sw-on-primary)] disabled:opacity-30 transition-colors"
+                className={`${isMobile ? 'w-9 h-9 border border-white/15' : 'w-7 h-7'} inline-flex items-center justify-center rounded-[2px] text-white/80 hover:bg-white hover:text-[var(--sw-on-primary)] disabled:opacity-30 transition-colors`}
                 aria-label="Next decade"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -181,8 +196,8 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-56">
+        <div className={`flex items-center gap-2.5 flex-wrap ${isMobile ? 'w-full' : 'w-full sm:w-auto'}`}>
+          <div className={`relative flex-1 ${isMobile ? 'w-full' : 'sm:w-56'}`}>
             <Search
               className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               style={{ color: 'var(--sw-muted)' }}
@@ -192,14 +207,14 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
               value={filterClub}
               onChange={(e) => setFilterClub(e.target.value)}
               placeholder="Filter club or season..."
-              className="sw-input w-full pl-8 pr-8 py-1.5 text-xs font-mono-tech"
+              className={`sw-input w-full pl-8 pr-8 ${isMobile ? 'py-2 min-h-[40px]' : 'py-1.5'} text-xs font-mono-tech`}
             />
             {filterClub && (
               <button
                 type="button"
                 onClick={() => setFilterClub('')}
                 aria-label="Clear filter"
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 hover:bg-[var(--sw-surface-hover)]"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-[var(--sw-surface-hover)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -208,7 +223,200 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
         </div>
       </div>
 
-      {/* Cup Finals Scoreboard Table */}
+      {/* Mobile Stacked Cup Final Cards */}
+      {isMobile ? (
+        <div className="space-y-2.5">
+          {visibleIndices.length === 0 ? (
+            <div className="sw-panel py-10 px-4 text-center text-xs font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
+              No finals match &ldquo;{filterClub}&rdquo;.
+            </div>
+          ) : (
+            visibleIndices.map((seasonIdx) => {
+              const row = data[seasonIdx] || [`S${seasonIdx + 1}`, '', '', '', '', '', ''];
+              const hasPen = Boolean((row[5] ?? '').trim() || (row[6] ?? '').trim());
+              const winnerName = (row[1] ?? '').trim();
+              const runnerName = (row[4] ?? '').trim();
+              const winnerScore = (row[2] ?? '').trim();
+              const runnerScore = (row[3] ?? '').trim();
+
+              return (
+                <article key={seasonIdx} className="sw-panel overflow-hidden font-mono-tech tabular-nums">
+                  <div
+                    className="px-3 py-1.5 border-b border-[var(--sw-border)] flex items-center justify-between gap-2"
+                    style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                  >
+                    {canEdit ? (
+                      <input
+                        type="text"
+                        value={row[0] ?? `S${seasonIdx + 1}`}
+                        onChange={(e) => handleCellChange(seasonIdx, 0, e.target.value)}
+                        className="sw-cell-input w-16 px-1 py-0.5 text-xs font-bold"
+                        style={{ color: 'var(--sw-primary)' }}
+                      />
+                    ) : (
+                      <span className="text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
+                        {row[0] || `S${seasonIdx + 1}`} Final
+                      </span>
+                    )}
+
+                    {canEdit ? (
+                      <div className="inline-flex items-center gap-1 text-[11px]">
+                        <span style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}>PEN</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={row[5] ?? ''}
+                          onChange={(e) => handleCellChange(seasonIdx, 5, e.target.value)}
+                          placeholder="-"
+                          aria-label="Winner penalty score"
+                          className="sw-input w-7 py-0.5 text-center text-[11px] font-bold"
+                        />
+                        <span style={{ color: 'var(--sw-muted)' }}>-</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={row[6] ?? ''}
+                          onChange={(e) => handleCellChange(seasonIdx, 6, e.target.value)}
+                          placeholder="-"
+                          aria-label="Runner-up penalty score"
+                          className="sw-input w-7 py-0.5 text-center text-[11px] font-bold"
+                        />
+                      </div>
+                    ) : hasPen ? (
+                      <span
+                        className="text-[11px] font-bold"
+                        style={{ color: 'var(--sw-holo)' }}
+                      >
+                        PEN ({(row[5] ?? '').trim() || '-'}-{(row[6] ?? '').trim() || '-'})
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="divide-y divide-[var(--sw-dim)]">
+                    {/* Winner Row */}
+                    <div
+                      className="px-3 py-2.5 flex items-center justify-between gap-2"
+                      style={{ backgroundColor: winnerName ? 'rgba(255,255,255,0.04)' : undefined }}
+                    >
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
+                          {winnerName ? <ClubCrest name={winnerName} clubMeta={clubMeta} size={22} /> : null}
+                        </span>
+                        {canEdit ? (
+                          <input
+                            type="text"
+                            list="clubsDatalist"
+                            value={row[1] ?? ''}
+                            onChange={(e) => handleCellChange(seasonIdx, 1, e.target.value)}
+                            placeholder="WINNER..."
+                            className="sw-input flex-1 min-w-0 px-2 py-1 text-xs uppercase font-bold"
+                            style={{ color: 'var(--sw-primary)' }}
+                          />
+                        ) : (
+                          <div className="min-w-0 flex-1">
+                            {winnerName && onInspectClub ? (
+                              <button
+                                type="button"
+                                onClick={() => onInspectClub(winnerName.toUpperCase())}
+                                className="block w-full text-left text-xs font-bold uppercase truncate hover:underline"
+                                style={{ color: 'var(--sw-primary)' }}
+                              >
+                                {winnerName}
+                              </button>
+                            ) : (
+                              <span className="block text-xs font-bold uppercase truncate" style={{ color: winnerName ? 'var(--sw-primary)' : 'var(--sw-muted)' }}>
+                                {winnerName || '—'}
+                              </span>
+                            )}
+                            {winnerName && (
+                              <span className="block text-[9px] uppercase" style={{ color: 'var(--sw-promo)' }}>
+                                Winner
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      {canEdit ? (
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={row[2] ?? ''}
+                          onChange={(e) => handleCellChange(seasonIdx, 2, e.target.value)}
+                          placeholder="0"
+                          aria-label="Winner score"
+                          className="sw-input w-11 py-1 text-center text-sm font-bold shrink-0"
+                        />
+                      ) : (
+                        <span className="text-base font-bold shrink-0" style={{ color: 'var(--sw-primary)' }}>
+                          {winnerScore || '—'}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Runner-Up Row */}
+                    <div className="px-3 py-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
+                          {runnerName ? <ClubCrest name={runnerName} clubMeta={clubMeta} size={22} /> : null}
+                        </span>
+                        {canEdit ? (
+                          <input
+                            type="text"
+                            list="clubsDatalist"
+                            value={row[4] ?? ''}
+                            onChange={(e) => handleCellChange(seasonIdx, 4, e.target.value)}
+                            placeholder="RUNNER-UP..."
+                            className="sw-input flex-1 min-w-0 px-2 py-1 text-xs uppercase font-bold"
+                            style={{ color: 'var(--sw-num)' }}
+                          />
+                        ) : (
+                          <div className="min-w-0 flex-1">
+                            {runnerName && onInspectClub ? (
+                              <button
+                                type="button"
+                                onClick={() => onInspectClub(runnerName.toUpperCase())}
+                                className="block w-full text-left text-xs font-semibold uppercase truncate hover:underline"
+                                style={{ color: 'var(--sw-bright)' }}
+                              >
+                                {runnerName}
+                              </button>
+                            ) : (
+                              <span className="block text-xs font-semibold uppercase truncate" style={{ color: 'var(--sw-muted)' }}>
+                                {runnerName || '—'}
+                              </span>
+                            )}
+                            {runnerName && (
+                              <span className="block text-[9px] uppercase" style={{ color: 'var(--sw-muted)' }}>
+                                Runner-Up
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      {canEdit ? (
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={row[3] ?? ''}
+                          onChange={(e) => handleCellChange(seasonIdx, 3, e.target.value)}
+                          placeholder="0"
+                          aria-label="Runner-up score"
+                          className="sw-input w-11 py-1 text-center text-sm font-bold shrink-0"
+                        />
+                      ) : (
+                        <span className="text-base font-bold shrink-0" style={{ color: 'var(--sw-muted)' }}>
+                          {runnerScore || '—'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
+      ) : (
+      /* Cup Finals Scoreboard Table (Desktop) */
       <div className="sw-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse font-mono-tech tabular-nums min-w-[780px]">
@@ -483,6 +691,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
           </table>
         </div>
       </div>
+      )}
 
       <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
         {canEdit ? (

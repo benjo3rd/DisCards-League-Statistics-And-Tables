@@ -45,6 +45,7 @@ interface CupTournamentPanelProps {
   mode: CupCompetitionId;
   state: AppState;
   canEdit?: boolean;
+  isMobile?: boolean;
   onSaveTournament: (
     archive: CupSeasonArchive,
     options: SaveCupTournamentOptions
@@ -83,6 +84,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
   mode,
   state,
   canEdit = false,
+  isMobile = false,
   onSaveTournament,
   onDeleteTournament,
   onInspectClub,
@@ -129,6 +131,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
   const [autoAddClubs, setAutoAddClubs] = useState<boolean>(true);
   const [savedNotice, setSavedNotice] = useState<string>('');
   const [confirmDelete, setConfirmDelete] = useState<boolean>(false);
+  const [mobileRoundIdx, setMobileRoundIdx] = useState<number>(0);
 
   const koInputRef = useRef<HTMLInputElement | null>(null);
   const grpInputRef = useRef<HTMLInputElement | null>(null);
@@ -181,6 +184,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
 
   const handleSelectSeason = (nextIdx: number) => {
     setSeasonIndex(nextIdx);
+    setMobileRoundIdx(0);
     setIsEditing(false);
     setDraft(null);
     setScanError('');
@@ -1618,6 +1622,191 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                     )}
                   </div>
 
+                  {isMobile ? (
+                    /* Mobile Round-Selector Tabs + Stacked Match Cards (Zero Side-Scrolling) */
+                    <div className="p-3 space-y-3.5">
+                      {finalChampion && (
+                        <div
+                          className="p-3 rounded-[2px] border flex items-center justify-between gap-2.5"
+                          style={{
+                            borderColor: 'rgba(245, 197, 24, 0.35)',
+                            backgroundColor: 'rgba(245, 197, 24, 0.08)',
+                          }}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Trophy className="w-5 h-5 shrink-0" style={{ color: 'var(--sw-primary)' }} />
+                            <ClubCrest name={finalChampion} clubMeta={state.clubMeta} size={26} />
+                            <div className="min-w-0">
+                              <div className="font-mono-tech text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
+                                Season {seasonIndex + 1} Champion
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => onInspectClub?.(finalChampion)}
+                                className="font-display text-sm uppercase tracking-wider truncate block text-left hover:underline"
+                                style={{ color: 'var(--sw-primary)' }}
+                              >
+                                {finalChampion}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Round Selector Tabs */}
+                      <div
+                        className="flex flex-wrap gap-1.5"
+                        role="tablist"
+                        aria-label="Knockout Rounds"
+                      >
+                        {savedArchive.rounds.map((round, rIdx) => {
+                          const safeIdx = Math.min(mobileRoundIdx, savedArchive.rounds.length - 1);
+                          const isActive = rIdx === safeIdx;
+                          return (
+                            <button
+                              key={`${round.code}-${rIdx}`}
+                              type="button"
+                              role="tab"
+                              aria-selected={isActive}
+                              onClick={() => setMobileRoundIdx(rIdx)}
+                              className={`min-h-[40px] flex-1 min-w-[68px] px-2.5 py-1.5 font-display text-xs uppercase tracking-wider rounded-[2px] border transition-colors ${
+                                isActive
+                                  ? 'bg-white text-[var(--sw-on-primary)] border-white font-bold'
+                                  : 'border-white/20 bg-white/[0.06] text-white/80 hover:text-white'
+                              }`}
+                            >
+                              {round.code === 'F' ? 'FINAL' : round.code}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Stacked Match Cards for Active Round */}
+                      {(() => {
+                        const safeIdx = Math.min(mobileRoundIdx, savedArchive.rounds.length - 1);
+                        const activeRound = savedArchive.rounds[safeIdx];
+                        if (!activeRound) return null;
+                        return (
+                          <div className="space-y-2.5">
+                            <div
+                              className="flex items-center justify-between font-mono-tech text-[11px] uppercase"
+                              style={{ color: 'var(--sw-muted)' }}
+                            >
+                              <span style={{ color: 'var(--sw-primary)' }} className="font-bold">
+                                {activeRound.label}
+                              </span>
+                              <span>
+                                {activeRound.matches.length}{' '}
+                                {activeRound.matches.length === 1 ? 'Tie' : 'Ties'}
+                              </span>
+                            </div>
+
+                            {activeRound.matches.map((match) => {
+                              const homeWon = match.winnerSide === 'home';
+                              const awayWon = match.winnerSide === 'away';
+                              const renderMobileRow = (
+                                club: string,
+                                score: string,
+                                won: boolean,
+                                isByeSlot: boolean
+                              ) => (
+                                <div
+                                  className="relative flex items-center justify-between gap-2 px-3 py-2.5"
+                                  style={{
+                                    backgroundColor: won
+                                      ? 'rgba(245, 197, 24, 0.09)'
+                                      : 'rgba(10, 4, 18, 0.48)',
+                                  }}
+                                >
+                                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                                    {!isByeSlot && club ? (
+                                      <ClubCrest name={club} clubMeta={state.clubMeta} size={22} />
+                                    ) : null}
+                                    {!isByeSlot && club && onInspectClub ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => onInspectClub(club)}
+                                        className="font-mono-tech text-xs truncate text-left hover:underline"
+                                        style={{
+                                          color: won ? '#ffffff' : 'var(--sw-muted)',
+                                          fontWeight: won ? 700 : 500,
+                                        }}
+                                      >
+                                        {club}
+                                      </button>
+                                    ) : (
+                                      <span
+                                        className="font-mono-tech text-xs truncate"
+                                        style={{
+                                          color: isByeSlot
+                                            ? 'rgba(255,255,255,0.32)'
+                                            : won
+                                            ? '#ffffff'
+                                            : 'var(--sw-muted)',
+                                          fontWeight: won ? 700 : 500,
+                                        }}
+                                      >
+                                        {club || 'TBD'}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {!match.isBye && (
+                                    <span
+                                      className="font-mono-tech text-sm font-bold tabular-nums shrink-0"
+                                      style={{
+                                        color: won ? 'var(--sw-primary)' : 'rgba(255,255,255,0.55)',
+                                      }}
+                                    >
+                                      {score !== '' ? score : '-'}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+
+                              return (
+                                <div key={match.id} className="space-y-1">
+                                  <div
+                                    className="border rounded-[3px] overflow-hidden divide-y divide-[var(--sw-dim)]"
+                                    style={{ borderColor: 'rgba(245, 197, 24, 0.35)' }}
+                                  >
+                                    {renderMobileRow(
+                                      match.homeClub,
+                                      match.homeScore,
+                                      homeWon,
+                                      match.isBye && match.homeClub === 'BYE'
+                                    )}
+                                    {renderMobileRow(
+                                      match.awayClub,
+                                      match.awayScore,
+                                      awayWon,
+                                      match.isBye && match.awayClub === 'BYE'
+                                    )}
+                                  </div>
+                                  {(match.legSummary ||
+                                    match.decidedBy === 'AET' ||
+                                    match.decidedBy === 'PENS') && (
+                                    <div
+                                      className="font-mono-tech text-[10px] px-1 tabular-nums flex items-center justify-between"
+                                      style={{ color: 'rgba(245, 197, 24, 0.82)' }}
+                                    >
+                                      <span>{match.legSummary || ''}</span>
+                                      {match.decidedBy === 'PENS' &&
+                                        match.penScore &&
+                                        !match.legSummary?.includes('PENS') && (
+                                          <span>PENS ({match.penScore})</span>
+                                        )}
+                                      {match.decidedBy === 'AET' &&
+                                        !match.legSummary?.includes('AET') && <span>AET</span>}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  ) : (
                   <div className="p-5 overflow-x-auto">
                     <div className="flex items-stretch gap-5 min-w-max">
                       {savedArchive.rounds.map((round, rIdx) => (
@@ -1781,6 +1970,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                       )}
                     </div>
                   </div>
+                  )}
                 </div>
               )}
 
@@ -1825,17 +2015,17 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                           </span>
                         </div>
 
-                        <table className="w-full border-collapse font-mono-tech text-xs tabular-nums">
+                        <table className="w-full table-fixed border-collapse font-mono-tech text-xs tabular-nums">
                           <thead>
                             <tr
                               className="border-b border-[var(--sw-dim)] text-[10px] uppercase"
                               style={{ color: 'var(--sw-muted)' }}
                             >
-                              <th className="py-2 pl-4 pr-2 text-left w-10">#</th>
-                              <th className="py-2 px-2 text-left">CLUB</th>
-                              <th className="py-2 px-2 text-center w-10">P</th>
-                              <th className="py-2 px-2 text-center w-14">GD</th>
-                              <th className="py-2 pl-2 pr-4 text-right w-14">PTS</th>
+                              <th className="py-2 pl-3 pr-1 text-left w-8">#</th>
+                              <th className="py-2 px-1.5 text-left">CLUB</th>
+                              <th className="py-2 px-1 text-center w-8">P</th>
+                              <th className="py-2 px-1 text-center w-10">GD</th>
+                              <th className="py-2 pl-1 pr-3 text-right w-11">PTS</th>
                             </tr>
                           </thead>
                           <tbody>

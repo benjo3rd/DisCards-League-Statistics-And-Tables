@@ -18,6 +18,7 @@ interface ClubsDatabaseViewProps {
   clubPlayers: Record<string, string[]>;
   clubMeta?: Record<string, ClubMeta>;
   canEdit?: boolean;
+  isMobile?: boolean;
   onAddClub: (name: string) => void;
   onRenameClub: (index: number, newName: string) => void;
   onUpdateRoster: (clubName: string, kickerIdx: number, value: string) => void;
@@ -33,6 +34,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
   clubPlayers,
   clubMeta,
   canEdit = false,
+  isMobile = false,
   onAddClub,
   onRenameClub,
   onUpdateRoster,
@@ -108,11 +110,15 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
     <div className="space-y-3.5">
       {/* Compact Add & Search Toolbar */}
       <div
-        className="sw-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+        className={`sw-panel ${
+          isMobile
+            ? 'p-3 space-y-2'
+            : 'px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5'
+        }`}
         style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
       >
         {canEdit && (
-          <div className="flex items-center gap-2 flex-1 min-w-[240px]">
+          <div className={`flex items-center gap-2 ${isMobile ? 'w-full' : 'flex-1 min-w-[240px]'}`}>
             <input
               type="text"
               value={newClub}
@@ -120,56 +126,469 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleAdd();
               }}
-              placeholder="Register new Vice City club..."
-              className="sw-input flex-1 px-3 py-1.5 font-mono-tech text-xs uppercase"
+              placeholder={isMobile ? 'New club name...' : 'Register new Vice City club...'}
+              className={`sw-input flex-1 min-w-0 px-3 ${isMobile ? 'py-2' : 'py-1.5'} font-mono-tech text-xs uppercase`}
             />
             <button
               type="button"
               onClick={handleAdd}
-              className="sw-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0"
+              className={`sw-btn-primary inline-flex items-center gap-1.5 ${
+                isMobile ? 'px-3 py-2' : 'px-3.5 py-1.5'
+              } text-xs whitespace-nowrap shrink-0`}
             >
               <Plus className="w-3.5 h-3.5" />
-              Add Club
+              {isMobile ? 'Add' : 'Add Club'}
             </button>
           </div>
         )}
 
-        <div className={canEdit ? 'relative w-full sm:w-64' : 'relative flex-1 max-w-md'}>
-          <Search
-            className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            style={{ color: 'var(--sw-muted)' }}
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter clubs, players, districts..."
-            className="sw-input w-full pl-8 pr-7 py-1.5 font-mono-tech text-xs"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-[var(--sw-surface-hover)]"
+        <div className={isMobile ? 'flex items-center gap-2' : canEdit ? 'relative w-full sm:w-64' : 'relative flex-1 max-w-md'}>
+          <div className="relative flex-1 min-w-0">
+            <Search
+              className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--sw-muted)' }}
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter clubs, players, districts..."
+              className={`sw-input w-full pl-8 pr-7 ${isMobile ? 'py-2' : 'py-1.5'} font-mono-tech text-xs`}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-[var(--sw-surface-hover)]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          {isMobile && (
+            <span
+              className="font-mono-tech text-[11px] tabular-nums whitespace-nowrap shrink-0"
+              style={{ color: 'var(--sw-muted)' }}
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              {filtered.length}/{clubsData.length}
+            </span>
           )}
         </div>
 
-        <span
-          className="font-mono-tech text-[11px] tabular-nums whitespace-nowrap shrink-0"
-          style={{ color: 'var(--sw-muted)' }}
-        >
-          {filtered.length}/{clubsData.length} clubs
-        </span>
+        {!isMobile && (
+          <span
+            className="font-mono-tech text-[11px] tabular-nums whitespace-nowrap shrink-0"
+            style={{ color: 'var(--sw-muted)' }}
+          >
+            {filtered.length}/{clubsData.length} clubs
+          </span>
+        )}
       </div>
 
-      {/* Sleek Compact Club Registry Table */}
-      <div className="sw-panel overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className={`w-full border-collapse text-xs font-mono-tech ${canEdit ? 'min-w-[780px]' : 'min-w-[540px]'}`}>
+      {/* Club Registry: Mobile Stacked Cards vs Desktop Table */}
+      {isMobile ? (
+        filtered.length === 0 ? (
+          <div className="sw-panel p-8 text-center text-xs font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
+            {clubsData.length === 0
+              ? canEdit
+                ? 'No clubs registered yet. Add your first club above or scan a standings screenshot in Full Tables / OCR.'
+                : 'No clubs have been registered in the archive yet.'
+              : `No clubs match "${searchQuery}".`}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {filtered.map(({ club, index }) => {
+              const roster = clubPlayers[club] || ['', '', '', '', ''];
+              const filledPlayers = roster.filter((p) => p.trim() !== '');
+              const meta = getClubMeta(club, clubMeta);
+              const isEditingRoster = canEdit && expanded?.club === club && expanded.mode === 'roster';
+              const isEditingIdentity = canEdit && expanded?.club === club && expanded.mode === 'identity';
+
+              return (
+                <div key={`${club}-${index}`} className="sw-panel p-3 space-y-2.5 font-mono-tech">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span
+                      className="text-[11px] font-bold tabular-nums pt-1 shrink-0 w-5"
+                      style={{ color: 'var(--sw-muted)' }}
+                    >
+                      {index + 1 < 10 ? `0${index + 1}` : index + 1}
+                    </span>
+
+                    {canEdit ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleDrawer(club, 'identity')}
+                        title="Customize crest, colors, or district"
+                        className="p-0.5 rounded-[2px] hover:bg-white/10 transition-colors shrink-0"
+                      >
+                        <ClubCrest name={club} clubMeta={clubMeta} size={32} />
+                      </button>
+                    ) : (
+                      <span className="p-0.5 shrink-0 inline-flex items-center justify-center">
+                        <ClubCrest name={club} clubMeta={clubMeta} size={32} />
+                      </span>
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                      {canEdit ? (
+                        <input
+                          type="text"
+                          defaultValue={club}
+                          key={`mobile-name-${club}`}
+                          onBlur={(e) => {
+                            if (e.target.value.trim().toUpperCase() !== club) {
+                              onRenameClub(index, e.target.value);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              (e.target as HTMLInputElement).blur();
+                            }
+                          }}
+                          className="sw-cell-input w-full px-1.5 py-0.5 text-sm font-bold uppercase text-white"
+                        />
+                      ) : onInspectClub ? (
+                        <button
+                          type="button"
+                          onClick={() => onInspectClub(club)}
+                          className="text-sm font-bold uppercase text-white hover:underline text-left truncate max-w-full block"
+                        >
+                          {club}
+                        </button>
+                      ) : (
+                        <span className="text-sm font-bold uppercase text-white truncate block">
+                          {club}
+                        </span>
+                      )}
+
+                      <div className="flex items-center gap-1.5 mt-0.5 text-[11px]">
+                        <span
+                          className="w-2.5 h-2.5 rounded-[1px] inline-block shrink-0"
+                          style={{ backgroundColor: meta.primaryColor }}
+                        />
+                        <span
+                          className="w-2.5 h-2.5 rounded-[1px] inline-block shrink-0"
+                          style={{ backgroundColor: meta.secondaryColor }}
+                        />
+                        <span className="truncate" style={{ color: 'var(--sw-muted)' }}>
+                          {meta.planet} · {getDistrictLabel(meta.sector)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Squad Roster Line */}
+                  <div className="pt-2 border-t border-white/10 text-xs">
+                    {canEdit ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleDrawer(club, 'roster')}
+                        className="w-full text-left flex items-baseline gap-2 min-w-0"
+                      >
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-white/80 shrink-0 tabular-nums">
+                          Squad {filledPlayers.length}/5
+                        </span>
+                        <span
+                          className="text-[11px] truncate flex-1"
+                          style={{ color: filledPlayers.length > 0 ? 'var(--sw-muted)' : 'rgba(255,255,255,0.4)' }}
+                        >
+                          {filledPlayers.length > 0 ? filledPlayers.join(', ') : '+ Tap to add players'}
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-white/80 shrink-0 tabular-nums">
+                          Squad {filledPlayers.length}/5
+                        </span>
+                        <span
+                          className="text-[11px] flex-1 break-words"
+                          style={{ color: filledPlayers.length > 0 ? 'var(--sw-muted)' : 'rgba(255,255,255,0.35)' }}
+                        >
+                          {filledPlayers.length > 0 ? filledPlayers.join(', ') : 'No roster logged'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Owner Action Row */}
+                  {canEdit && (
+                    <div className="grid grid-cols-4 gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleDrawer(club, 'roster')}
+                        className={`inline-flex items-center justify-center gap-1 py-2 text-[11px] ${
+                          isEditingRoster ? 'sw-btn-primary' : 'sw-btn'
+                        }`}
+                      >
+                        <Users className="w-3 h-3 shrink-0" />
+                        <span>Roster</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleDrawer(club, 'identity')}
+                        className={`inline-flex items-center justify-center gap-1 py-2 text-[11px] ${
+                          isEditingIdentity ? 'sw-btn-primary' : 'sw-btn'
+                        }`}
+                      >
+                        <Palette className="w-3 h-3 shrink-0" />
+                        <span>Crest</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRenameTarget({ index, oldName: club })}
+                        className="sw-btn inline-flex items-center justify-center gap-1 py-2 text-[11px]"
+                      >
+                        <Pencil className="w-3 h-3 shrink-0" />
+                        <span>Rename</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget({ index, name: club })}
+                        aria-label={`Delete ${club}`}
+                        className="sw-btn inline-flex items-center justify-center gap-1 py-2 text-[11px]"
+                        style={{ borderColor: 'var(--sw-danger)', color: 'var(--sw-danger)' }}
+                      >
+                        <Trash2 className="w-3 h-3 shrink-0" />
+                        <span>Del</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Mobile Inline Roster Editor */}
+                  {isEditingRoster && (
+                    <div
+                      className="p-2.5 rounded-[2px] border border-white/15 space-y-2"
+                      style={{ backgroundColor: 'rgba(12, 5, 22, 0.48)' }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-xs uppercase text-white">
+                          Squad Roster (5 Slots)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setExpanded(null)}
+                          className="text-[11px] text-white/70 hover:text-white inline-flex items-center gap-1"
+                        >
+                          <X className="w-3 h-3" />
+                          Close
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {[0, 1, 2, 3, 4].map((kIdx) => (
+                          <input
+                            key={kIdx}
+                            type="text"
+                            value={roster[kIdx] ?? ''}
+                            onChange={(e) => onUpdateRoster(club, kIdx, e.target.value)}
+                            placeholder={`PLAYER ${kIdx + 1}`}
+                            className="sw-input w-full px-2.5 py-2 text-xs uppercase"
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Mobile Inline Crest & Identity Customizer */}
+                  {isEditingIdentity && (
+                    <div
+                      className="p-2.5 rounded-[2px] border border-white/15 space-y-3"
+                      style={{ backgroundColor: 'rgba(12, 5, 22, 0.48)' }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-xs uppercase text-white">
+                          Crest, Colors &amp; District
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setExpanded(null)}
+                          className="text-[11px] text-white/70 hover:text-white inline-flex items-center gap-1"
+                        >
+                          <X className="w-3 h-3" />
+                          Close
+                        </button>
+                      </div>
+
+                      <div className="p-2.5 rounded-[2px] border border-dashed border-white/25 bg-white/[0.03] space-y-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-10 h-10 rounded-[2px] border border-white/15 bg-black/25 flex items-center justify-center shrink-0">
+                            <ClubCrest name={club} clubMeta={clubMeta} size={30} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold uppercase text-white">
+                              Custom Image Emblem
+                            </div>
+                            <div className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                              {meta.customImage ? 'Custom emblem active' : 'PNG, SVG, WebP, or JPG'}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="sw-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-[11px] cursor-pointer">
+                            <Upload className="w-3 h-3" />
+                            {meta.customImage ? 'Replace Image' : 'Upload Image'}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                void handleUploadCustomEmblem(club, meta, file);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                          {meta.customImage && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const { customImage: _removed, ...rest } = meta;
+                                onUpdateClubMeta(club, rest);
+                              }}
+                              className="sw-btn inline-flex items-center gap-1 px-2.5 py-2 text-[11px]"
+                              style={{ borderColor: 'var(--sw-danger)', color: 'var(--sw-danger)' }}
+                            >
+                              <X className="w-3 h-3" />
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {uploadError && (
+                        <div className="text-[11px] font-semibold" style={{ color: 'var(--sw-danger)' }}>
+                          {uploadError}
+                        </div>
+                      )}
+
+                      <div className="space-y-2">
+                        <label className="block space-y-1">
+                          <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
+                            Built-In Shield Emblem
+                          </span>
+                          <select
+                            value={meta.emblem}
+                            onChange={(e) =>
+                              onUpdateClubMeta(club, {
+                                ...meta,
+                                emblem: e.target.value as ClubEmblemId,
+                              })
+                            }
+                            className="sw-input w-full px-2.5 py-2 text-xs"
+                          >
+                            {CLUB_EMBLEM_OPTIONS.map((opt) => (
+                              <option key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="block space-y-1">
+                          <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
+                            Home Neighborhood
+                          </span>
+                          <select
+                            value={meta.planet}
+                            onChange={(e) => {
+                              const chosen = STAR_WARS_PLANETS.find((p) => p.planet === e.target.value);
+                              onUpdateClubMeta(club, {
+                                ...meta,
+                                planet: e.target.value,
+                                sector: chosen ? chosen.sector : meta.sector,
+                              });
+                            }}
+                            className="sw-input w-full px-2.5 py-2 text-xs"
+                          >
+                            {STAR_WARS_PLANETS.map((p) => (
+                              <option key={p.planet} value={p.planet}>
+                                {p.planet} ({getDistrictLabel(p.sector)})
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="block space-y-1">
+                          <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
+                            Leonida District
+                          </span>
+                          <select
+                            value={meta.sector}
+                            onChange={(e) =>
+                              onUpdateClubMeta(club, {
+                                ...meta,
+                                sector: e.target.value as GalacticSector,
+                              })
+                            }
+                            className="sw-input w-full px-2.5 py-2 text-xs"
+                          >
+                            {GALACTIC_SECTORS.map((sec) => (
+                              <option key={sec} value={sec}>
+                                {getDistrictLabel(sec)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+
+                      <div className="space-y-2 pt-0.5">
+                        <div className="flex items-center gap-4">
+                          <label className="inline-flex items-center gap-1.5 text-[10px] uppercase">
+                            <span style={{ color: 'var(--sw-muted)' }}>Primary</span>
+                            <input
+                              type="color"
+                              value={meta.primaryColor}
+                              onChange={(e) =>
+                                onUpdateClubMeta(club, { ...meta, primaryColor: e.target.value })
+                              }
+                              className="w-8 h-7 rounded border border-[var(--sw-border)] bg-transparent cursor-pointer"
+                            />
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 text-[10px] uppercase">
+                            <span style={{ color: 'var(--sw-muted)' }}>Secondary</span>
+                            <input
+                              type="color"
+                              value={meta.secondaryColor}
+                              onChange={(e) =>
+                                onUpdateClubMeta(club, { ...meta, secondaryColor: e.target.value })
+                              }
+                              className="w-8 h-7 rounded border border-[var(--sw-border)] bg-transparent cursor-pointer"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {CLUB_COLOR_PRESETS.map(([primary, secondary], pIdx) => (
+                            <button
+                              key={`${primary}-${secondary}-${pIdx}`}
+                              type="button"
+                              title={`${primary} / ${secondary}`}
+                              onClick={() =>
+                                onUpdateClubMeta(club, {
+                                  ...meta,
+                                  primaryColor: primary,
+                                  secondaryColor: secondary,
+                                })
+                              }
+                              className="w-7 h-6 rounded-[2px] border border-white/25 overflow-hidden flex"
+                            >
+                              <span className="flex-1 h-full" style={{ backgroundColor: primary }} />
+                              <span className="flex-1 h-full" style={{ backgroundColor: secondary }} />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : (
+        <div className="sw-panel overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className={`w-full border-collapse text-xs font-mono-tech ${canEdit ? 'min-w-[780px]' : 'min-w-[540px]'}`}>
             <thead>
               <tr
                 className="border-b border-[var(--sw-border)] text-[10px]"
@@ -633,6 +1052,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
           </table>
         </div>
       </div>
+      )}
 
       {canEdit && (
         <>
