@@ -545,7 +545,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       className="w-full min-h-[44px] px-3 py-2 sw-btn flex items-center justify-between gap-2 text-xs disabled:opacity-55"
                     >
                       <span className="truncate">
-                        {isAdmin ? 'Owner' : 'Viewer'} · {authEmail}
+                        {isAdmin ? 'Owner Signed In' : 'Viewer Signed In'}
                       </span>
                       <span className="inline-flex items-center gap-1 shrink-0 font-bold">
                         <LogOut className="w-3.5 h-3.5" />
@@ -756,7 +756,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   disabled={authBusy}
                   onClick={onSignOutOwner}
-                  title={`Signed in as ${authEmail}${isAdmin ? ' (Owner — Cloud Edit Enabled)' : ' (Read-Only)'} — click to sign out`}
+                  title={
+                    isAdmin
+                      ? 'Owner signed in (Cloud Edit Enabled) — click to sign out'
+                      : 'Signed in (Read-Only) — click to sign out'
+                  }
                   className="sw-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap disabled:opacity-55"
                 >
                   <span

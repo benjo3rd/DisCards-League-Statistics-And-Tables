@@ -27,7 +27,6 @@ import {
   isSupabaseConfigured,
   onAuthChange,
   signInWithEmailPassword,
-  signInWithGoogle,
   signOutUser,
   type CloudAuthUser,
 } from './supabase';
@@ -346,18 +345,6 @@ export default function App() {
     },
     [cloudBusy]
   );
-
-  const handleSignInGoogleOwner = useCallback(async () => {
-    if (cloudBusy) return;
-    setCloudBusy(true);
-    setCloudMessage('');
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      setCloudMessage(err instanceof Error ? err.message : 'Google sign-in failed.');
-      setCloudBusy(false);
-    }
-  }, [cloudBusy]);
 
   const handleSignOutOwner = useCallback(async () => {
     if (cloudBusy) return;
@@ -1342,7 +1329,6 @@ export default function App() {
           busy={cloudBusy}
           message={cloudMessage}
           onSignInEmail={handleSignInEmailOwner}
-          onSignInGoogle={handleSignInGoogleOwner}
           onClose={() => setLoginModalOpen(false)}
         />
       )}

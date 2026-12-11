@@ -1,7 +1,5 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 
-export const OWNER_ADMIN_EMAIL = 'benjaminclaveiii@gmail.com';
-
 export const isOfflineFileMode =
   typeof window !== 'undefined' && window.location.protocol === 'file:';
 
@@ -23,6 +21,7 @@ export const isSupabaseConfigured =
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(rawSupabaseUrl, rawSupabaseAnonKey, {
       auth: {
+        flowType: 'pkce',
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
@@ -37,7 +36,9 @@ export async function signInWithEmailPassword(
   password: string
 ): Promise<User | null> {
   if (!supabase) {
-    throw new Error('Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+    throw new Error(
+      'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
+    );
   }
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanEmail || !password) {
@@ -51,29 +52,6 @@ export async function signInWithEmailPassword(
     throw new Error(error.message || 'Invalid email or password.');
   }
   return data.user ?? null;
-}
-
-export async function signInWithGoogle(): Promise<void> {
-  if (!supabase) {
-    throw new Error('Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
-  }
-  const redirectTo =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}`
-      : undefined;
-
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo,
-      queryParams: {
-        prompt: 'select_account',
-      },
-    },
-  });
-  if (error) {
-    throw new Error(error.message || 'Google sign-in failed.');
-  }
 }
 
 export async function signOutUser(): Promise<void> {
@@ -117,10 +95,9 @@ export async function checkIsAdminUser(user: User | null): Promise<boolean> {
   if (!user || !user.email || !supabase) return false;
   const email = user.email.trim().toLowerCase();
   const isVerified = Boolean(
-    user.email_confirmed_at || user.confirmed_at || user.app_metadata?.provider === 'google'
+    user.email_confirmed_at || user.confirmed_at || user.user_metadata?.email_verified === true
   );
   if (!isVerified) return false;
-  if (email === OWNER_ADMIN_EMAIL) return true;
 
   try {
     const { data, error } = await supabase

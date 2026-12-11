@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Lock, LogIn, Mail, X } from 'lucide-react';
-import { OWNER_ADMIN_EMAIL } from '../supabase';
 
 interface OwnerLoginModalProps {
   open: boolean;
   busy: boolean;
   message: string;
   onSignInEmail: (email: string, password: string) => Promise<void>;
-  onSignInGoogle: () => Promise<void>;
   onClose: () => void;
 }
 
@@ -16,15 +14,15 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
   busy,
   message,
   onSignInEmail,
-  onSignInGoogle,
   onClose,
 }) => {
-  const [email, setEmail] = useState(OWNER_ADMIN_EMAIL);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState('');
 
   useEffect(() => {
     if (!open) return;
+    setEmail('');
     setPassword('');
     setLocalError('');
     const onKey = (e: KeyboardEvent) => {
@@ -145,7 +143,7 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
 
             {(localError || message) && (
               <div
-                className="text-xs font-mono-tech"
+                className="text-xs font-mono-tech leading-relaxed"
                 style={{ color: localError ? 'var(--sw-danger)' : 'var(--sw-promo)' }}
               >
                 {localError || message}
@@ -158,25 +156,9 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
               className="sw-btn-confirm w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-55"
             >
               <LogIn className="w-3.5 h-3.5" />
-              {busy ? 'Signing In…' : 'Sign In with Email'}
+              {busy ? 'Signing In…' : 'Sign In'}
             </button>
           </form>
-
-          <div className="flex items-center gap-2 text-[10px] font-mono-tech uppercase opacity-60">
-            <span className="flex-1 h-px bg-white/15" />
-            <span>or</span>
-            <span className="flex-1 h-px bg-white/15" />
-          </div>
-
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void onSignInGoogle()}
-            className="sw-btn w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs disabled:opacity-55"
-          >
-            <LogIn className="w-3.5 h-3.5" />
-            Continue with Google
-          </button>
         </div>
       </div>
     </div>

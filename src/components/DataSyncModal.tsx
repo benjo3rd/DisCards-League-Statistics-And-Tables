@@ -212,15 +212,11 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
                   <div className="text-xs font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
                     {isAdmin ? (
                       <span>
-                        Owner signed in:{' '}
-                        <span className="text-white font-semibold">{authEmail}</span> — edits
+                        <span className="text-white font-semibold">Owner signed in</span> — edits
                         auto-sync to Supabase.
                       </span>
                     ) : authEmail ? (
-                      <span>
-                        Signed in as <span className="text-white">{authEmail}</span> (Public
-                        Read-Only).
-                      </span>
+                      <span>Signed in (Public Read-Only).</span>
                     ) : (
                       <span>
                         Viewing in Public Read-Only mode. Sign in as owner to save edits to cloud.
@@ -282,12 +278,6 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
                       {cloudMessage}
                     </div>
                   )}
-
-                  <p className="text-[11px] leading-relaxed" style={{ color: 'var(--sw-muted)' }}>
-                    Using Google sign-in on Vercel? Add your{' '}
-                    <span className="font-mono-tech text-white">https://your-app.vercel.app</span>{' '}
-                    URL under Supabase Dashboard → Authentication → URL Configuration → Redirect URLs.
-                  </p>
                 </>
               )}
             </div>
