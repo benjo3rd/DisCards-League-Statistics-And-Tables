@@ -182,12 +182,16 @@ export interface ModelHyperparams {
   formMomentumWeight: number;
   /** Luck regression weight on (actualPPG - gdImpliedPPG): negative = mean reversion, positive = clinical persistence */
   reversionWeight: number;
+  /** Archive-fitted PPG gained per +1.0 Goal Difference per match (default 0.56) */
+  gdToPpgSlope: number;
   logisticScale: number;
   /** Hierarchical per-season latent team-strength shock standard deviation */
   seasonVolatility: number;
   drawRate: number;
   promotedBoost: number;
   relegatedPenalty: number;
+  /** Learned sensitivity of promotion/relegation adjustment to finish margin & prior Elite pedigree */
+  transitionMarginScale: number;
   heistLogisticScale: number;
   sprunkLogisticScale: number;
   cupPedigreeScale: number;
@@ -228,11 +232,13 @@ export const DEFAULT_MODEL_HYPERPARAMS: ModelHyperparams = {
   cupEloWeight: 0.24,
   formMomentumWeight: 0.1,
   reversionWeight: -1.4,
+  gdToPpgSlope: 0.56,
   logisticScale: 10.6,
   seasonVolatility: 2.8,
   drawRate: 0.26,
   promotedBoost: 1.0,
   relegatedPenalty: 0.6,
+  transitionMarginScale: 0.75,
   heistLogisticScale: 12.2,
   sprunkLogisticScale: 14.2,
   cupPedigreeScale: 0.95,
@@ -262,6 +268,8 @@ export interface ModelCalibrationSummary {
   evaluatedClubSeasons: number;
   evaluatedCupSamples: number;
   empiricalDrawRate: number | null;
+  empiricalGdToPpgSlope: number | null;
+  gdToPpgR2: number | null;
   baselinePtsMae: number;
   calibratedPtsMae: number;
   baselinePtsRmse: number;
@@ -294,6 +302,20 @@ export interface ModelCalibrationSummary {
   cupAudit: CupBacktestAudit[];
 }
 
+export type SeasonLifecycleStatus = 'upcoming' | 'in_progress' | 'completed';
+
+export interface SeasonCompletionInfo {
+  seasonIndex: number;
+  hasElite: boolean;
+  hasGellhorn: boolean;
+  hasHeist: boolean;
+  hasSprunk: boolean;
+  hasAnyActivity: boolean;
+  completedCount: number;
+  isComplete: boolean;
+  status: SeasonLifecycleStatus;
+}
+
 export interface PreSeasonForecastResult {
   hasEnoughData: boolean;
   targetSeasonIndex: number;
@@ -301,6 +323,8 @@ export interface PreSeasonForecastResult {
   isUpcomingSeason: boolean;
   latestLoggedSeasonIndex: number;
   availableTargetSeasons: number[];
+  targetCompletion: SeasonCompletionInfo;
+  seasonCompletions: Record<number, SeasonCompletionInfo>;
   simulations: number;
   eliteMatchesPerSeason: number;
   gellhornMatchesPerSeason: number;
@@ -470,35 +494,79 @@ export function parseIntSafe(val: string | number | undefined): number {
   return parseInt(String(val ?? '').replace('+', '').trim(), 10) || 0;
 }
 
+export function getSeasonCompletionInfo(
+  state: AppState,
+  seasonIndex: number
+): SeasonCompletionInfo {
+  const hasElite = Boolean(
+    state.premierData[seasonIndex]?.[1]?.trim() ||
+      state.fullTables?.[`premier_${seasonIndex}`]?.rows?.length
+  );
+  const hasGellhorn = Boolean(
+    state.championshipData[seasonIndex]?.[1]?.trim() ||
+      state.fullTables?.[`championship_${seasonIndex}`]?.rows?.length
+  );
+  const hasHeist = Boolean(state.uclData[seasonIndex]?.[1]?.trim());
+  const hasSprunk = Boolean(state.cupData[seasonIndex]?.[1]?.trim());
+  const hasRel = Boolean(state.relegationData[seasonIndex]?.[1]?.trim());
+  const hasUclArc = Boolean(
+    state.cupTournaments?.[`ucl_${seasonIndex}`]?.rounds?.length ||
+      state.cupTournaments?.[`ucl_${seasonIndex}`]?.groups?.length
+  );
+  const hasCupArc = Boolean(
+    state.cupTournaments?.[`cup_${seasonIndex}`]?.rounds?.length ||
+      state.cupTournaments?.[`cup_${seasonIndex}`]?.groups?.length
+  );
+
+  const completedCount =
+    (hasElite ? 1 : 0) + (hasGellhorn ? 1 : 0) + (hasHeist ? 1 : 0) + (hasSprunk ? 1 : 0);
+  const isComplete = completedCount === 4;
+  const hasAnyActivity =
+    completedCount > 0 || hasRel || hasUclArc || hasCupArc;
+  const status: SeasonLifecycleStatus = isComplete
+    ? 'completed'
+    : hasAnyActivity
+      ? 'in_progress'
+      : 'upcoming';
+
+  return {
+    seasonIndex,
+    hasElite,
+    hasGellhorn,
+    hasHeist,
+    hasSprunk,
+    hasAnyActivity,
+    completedCount,
+    isComplete,
+    status,
+  };
+}
+
+/**
+ * Returns the highest season index where all 4 competitions (Vice City Elite,
+ * Port Gellhorn Regional, Leonida State Heist, and Sprunk Cup) are logged.
+ * Falls back to the highest season with a league result only if no season in
+ * the archive has all 4 competitions logged yet.
+ */
+export function getLatestCompletedSeasonIndex(state: AppState): number {
+  let latestComplete = -1;
+  let latestLeague = -1;
+  for (let i = 0; i < 100; i++) {
+    const info = getSeasonCompletionInfo(state, i);
+    if (info.isComplete) {
+      latestComplete = i;
+    }
+    if (info.hasElite || info.hasGellhorn) {
+      latestLeague = i;
+    }
+  }
+  return latestComplete >= 0 ? latestComplete : latestLeague;
+}
+
 export function getLatestLoggedSeasonIndex(state: AppState): number {
   let latest = -1;
   for (let i = 0; i < 100; i++) {
-    const hasPrem = Boolean(state.premierData[i]?.[1]?.trim());
-    const hasChamp = Boolean(state.championshipData[i]?.[1]?.trim());
-    const hasRel = Boolean(state.relegationData[i]?.[1]?.trim());
-    const hasUcl = Boolean(state.uclData[i]?.[1]?.trim());
-    const hasCup = Boolean(state.cupData[i]?.[1]?.trim());
-    const hasPremFull = Boolean(state.fullTables?.[`premier_${i}`]?.rows?.length);
-    const hasChampFull = Boolean(state.fullTables?.[`championship_${i}`]?.rows?.length);
-    const hasUclArc = Boolean(
-      state.cupTournaments?.[`ucl_${i}`]?.rounds?.length ||
-        state.cupTournaments?.[`ucl_${i}`]?.groups?.length
-    );
-    const hasCupArc = Boolean(
-      state.cupTournaments?.[`cup_${i}`]?.rounds?.length ||
-        state.cupTournaments?.[`cup_${i}`]?.groups?.length
-    );
-    if (
-      hasPrem ||
-      hasChamp ||
-      hasRel ||
-      hasUcl ||
-      hasCup ||
-      hasPremFull ||
-      hasChampFull ||
-      hasUclArc ||
-      hasCupArc
-    ) {
+    if (getSeasonCompletionInfo(state, i).hasAnyActivity) {
       latest = i;
     }
   }
@@ -1749,9 +1817,10 @@ export function scoreClubProfiles(
     }
 
     if (latestRec) {
-      // Expected PPG implied by goal difference per match (~0.56 PPG per +1 GD/match in football)
+      // Expected PPG implied by goal difference per match (archive-calibrated slope)
       const gdImpliedPpg =
-        latestRec.seasonMeanPpg + 0.56 * (latestRec.gdPerMatch - latestRec.seasonMeanGd);
+        latestRec.seasonMeanPpg +
+        params.gdToPpgSlope * (latestRec.gdPerMatch - latestRec.seasonMeanGd);
       const luckResidual = Math.max(-0.65, Math.min(0.65, latestRec.ppg - gdImpliedPpg));
       const latestRecency = Math.pow(
         params.recencyDecay,
@@ -1797,7 +1866,8 @@ export function scoreClubProfiles(
       const age = Math.max(1, targetSeasonIndex - rec.seasonIndex);
       const fw = Math.pow(0.42, age - 1) * (rec.source === 'fulltable' ? 1.0 : 0.85);
       const tierBase = rec.tier === 'premier' ? 71.0 : gellhornBase;
-      const gdImplied = rec.seasonMeanPpg + 0.56 * (rec.gdPerMatch - rec.seasonMeanGd);
+      const gdImplied =
+        rec.seasonMeanPpg + params.gdToPpgSlope * (rec.gdPerMatch - rec.seasonMeanGd);
       const blendedPpg = rec.ppg * 0.55 + gdImplied * 0.45;
       const sc =
         tierBase +
@@ -1888,14 +1958,78 @@ export function computeLeagueExpertRatings(
   let momentum = prof ? prof.recentLeaguePower : defaultBase;
   let sigma = prof ? prof.ratingUncertainty : 4.8;
 
+  const latestRec = prof && prof.history.length > 0 ? prof.history[prof.history.length - 1] : null;
+  const priorEliteSeasons = prof
+    ? prof.history.filter((h) => h.tier === 'premier').length
+    : 0;
+
   if (league === 'premier' && origin === 'promoted') {
-    multiSeason = Math.min(multiSeason + params.promotedBoost, 76.5);
-    momentum = Math.min(momentum + params.promotedBoost * 1.1, 77.5);
-    sigma = Math.min(6.4, Math.round((sigma + 0.85) * 10) / 10);
+    const promoRankFactor =
+      latestRec?.tier === 'championship'
+        ? latestRec.pos === 1
+          ? 0.65
+          : latestRec.pos === 2
+            ? 0.05
+            : -0.55
+        : 0;
+    const promoMarginFactor =
+      latestRec?.tier === 'championship'
+        ? Math.max(
+            -0.85,
+            Math.min(
+              1.45,
+              (latestRec.ppg - latestRec.seasonMeanPpg) * 1.4 +
+                (latestRec.gdPerMatch - latestRec.seasonMeanGd) * 0.55 -
+                0.55
+            )
+          )
+        : 0;
+    const eliteExpBonus = Math.min(0.95, priorEliteSeasons * 0.35);
+    const totalBoost =
+      params.promotedBoost +
+      params.transitionMarginScale * (promoRankFactor + promoMarginFactor + eliteExpBonus);
+
+    multiSeason = Math.min(multiSeason + totalBoost, 78.5);
+    momentum = Math.min(momentum + totalBoost * 1.08, 79.5);
+    const promoSigmaBump =
+      priorEliteSeasons > 0 ? 0.55 : latestRec?.pos === 1 ? 0.75 : 1.05;
+    sigma = Math.min(6.4, Math.round((sigma + promoSigmaBump) * 10) / 10);
   } else if (league === 'championship' && origin === 'relegated') {
-    multiSeason = Math.min(Math.max(multiSeason - params.relegatedPenalty, gellhornBase + 1.2), 74.5);
-    momentum = Math.min(Math.max(momentum - params.relegatedPenalty, gellhornBase + 0.8), 74.5);
-    sigma = Math.min(6.2, Math.round((sigma + 0.65) * 10) / 10);
+    const slotsFromBottom =
+      latestRec?.tier === 'premier' ? Math.max(0, latestRec.totalTeams - latestRec.pos) : 1;
+    const relPosFactor =
+      latestRec?.tier === 'premier'
+        ? slotsFromBottom >= 2
+          ? 0.55
+          : slotsFromBottom === 1
+            ? 0.0
+            : -0.6
+        : 0;
+    const relMarginFactor =
+      latestRec?.tier === 'premier'
+        ? Math.max(
+            -1.1,
+            Math.min(
+              0.8,
+              (latestRec.ppg - latestRec.seasonMeanPpg) * 1.15 +
+                (latestRec.gdPerMatch - latestRec.seasonMeanGd) * 0.4 +
+                0.45
+            )
+          )
+        : 0;
+    const pedigreeBuffer =
+      Math.min(
+        0.85,
+        Math.max(0, priorEliteSeasons - 1) * 0.25 + (prof?.eliteTitles ?? 0) * 0.35
+      ) - (prof && prof.formDelta < -2.5 ? 0.45 : 0);
+    const netShift =
+      -params.relegatedPenalty +
+      params.transitionMarginScale * (relPosFactor + relMarginFactor + pedigreeBuffer);
+
+    multiSeason = Math.min(Math.max(multiSeason + netShift, gellhornBase + 0.5), 76.5);
+    momentum = Math.min(Math.max(momentum + netShift, gellhornBase + 0.3), 76.5);
+    const relSigmaBump = priorEliteSeasons >= 3 ? 0.5 : 0.75;
+    sigma = Math.min(6.2, Math.round((sigma + relSigmaBump) * 10) / 10);
   }
 
   // Parity expert shrinks extreme spread back toward the division mean

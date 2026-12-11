@@ -1213,6 +1213,7 @@ export default function App() {
                 state={appState}
                 compactTables={displayPrefs.compactTables}
                 isMobile={isMobileUI}
+                canEdit={canEdit}
                 onInspectClub={handleInspectClub}
                 onOpenSeasonSummary={handleOpenSeasonSummary}
               />

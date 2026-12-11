@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Check,
   ChevronDown,
   ChevronRight,
+  Clock,
   RefreshCw,
   Search,
   SlidersHorizontal,
@@ -27,6 +29,7 @@ interface PredictionsViewProps {
   state: AppState;
   compactTables?: boolean;
   isMobile?: boolean;
+  canEdit?: boolean;
   onInspectClub: (clubName: string) => void;
   onOpenSeasonSummary: (seasonIndex: number) => void;
 }
@@ -51,6 +54,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
   state,
   compactTables = false,
   isMobile = false,
+  canEdit = false,
   onInspectClub,
   onOpenSeasonSummary,
 }) => {
@@ -66,10 +70,11 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
   const [expandedClub, setExpandedClub] = useState<string | null>(null);
   const [showModelInfo, setShowModelInfo] = useState(false);
   const [useSelfCalibration, setUseSelfCalibration] = useState(true);
+  const effectiveSelfCalibration = canEdit ? useSelfCalibration : true;
 
   const forecast = useMemo(
-    () => computePreSeasonForecast(state, selectedSeason, simSeed, useSelfCalibration),
-    [state, selectedSeason, simSeed, useSelfCalibration]
+    () => computePreSeasonForecast(state, selectedSeason, simSeed, effectiveSelfCalibration),
+    [state, selectedSeason, simSeed, effectiveSelfCalibration]
   );
 
   const overUnder = useMemo(
@@ -78,9 +83,9 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
         state,
         overUnderLeague,
         overUnderScope === null ? -1 : overUnderScope,
-        useSelfCalibration
+        effectiveSelfCalibration
       ),
-    [state, overUnderLeague, overUnderScope, useSelfCalibration]
+    [state, overUnderLeague, overUnderScope, effectiveSelfCalibration]
   );
 
   const filteredPowerRows = useMemo(() => {
@@ -168,6 +173,10 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
   const fullLeagueCount =
     leagueTab === 'premier' ? forecast.eliteTable.length : forecast.gellhornTable.length;
+  const showLeagueActuals =
+    leagueTab === 'premier'
+      ? forecast.targetCompletion.hasElite
+      : forecast.targetCompletion.hasGellhorn;
 
   const renderPositionDistributionStrip = (row: ProjectedLeagueRow) => {
     const n = row.posDistribution.length;
@@ -207,6 +216,10 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
     const accent = cupId === 'heist' ? '#fbbf24' : 'var(--sw-promo)';
     const actualWinner =
       cupId === 'heist' ? forecast.actualHeistWinner : forecast.actualSprunkWinner;
+    const showCupActuals =
+      cupId === 'heist'
+        ? forecast.targetCompletion.hasHeist
+        : forecast.targetCompletion.hasSprunk;
     const cupFormat = cupId === 'heist' ? forecast.heistFormat : forecast.sprunkFormat;
 
     return (
@@ -429,7 +442,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 </span>
               )}
 
-              {!forecast.isUpcomingSeason && actualWinner && (
+              {showCupActuals && actualWinner && (
                 <button
                   type="button"
                   onClick={() => onOpenSeasonSummary(forecast.targetSeasonIndex)}
@@ -540,7 +553,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                         <span>SF {formatPct(row.semiPct)}</span>
                         <span>·</span>
                         <span className="text-white/90">FIN {formatPct(row.finalPct)}</span>
-                        {!forecast.isUpcomingSeason && row.actualResult && (
+                        {showCupActuals && row.actualResult && (
                           <>
                             <span>·</span>
                             <span
@@ -584,7 +597,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   >
                     {compactTables ? 'WIN %' : 'WIN TROPHY %'}
                   </th>
-                  {!forecast.isUpcomingSeason && (
+                  {showCupActuals && (
                     <th className={`py-2.5 ${compactTables ? 'px-2.5' : 'px-4'} text-right`}>
                       {compactTables ? 'ACT' : 'ACTUAL'}
                     </th>
@@ -597,12 +610,12 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                     <td
                       colSpan={
                         compactTables
-                          ? forecast.isUpcomingSeason
-                            ? 6
-                            : 7
-                          : forecast.isUpcomingSeason
-                          ? 9
-                          : 10
+                          ? showCupActuals
+                            ? 7
+                            : 6
+                          : showCupActuals
+                          ? 10
+                          : 9
                       }
                       className="py-10 text-center text-xs"
                       style={{ color: 'var(--sw-muted)' }}
@@ -748,7 +761,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             </span>
                           </div>
                         </td>
-                        {!forecast.isUpcomingSeason && (
+                        {showCupActuals && (
                           <td className={`py-2.5 ${compactTables ? 'px-2.5' : 'px-4'} text-right text-xs font-bold whitespace-nowrap`}>
                             {row.actualResult === 'winner' ? (
                               <span style={{ color: accent }}>{compactTables ? 'W' : 'Winner'}</span>
@@ -833,10 +846,16 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                     className="sw-input px-2.5 py-1.5 text-xs font-semibold"
                   >
                     {[...forecast.availableTargetSeasons].reverse().map((sIdx) => {
-                      const upcoming = sIdx > forecast.latestLoggedSeasonIndex;
+                      const comp = forecast.seasonCompletions[sIdx];
+                      const statusLabel =
+                        comp?.status === 'completed'
+                          ? 'Historical Backtest'
+                          : comp?.status === 'in_progress'
+                            ? `In Progress (${comp.completedCount}/4)`
+                            : 'Upcoming Pre-Season';
                       return (
                         <option key={sIdx} value={sIdx}>
-                          Season {sIdx + 1} · {upcoming ? 'Upcoming Pre-Season' : 'Historical Backtest'}
+                          Season {sIdx + 1} · {statusLabel}
                         </option>
                       );
                     })}
@@ -857,24 +876,66 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               </>
             )}
 
-            <button
-              type="button"
-              onClick={() => setShowModelInfo((v) => !v)}
-              aria-expanded={showModelInfo}
-              className={`sw-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap ${
-                showModelInfo ? 'bg-white text-[var(--sw-on-primary)] border-white' : ''
-              }`}
-              title="Inspect self-calibrating model weights and walk-forward backtest accuracy"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-              {forecast.calibration.isCalibrated && useSelfCalibration
-                ? `Auto-Tuned (${forecast.calibration.evaluatedSeasons}S)`
-                : 'Model'}
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setShowModelInfo((v) => !v)}
+                aria-expanded={showModelInfo}
+                className={`sw-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap ${
+                  showModelInfo ? 'bg-white text-[var(--sw-on-primary)] border-white' : ''
+                }`}
+                title="Inspect self-calibrating model weights and walk-forward backtest accuracy"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                {forecast.calibration.isCalibrated && useSelfCalibration
+                  ? `Auto-Tuned (${forecast.calibration.evaluatedSeasons}S)`
+                  : 'Model'}
+              </button>
+            )}
           </div>
         </div>
 
-        {showModelInfo && (
+        {/* Compact 4-Competition Completion Strip while the active season is still In Progress */}
+        {viewMode !== 'overunder' &&
+          viewMode !== 'midseason' &&
+          forecast.hasEnoughData &&
+          forecast.targetCompletion.status === 'in_progress' && (
+            <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 font-mono-tech text-[11px]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-bold uppercase tracking-wider text-white">
+                  {forecast.targetSeasonLabel} In Progress ({forecast.targetCompletion.completedCount}/4)
+                </span>
+                {(
+                  [
+                    { label: 'Elite', done: forecast.targetCompletion.hasElite },
+                    { label: 'Gellhorn', done: forecast.targetCompletion.hasGellhorn },
+                    { label: 'State Heist', done: forecast.targetCompletion.hasHeist },
+                    { label: 'Sprunk Cup', done: forecast.targetCompletion.hasSprunk },
+                  ] as const
+                ).map((item) => (
+                  <span
+                    key={item.label}
+                    className="inline-flex items-center gap-1 whitespace-nowrap"
+                    style={{
+                      color: item.done ? 'var(--sw-promo)' : 'var(--sw-muted)',
+                    }}
+                  >
+                    {item.done ? (
+                      <Check className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <Clock className="w-3 h-3 shrink-0 opacity-70" />
+                    )}
+                    <span className={item.done ? 'font-semibold' : ''}>{item.label}</span>
+                  </span>
+                ))}
+              </div>
+              <span style={{ color: 'var(--sw-muted)' }}>
+                Becomes Historical Backtest once all 4 finish
+              </span>
+            </div>
+          )}
+
+        {canEdit && showModelInfo && (
           <div className="pt-3.5 border-t border-white/10 font-mono-tech text-xs space-y-4">
             {/* Top Calibration Mode & Backtest Summary Row */}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -894,6 +955,14 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                       ) with zero future leakage · Draw rate {(forecast.calibration.params.drawRate * 100).toFixed(1)}%
                       {forecast.calibration.empiricalDrawRate !== null
                         ? ` (raw ${(forecast.calibration.empiricalDrawRate * 100).toFixed(1)}%)`
+                        : ''}
+                      {' · '}GD→PPG {forecast.calibration.params.gdToPpgSlope.toFixed(2)}
+                      {forecast.calibration.empiricalGdToPpgSlope !== null
+                        ? ` (raw ${forecast.calibration.empiricalGdToPpgSlope.toFixed(2)}${
+                            forecast.calibration.gdToPpgR2 !== null
+                              ? `, R²=${forecast.calibration.gdToPpgR2.toFixed(2)}`
+                              : ''
+                          })`
                         : ''}
                       .
                     </>
@@ -1498,15 +1567,16 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 </ul>
               </div>
               <div className="space-y-1">
-                <div className="text-white font-semibold">How Adaptive Engine v3 Works:</div>
+                <div className="text-white font-semibold">How Adaptive Engine v4 Works:</div>
                 <p>
                   Runs competing forecasting experts simultaneously—League Power, decoupled Pure Cup
                   Specialist Elo (never reset by league standings), Recent Momentum, and Flat
                   Parity—and continuously shifts weight over a 2–4 season horizon based on strict
                   out-of-sample accuracy across league tables, group exits, knockout ties, and
-                  trophy winners. Independent per-match chaos shocks prevent overconfident cup
-                  favorites while automatically swinging back to league strength whenever league
-                  dominance returns.
+                  trophy winners. Empirically fits the archive&apos;s own GD→PPG scoring curve, scales
+                  promotion and relegation transitions by finish margin and prior Elite pedigree,
+                  and applies independent per-match chaos shocks to prevent overconfident cup
+                  favorites.
                 </p>
               </div>
             </div>
@@ -1906,7 +1976,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             {leagueTab === 'premier' ? 'Rel' : 'Bot3'}{' '}
                             {formatPct(row.relegationPct)}
                           </span>
-                          {!forecast.isUpcomingSeason && row.actualPos !== null && (
+                          {showLeagueActuals && row.actualPos !== null && (
                             <>
                               <span>·</span>
                               <span className="text-white font-semibold">
@@ -2021,7 +2091,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   {!compactTables && (
                     <th className="py-2.5 px-4 text-right w-40">FINISH SPREAD</th>
                   )}
-                  {!forecast.isUpcomingSeason && (
+                  {showLeagueActuals && (
                     <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-4'} text-right`}>
                       {compactTables ? 'ACT' : 'ACTUAL'}
                     </th>
@@ -2034,12 +2104,12 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                     <td
                       colSpan={
                         compactTables
-                          ? forecast.isUpcomingSeason
-                            ? 7
-                            : 8
-                          : forecast.isUpcomingSeason
-                          ? 8
-                          : 9
+                          ? showLeagueActuals
+                            ? 8
+                            : 7
+                          : showLeagueActuals
+                          ? 9
+                          : 8
                       }
                       className="py-10 text-center text-xs"
                       style={{ color: 'var(--sw-muted)' }}
@@ -2265,7 +2335,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             </td>
                           )}
 
-                          {!forecast.isUpcomingSeason && (
+                          {showLeagueActuals && (
                             <td className={`py-2.5 ${compactTables ? 'px-2' : 'px-4'} text-right text-xs whitespace-nowrap`}>
                               {row.actualPos !== null ? (
                                 <span className="text-white font-semibold">
@@ -2290,12 +2360,12 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             <td
                               colSpan={
                                 compactTables
-                                  ? forecast.isUpcomingSeason
-                                    ? 7
-                                    : 8
-                                  : forecast.isUpcomingSeason
-                                  ? 8
-                                  : 9
+                                  ? showLeagueActuals
+                                    ? 8
+                                    : 7
+                                  : showLeagueActuals
+                                  ? 9
+                                  : 8
                               }
                               className="px-4 sm:px-6 py-4"
                             >
@@ -3641,7 +3711,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
           state={state}
           compactTables={compactTables}
           isMobile={isMobile}
-          useSelfCalibration={useSelfCalibration}
+          useSelfCalibration={effectiveSelfCalibration}
           onInspectClub={onInspectClub}
         />
       ) : viewMode === 'heist' ? (

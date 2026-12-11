@@ -12,7 +12,9 @@ import {
   detectCupFormat,
   getActualLeagueResults,
   getEffectiveDivisionRatingAndSigma,
+  getLatestCompletedSeasonIndex,
   getLatestLoggedSeasonIndex,
+  getSeasonCompletionInfo,
   inferDivisionLineups,
   normalCdf,
   sampleGaussian,
@@ -37,6 +39,8 @@ import {
   type ProjectedLeagueRow,
   type RatingBreakdown,
   type SeasonBacktestAudit,
+  type SeasonCompletionInfo,
+  type SeasonLifecycleStatus,
 } from './predictionCore';
 
 export {
@@ -62,6 +66,8 @@ export {
   type ProjectedLeagueRow,
   type RatingBreakdown,
   type SeasonBacktestAudit,
+  type SeasonCompletionInfo,
+  type SeasonLifecycleStatus,
 };
 
 /* ============================================================================
@@ -127,7 +133,7 @@ interface FoldEvalMetrics {
 const CALIBRATION_CACHE = new Map<string, ModelCalibrationSummary>();
 
 function buildCalibrationFingerprint(state: AppState, cutoffSeasonIndex: number): string {
-  const parts: string[] = [`v3:c:${cutoffSeasonIndex}`];
+  const parts: string[] = [`v4:c:${cutoffSeasonIndex}`];
   for (let s = 0; s < cutoffSeasonIndex; s++) {
     const pf = state.fullTables?.[`premier_${s}`];
     if (pf) {
@@ -926,6 +932,8 @@ function buildLearnedInsights(
   heistConfig: CupCalibrationConfig,
   sprunkConfig: CupCalibrationConfig,
   empiricalDrawRate: number | null,
+  empiricalGdToPpgSlope: number | null,
+  gdToPpgR2: number | null,
   evaluatedSeasons: number,
   errorReductionPct: number,
   brierReductionPct: number,
@@ -974,13 +982,30 @@ function buildLearnedInsights(
     );
   }
 
-  if (params.gdWeight >= DEFAULT_MODEL_HYPERPARAMS.gdWeight + 0.55) {
+  if (
+    empiricalGdToPpgSlope !== null &&
+    Math.abs(params.gdToPpgSlope - DEFAULT_MODEL_HYPERPARAMS.gdToPpgSlope) >= 0.03
+  ) {
+    insights.push(
+      `Archive GD→PPG curve auto-fitted to ${params.gdToPpgSlope.toFixed(2)} pts per +1 GD/match${
+        gdToPpgR2 !== null ? ` (R²=${gdToPpgR2.toFixed(2)})` : ''
+      } vs 0.56 baseline.`
+    );
+  } else if (params.gdWeight >= DEFAULT_MODEL_HYPERPARAMS.gdWeight + 0.55) {
     insights.push(
       `Goal difference strongly outperforms raw points for forecasting next season (${params.gdWeight.toFixed(1)} GD weight, luck reversion ${params.reversionWeight.toFixed(1)}).`
     );
   } else if (empiricalDrawRate !== null && Math.abs(empiricalDrawRate - DEFAULT_MODEL_HYPERPARAMS.drawRate) >= 0.025) {
     insights.push(
       `Empirical draw rate calibrated to ${(params.drawRate * 100).toFixed(1)}% (raw ${(empiricalDrawRate * 100).toFixed(1)}%).`
+    );
+  }
+
+  if (Math.abs(params.transitionMarginScale - DEFAULT_MODEL_HYPERPARAMS.transitionMarginScale) >= 0.22) {
+    insights.push(
+      params.transitionMarginScale > DEFAULT_MODEL_HYPERPARAMS.transitionMarginScale
+        ? `Promotion/relegation margin carries over strongly (${params.transitionMarginScale.toFixed(2)}× scale — runaway Gellhorn champs & narrow drops separate sharply).`
+        : `Promotion/relegation margin compressed (${params.transitionMarginScale.toFixed(2)}× scale — newly promoted & relegated sides cluster closer together).`
     );
   }
 
@@ -1013,14 +1038,14 @@ function buildParamDeltas(params: ModelHyperparams): CalibratedParamDelta[] {
     { key: 'seasonVolatility', label: 'Season Shock (±σ)', decimals: 1 },
     { key: 'ppgWeight', label: 'PPG Weight', decimals: 1 },
     { key: 'gdWeight', label: 'GD Signal', decimals: 1 },
+    { key: 'gdToPpgSlope', label: 'GD→PPG Slope', decimals: 2 },
+    { key: 'transitionMarginScale', label: 'Promo/Rel Margin', decimals: 2, suffix: '×' },
     { key: 'tierGap', label: 'Division Gap', decimals: 1, suffix: ' pts' },
     { key: 'drawRate', label: 'Draw Rate', decimals: 1, suffix: '%', scale: 100 },
     { key: 'heistMatchChaos', label: 'Heist Chaos (±σ)', decimals: 1 },
     { key: 'sprunkMatchChaos', label: 'Sprunk Chaos (±σ)', decimals: 1 },
     { key: 'heistTierGapScale', label: 'Heist Tier Gap', decimals: 0, suffix: '%', scale: 100 },
     { key: 'sprunkTierGapScale', label: 'Sprunk Tier Gap', decimals: 0, suffix: '%', scale: 100 },
-    { key: 'heistProbTemp', label: 'Heist Flatness', decimals: 2, suffix: '×' },
-    { key: 'sprunkProbTemp', label: 'Sprunk Flatness', decimals: 2, suffix: '×' },
   ];
 
   return defs.map((d) => {
@@ -1054,6 +1079,8 @@ export function calibratePredictionModel(
       evaluatedClubSeasons: 0,
       evaluatedCupSamples: 0,
       empiricalDrawRate: null,
+      empiricalGdToPpgSlope: null,
+      gdToPpgR2: null,
       baselinePtsMae: 0,
       calibratedPtsMae: 0,
       baselinePtsRmse: 0,
@@ -1090,20 +1117,49 @@ export function calibratePredictionModel(
   const cached = CALIBRATION_CACHE.get(fingerprint);
   if (cached) return cached;
 
-  // 1. Empirical draw rate strictly < cutoffSeasonIndex
+  // 1. Empirical draw rate & ridge-shrunk GD-to-PPG scoring slope strictly < cutoffSeasonIndex
   let totalDraws = 0;
   let totalMp = 0;
+  let gdSxx = 0;
+  let gdSxy = 0;
+  let gdSyy = 0;
+  let gdSampleCount = 0;
+
   for (let s = 0; s < cutoffSeasonIndex; s++) {
     for (const lg of ['premier', 'championship'] as const) {
       const ft = state.fullTables?.[`${lg}_${s}`];
       if (!ft?.rows?.length) continue;
+
+      const ptsList: number[] = [];
+      const gdList: number[] = [];
       ft.rows.forEach((r) => {
         const mp = r.mp || r.w + r.d + r.l;
-        if (mp > 0 && r.d >= 0) {
-          totalDraws += r.d;
-          totalMp += mp;
+        if (mp > 0) {
+          if (r.d >= 0) {
+            totalDraws += r.d;
+            totalMp += mp;
+          }
+          const pts = r.pts > 0 || (r.w === 0 && r.d === 0) ? r.pts : r.w * 3 + r.d;
+          const gdVal = parseStatNumber(r.gd);
+          if (gdVal !== null) {
+            ptsList.push(pts / mp);
+            gdList.push(gdVal / mp);
+          }
         }
       });
+
+      if (ptsList.length >= 6) {
+        const meanP = ptsList.reduce((a, b) => a + b, 0) / ptsList.length;
+        const meanG = gdList.reduce((a, b) => a + b, 0) / gdList.length;
+        for (let k = 0; k < ptsList.length; k++) {
+          const dx = gdList[k] - meanG;
+          const dy = ptsList[k] - meanP;
+          gdSxx += dx * dx;
+          gdSxy += dx * dy;
+          gdSyy += dy * dy;
+          gdSampleCount++;
+        }
+      }
     }
   }
   const empiricalDrawRate = totalMp >= 20 ? totalDraws / totalMp : null;
@@ -1114,6 +1170,20 @@ export function calibratePredictionModel(
           Math.min(0.35, (totalDraws + 70 * DEFAULT_MODEL_HYPERPARAMS.drawRate) / (totalMp + 70))
         )
       : DEFAULT_MODEL_HYPERPARAMS.drawRate;
+
+  const empiricalGdToPpgSlope =
+    gdSampleCount >= 16 && gdSxx > 0.5 ? gdSxy / gdSxx : null;
+  const gdToPpgR2 =
+    empiricalGdToPpgSlope !== null && gdSyy > 1e-6
+      ? Math.max(0, Math.min(1, (gdSxy * gdSxy) / (gdSxx * gdSyy)))
+      : null;
+  const calibratedGdToPpgSlope =
+    empiricalGdToPpgSlope !== null
+      ? Math.max(
+          0.32,
+          Math.min(0.88, (gdSxy + 12 * DEFAULT_MODEL_HYPERPARAMS.gdToPpgSlope) / (gdSxx + 12))
+        )
+      : DEFAULT_MODEL_HYPERPARAMS.gdToPpgSlope;
 
   // 2. Build strict Leave-Future-Out walk-forward folds for Leagues, Heist, and Sprunk
   const folds: CalibrationLeagueFold[] = [];
@@ -1316,6 +1386,7 @@ export function calibratePredictionModel(
     const fallbackParams: ModelHyperparams = {
       ...DEFAULT_MODEL_HYPERPARAMS,
       drawRate: Math.round(calibratedDrawRate * 1000) / 1000,
+      gdToPpgSlope: Math.round(calibratedGdToPpgSlope * 1000) / 1000,
     };
     const heistCal = calibrateSingleCupCompetition('heist', heistMatchSamples, heistSeasonFolds, fallbackParams);
     const sprunkCal = calibrateSingleCupCompetition('sprunk', sprunkMatchSamples, sprunkSeasonFolds, fallbackParams);
@@ -1324,12 +1395,14 @@ export function calibratePredictionModel(
     );
     return {
       enabled: true,
-      isCalibrated: empiricalDrawRate !== null || totalCupSamples >= 2,
+      isCalibrated: empiricalDrawRate !== null || empiricalGdToPpgSlope !== null || totalCupSamples >= 2,
       cutoffSeasonIndex,
       evaluatedSeasons: evaluatedSeasonSet.size,
       evaluatedClubSeasons: 0,
       evaluatedCupSamples: totalCupSamples,
       empiricalDrawRate,
+      empiricalGdToPpgSlope,
+      gdToPpgR2,
       baselinePtsMae: 0,
       calibratedPtsMae: 0,
       baselinePtsRmse: 0,
@@ -1368,6 +1441,7 @@ export function calibratePredictionModel(
   const bestParams: ModelHyperparams = {
     ...DEFAULT_MODEL_HYPERPARAMS,
     drawRate: Math.round(calibratedDrawRate * 1000) / 1000,
+    gdToPpgSlope: Math.round(calibratedGdToPpgSlope * 1000) / 1000,
   };
   let bestLeagueWeights: LeagueExpertWeights = { ...DEFAULT_LEAGUE_EXPERT_WEIGHTS };
   let bestEval = evaluateLeagueFoldsAnalytical(folds, bestParams, false, bestLeagueWeights);
@@ -1430,6 +1504,7 @@ export function calibratePredictionModel(
     { key: 'formMomentumWeight', min: -0.2, max: 0.32, steps: [0.09, 0.035, 0.015] },
     { key: 'promotedBoost', min: -1.8, max: 3.5, steps: [0.9, 0.35, 0.15] },
     { key: 'relegatedPenalty', min: -1.5, max: 3.0, steps: [0.8, 0.32, 0.12] },
+    { key: 'transitionMarginScale', min: 0.0, max: 1.6, steps: [0.4, 0.16, 0.06] },
   ];
 
   for (let pass = 0; pass < 3; pass++) {
@@ -1577,6 +1652,8 @@ export function calibratePredictionModel(
     evaluatedClubSeasons: finalEval.sampleCount,
     evaluatedCupSamples: totalCupSamples,
     empiricalDrawRate,
+    empiricalGdToPpgSlope,
+    gdToPpgR2,
     baselinePtsMae: Math.round(baselineEval.ptsMae * 100) / 100,
     calibratedPtsMae: Math.round(finalEval.ptsMae * 100) / 100,
     baselinePtsRmse: Math.round(baselineEval.ptsRmse * 100) / 100,
@@ -1605,6 +1682,8 @@ export function calibratePredictionModel(
       heistCal.config,
       sprunkCal.config,
       empiricalDrawRate,
+      empiricalGdToPpgSlope,
+      gdToPpgR2,
       evaluatedSeasonSet.size,
       errorReductionPct,
       brierReductionPct,
@@ -2217,7 +2296,7 @@ export function computePreSeasonForecast(
   simSeed = 0,
   useSelfCalibration = true
 ): PreSeasonForecastResult {
-  const latestLogged = getLatestLoggedSeasonIndex(state);
+  const latestCompleted = getLatestCompletedSeasonIndex(state);
   const simulations = 10000;
   const defaultFmt: CupFormatDescriptor = {
     mode: 'open_knockout',
@@ -2230,7 +2309,8 @@ export function computePreSeasonForecast(
     sourceNote: 'Default format',
   };
 
-  if (latestLogged < 0) {
+  if (latestCompleted < 0) {
+    const season0Completion = getSeasonCompletionInfo(state, 0);
     return {
       hasEnoughData: false,
       targetSeasonIndex: 0,
@@ -2238,6 +2318,8 @@ export function computePreSeasonForecast(
       isUpcomingSeason: true,
       latestLoggedSeasonIndex: -1,
       availableTargetSeasons: [],
+      targetCompletion: season0Completion,
+      seasonCompletions: {},
       simulations,
       eliteMatchesPerSeason: 19,
       gellhornMatchesPerSeason: 19,
@@ -2256,10 +2338,17 @@ export function computePreSeasonForecast(
     };
   }
 
-  const upcomingSeason = Math.min(99, latestLogged + 1);
+  const activeSeason = Math.min(99, latestCompleted + 1);
   const availableTargetSeasons: number[] = [];
-  for (let s = 1; s <= upcomingSeason; s++) {
+  const seasonCompletions: Record<number, SeasonCompletionInfo> = {};
+  for (let s = 1; s <= activeSeason; s++) {
     availableTargetSeasons.push(s);
+    const raw = getSeasonCompletionInfo(state, s);
+    // Any season at or before the latest completed season is treated as historical backtest
+    seasonCompletions[s] =
+      s <= latestCompleted
+        ? { ...raw, isComplete: true, status: 'completed' }
+        : raw;
   }
 
   const targetSeasonIndex =
@@ -2267,9 +2356,11 @@ export function computePreSeasonForecast(
     requestedTargetSeason !== null &&
     availableTargetSeasons.includes(requestedTargetSeason)
       ? requestedTargetSeason
-      : upcomingSeason;
+      : activeSeason;
 
-  const isUpcomingSeason = targetSeasonIndex > latestLogged;
+  const targetCompletion =
+    seasonCompletions[targetSeasonIndex] ?? getSeasonCompletionInfo(state, targetSeasonIndex);
+  const isUpcomingSeason = targetCompletion.status !== 'completed';
   const calibration = calibratePredictionModel(state, targetSeasonIndex, useSelfCalibration);
   const params = calibration.params;
   const profiles = buildClubProfiles(state, targetSeasonIndex, params);
@@ -2277,12 +2368,12 @@ export function computePreSeasonForecast(
   const heistFormat = detectCupFormat(state, 'ucl', targetSeasonIndex);
   const sprunkFormat = detectCupFormat(state, 'cup', targetSeasonIndex);
 
-  const actualElite = isUpcomingSeason
-    ? new Map<string, { pos: number; pts: number }>()
-    : getActualLeagueResults(state, 'premier', targetSeasonIndex);
-  const actualGellhorn = isUpcomingSeason
-    ? new Map<string, { pos: number; pts: number }>()
-    : getActualLeagueResults(state, 'championship', targetSeasonIndex);
+  const actualElite = targetCompletion.hasElite
+    ? getActualLeagueResults(state, 'premier', targetSeasonIndex)
+    : new Map<string, { pos: number; pts: number }>();
+  const actualGellhorn = targetCompletion.hasGellhorn
+    ? getActualLeagueResults(state, 'championship', targetSeasonIndex)
+    : new Map<string, { pos: number; pts: number }>();
 
   const baseSeed = (targetSeasonIndex + 1) * 7919 + simSeed * 104729 + 1337;
 
@@ -2331,16 +2422,16 @@ export function computePreSeasonForecast(
   const defendingSprunk =
     prevIdx >= 0 ? cleanClubName(state.cupData[prevIdx]?.[1], false) ?? '' : '';
 
-  const actualHeistWinner = !isUpcomingSeason
+  const actualHeistWinner = targetCompletion.hasHeist
     ? cleanClubName(state.uclData[targetSeasonIndex]?.[1], false) || null
     : null;
-  const actualHeistRunnerUp = !isUpcomingSeason
+  const actualHeistRunnerUp = targetCompletion.hasHeist
     ? cleanClubName(state.uclData[targetSeasonIndex]?.[4], false) || null
     : null;
-  const actualSprunkWinner = !isUpcomingSeason
+  const actualSprunkWinner = targetCompletion.hasSprunk
     ? cleanClubName(state.cupData[targetSeasonIndex]?.[1], false) || null
     : null;
-  const actualSprunkRunnerUp = !isUpcomingSeason
+  const actualSprunkRunnerUp = targetCompletion.hasSprunk
     ? cleanClubName(state.cupData[targetSeasonIndex]?.[4], false) || null
     : null;
 
@@ -2420,8 +2511,10 @@ export function computePreSeasonForecast(
     targetSeasonIndex,
     targetSeasonLabel: `Season ${targetSeasonIndex + 1}`,
     isUpcomingSeason,
-    latestLoggedSeasonIndex: latestLogged,
+    latestLoggedSeasonIndex: latestCompleted,
     availableTargetSeasons,
+    targetCompletion,
+    seasonCompletions,
     simulations,
     eliteMatchesPerSeason: lineups.eliteMatches,
     gellhornMatchesPerSeason: lineups.gellhornMatches,
@@ -2688,9 +2781,9 @@ export function simulateMidSeasonTable(
   useSelfCalibration = true
 ): MidSeasonForecastResult {
   const simCount = Math.max(1, Math.floor(simulations || 10000));
-  const latestLogged = getLatestLoggedSeasonIndex(state);
-  const upcomingSeason = Math.max(0, Math.min(99, latestLogged + 1));
-  const calibration = calibratePredictionModel(state, upcomingSeason, useSelfCalibration);
+  const latestCompleted = getLatestCompletedSeasonIndex(state);
+  const activeSeason = Math.max(0, Math.min(99, latestCompleted + 1));
+  const calibration = calibratePredictionModel(state, activeSeason, useSelfCalibration);
   const params = calibration.params;
 
   const cleanedRows = inputRows
@@ -2726,7 +2819,7 @@ export function simulateMidSeasonTable(
     return a.pos - b.pos;
   });
 
-  const profiles = buildClubProfiles(state, upcomingSeason, params);
+  const profiles = buildClubProfiles(state, activeSeason, params);
   const tierBase = league === 'premier' ? 71.0 : 71.0 - params.tierGap;
 
   // Build exact Pre-Season baseline map so Mid-Season aligns 1:1 with Pre-Season Expected Table
@@ -2735,15 +2828,15 @@ export function simulateMidSeasonTable(
     { powerRating: number; uncertainty: number; expectedPos: number; expectedPts: number }
   >();
   let inferredSeasonMatches = Math.max(1, n - 1);
-  if (latestLogged >= 0) {
-    const lineups = inferDivisionLineups(state, upcomingSeason);
+  if (latestCompleted >= 0) {
+    const lineups = inferDivisionLineups(state, activeSeason);
     const baseClubs = league === 'premier' ? lineups.eliteClubs : lineups.gellhornClubs;
     const baseMatches = league === 'premier' ? lineups.eliteMatches : lineups.gellhornMatches;
     if (baseClubs.length === n && baseMatches >= n - 1) {
       inferredSeasonMatches = baseMatches;
     }
     if (baseClubs.length >= 2) {
-      const baseSeed = (upcomingSeason + 1) * 7919 + 1337 + (league === 'premier' ? 17 : 53);
+      const baseSeed = (activeSeason + 1) * 7919 + 1337 + (league === 'premier' ? 17 : 53);
       const preSeasonTable = simulateLeagueTable(
         baseClubs,
         profiles,
@@ -2832,8 +2925,8 @@ export function simulateMidSeasonTable(
     const ppg = played > 0 ? currentPts / played : liveMeanPpg;
     const gdPerMatch = played > 0 ? currentGd / played : liveMeanGd;
 
-    // Combine calibrated PPG, GD signal, and in-season luck regression
-    const gdImpliedPpg = liveMeanPpg + 0.56 * (gdPerMatch - liveMeanGd);
+    // Combine calibrated PPG, GD signal, and archive-fitted in-season luck regression
+    const gdImpliedPpg = liveMeanPpg + params.gdToPpgSlope * (gdPerMatch - liveMeanGd);
     const inSeasonLuckResidual = Math.max(-0.65, Math.min(0.65, ppg - gdImpliedPpg));
     const rawInSeasonScore =
       tierBase +
