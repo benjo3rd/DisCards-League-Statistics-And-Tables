@@ -10,7 +10,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import type { AppState, LeagueId } from '../types';
+import type { AppState, CupBracketRound, CupCompetitionId, LeagueId } from '../types';
 import { formatOrdinal } from '../utils/analytics';
 import {
   computeOverUnderachievers,
@@ -22,6 +22,8 @@ import {
   type ProjectedLeagueRow,
 } from '../utils/predictions';
 import { ClubCrest } from './ClubCrest';
+import { GroupStagePredictorView } from './GroupStagePredictorView';
+import { KnockoutsPredictorView } from './KnockoutsPredictorView';
 import { MidSeasonPredictorView } from './MidSeasonPredictorView';
 import { TrophyArtwork } from './TrophyArtwork';
 
@@ -34,7 +36,15 @@ interface PredictionsViewProps {
   onOpenSeasonSummary: (seasonIndex: number) => void;
 }
 
-type PredictionViewMode = 'league' | 'midseason' | 'power' | 'overunder' | 'heist' | 'sprunk';
+type PredictionViewMode =
+  | 'league'
+  | 'midseason'
+  | 'groups'
+  | 'knockouts'
+  | 'power'
+  | 'overunder'
+  | 'heist'
+  | 'sprunk';
 type CupTierFilter = 'all' | 'premier' | 'championship';
 
 function formatPct(val: number): string {
@@ -70,6 +80,12 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
   const [expandedClub, setExpandedClub] = useState<string | null>(null);
   const [showModelInfo, setShowModelInfo] = useState(false);
   const [useSelfCalibration, setUseSelfCalibration] = useState(true);
+  const [handedOffBracket, setHandedOffBracket] = useState<{
+    rounds: CupBracketRound[];
+    competition: CupCompetitionId;
+    sourceLabel: string;
+    nonce: number;
+  } | null>(null);
   const effectiveSelfCalibration = canEdit ? useSelfCalibration : true;
 
   const forecast = useMemo(
@@ -149,7 +165,12 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
     [activeCupRaw]
   );
 
-  if (!forecast.hasEnoughData && viewMode !== 'midseason') {
+  if (
+    !forecast.hasEnoughData &&
+    viewMode !== 'midseason' &&
+    viewMode !== 'groups' &&
+    viewMode !== 'knockouts'
+  ) {
     return (
       <div className="sw-panel p-12 text-center space-y-4">
         <div className="space-y-2">
@@ -160,13 +181,29 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             Log at least one season of Vice City Elite or Port Gellhorn Regional tables and cup finals to generate Opta-style expected league tables and all-tier cup favorites.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setViewMode('midseason')}
-          className="sw-btn-primary px-4 py-2 text-xs"
-        >
-          Open Mid-Season Predictor
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setViewMode('midseason')}
+            className="sw-btn-primary px-4 py-2 text-xs"
+          >
+            Mid-Season Predictor
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('groups')}
+            className="sw-btn px-4 py-2 text-xs"
+          >
+            Group Stage Predictor
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('knockouts')}
+            className="sw-btn px-4 py-2 text-xs"
+          >
+            Knockouts Predictor
+          </button>
+        </div>
       </div>
     );
   }
@@ -803,6 +840,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               [
                 { id: 'league', label: 'Expected Table' },
                 { id: 'midseason', label: 'Mid-Season Live' },
+                { id: 'groups', label: 'Group Stage' },
+                { id: 'knockouts', label: 'Knockouts' },
                 { id: 'power', label: 'Power Rankings' },
                 { id: 'overunder', label: isMobile ? 'Over / Under' : 'Over / Underachievers' },
                 { id: 'heist', label: isMobile ? 'Leonida Heist' : 'Leonida State Heist' },
@@ -833,7 +872,11 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
-            {viewMode !== 'overunder' && viewMode !== 'midseason' && forecast.hasEnoughData && (
+            {viewMode !== 'overunder' &&
+              viewMode !== 'midseason' &&
+              viewMode !== 'groups' &&
+              viewMode !== 'knockouts' &&
+              forecast.hasEnoughData && (
               <>
                 <label className="inline-flex items-center gap-2 text-xs font-mono-tech">
                   <span style={{ color: 'var(--sw-muted)' }}>Target:</span>
@@ -898,6 +941,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
         {/* Compact 4-Competition Completion Strip while the active season is still In Progress */}
         {viewMode !== 'overunder' &&
           viewMode !== 'midseason' &&
+          viewMode !== 'groups' &&
+          viewMode !== 'knockouts' &&
           forecast.hasEnoughData &&
           forecast.targetCompletion.status === 'in_progress' && (
             <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 font-mono-tech text-[11px]">
@@ -3712,6 +3757,30 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
           compactTables={compactTables}
           isMobile={isMobile}
           useSelfCalibration={effectiveSelfCalibration}
+          onInspectClub={onInspectClub}
+        />
+      ) : viewMode === 'groups' ? (
+        <GroupStagePredictorView
+          state={state}
+          isMobile={isMobile}
+          useSelfCalibration={effectiveSelfCalibration}
+          onInspectClub={onInspectClub}
+          onSendToKnockouts={(rounds, competition, sourceLabel) => {
+            setHandedOffBracket({
+              rounds,
+              competition,
+              sourceLabel,
+              nonce: Date.now(),
+            });
+            setViewMode('knockouts');
+          }}
+        />
+      ) : viewMode === 'knockouts' ? (
+        <KnockoutsPredictorView
+          state={state}
+          isMobile={isMobile}
+          useSelfCalibration={effectiveSelfCalibration}
+          incomingBracket={handedOffBracket}
           onInspectClub={onInspectClub}
         />
       ) : viewMode === 'heist' ? (
