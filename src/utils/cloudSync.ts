@@ -1,26 +1,10 @@
-import {
-  collection,
-  deleteDoc,
-  deleteField,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-  type Unsubscribe,
-} from 'firebase/firestore';
 import type {
   AppState,
   ClubMeta,
   CupSeasonArchive,
   FullSeasonTable,
 } from '../types';
-import { db, handleFirestoreError, isOfflineFileMode, OperationType } from '../firebase';
+import { isOfflineFileMode, isSupabaseConfigured, supabase } from '../supabase';
 import { normalizeParsedState } from './storage';
 
 const MAX_CLUBS = 250;
@@ -48,7 +32,7 @@ export function createEmptyCloudTracker(): CloudArchiveTracker {
 }
 
 /**
- * Deterministic, collision-resistant Firestore document ID strictly matching
+ * Deterministic, collision-resistant row ID strictly matching
  * `^[a-zA-Z0-9_-]+$` and `<= 128` characters.
  */
 export function toClubProfileDocId(clubName: string): string {
@@ -98,10 +82,7 @@ function packSparseRows(rows: string[][], expectedLen: number): Record<string, s
   return map;
 }
 
-function unpackSparseRows(
-  rawMap: unknown,
-  expectedLen: number
-): string[][] {
+function unpackSparseRows(rawMap: unknown, expectedLen: number): string[][] {
   const out: string[][] = Array.from({ length: 100 }, (_, i) => [
     `S${i + 1}`,
     ...Array(expectedLen - 1).fill(''),
@@ -223,106 +204,107 @@ function sanitizeCupTournamentFields(cup: CupSeasonArchive) {
   };
 }
 
+function formatCloudError(context: string, err: { message?: string; code?: string }): Error {
+  if (err.code === '42501') {
+    return new Error(`Permission denied while ${context}. Sign in with an authorized owner account.`);
+  }
+  if (err.code === '42P01') {
+    return new Error('Supabase tables are not initialized yet. Run supabase-schema.sql in your SQL Editor.');
+  }
+  return new Error(err.message ? `Cloud sync error (${context}): ${err.message}` : `Cloud sync failed while ${context}.`);
+}
+
 /**
- * Loads the complete public league archive from Firestore in 4 bounded reads.
+ * Loads the complete public league archive from Supabase in 4 parallel bounded queries.
  */
 export async function loadCloudArchive(
   preserveUiState?: Pick<AppState, 'activeCategory' | 'activeTab' | 'currentPage' | 'summarySeason'>
 ): Promise<{ exists: boolean; state: AppState | null; tracker: CloudArchiveTracker }> {
   const tracker = createEmptyCloudTracker();
-  if (isOfflineFileMode) {
+  if (isOfflineFileMode || !isSupabaseConfigured || !supabase) {
     return { exists: false, state: null, tracker };
   }
 
-  let coreData: Record<string, unknown> | null = null;
-  try {
-    const coreSnap = await getDoc(doc(db, 'archive', 'main'));
-    if (!coreSnap.exists()) {
-      return { exists: false, state: null, tracker };
-    }
-    coreData = coreSnap.data() as Record<string, unknown>;
-    tracker.hasCoreDoc = true;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, 'archive/main');
+  const [coreRes, profilesRes, tablesRes, cupsRes] = await Promise.all([
+    supabase.from('archive_core').select('*').eq('id', 'main').maybeSingle(),
+    supabase.from('club_profiles').select('*').eq('is_public', true).limit(MAX_CLUBS),
+    supabase.from('full_tables').select('*').eq('is_public', true).limit(MAX_CLUBS),
+    supabase.from('cup_tournaments').select('*').eq('is_public', true).limit(MAX_CLUBS),
+  ]);
+
+  if (coreRes.error) {
+    throw formatCloudError('loading archive', coreRes.error);
+  }
+  if (!coreRes.data) {
+    return { exists: false, state: null, tracker };
+  }
+  if (profilesRes.error) {
+    throw formatCloudError('loading club profiles', profilesRes.error);
+  }
+  if (tablesRes.error) {
+    throw formatCloudError('loading full tables', tablesRes.error);
+  }
+  if (cupsRes.error) {
+    throw formatCloudError('loading cup tournaments', cupsRes.error);
   }
 
+  const coreData = coreRes.data as Record<string, unknown>;
+  tracker.hasCoreDoc = true;
+
   const clubMeta: Record<string, ClubMeta> = {};
-  try {
-    const q = query(
-      collection(db, 'clubProfiles'),
-      where('isPublic', '==', true),
-      limit(250)
-    );
-    const snap = await getDocs(q);
-    snap.forEach((docSnap) => {
-      const d = docSnap.data();
-      const clubName = typeof d.clubName === 'string' ? d.clubName.trim().toUpperCase() : '';
-      if (!clubName) return;
-      const meta: ClubMeta = {
-        emblem: d.emblem,
-        primaryColor: d.primaryColor,
-        secondaryColor: d.secondaryColor,
-        planet: d.planet,
-        sector: d.sector,
-        ...(typeof d.customImage === 'string' ? { customImage: d.customImage } : {}),
-      };
-      clubMeta[clubName] = meta;
-      tracker.clubProfileIds.set(
-        docSnap.id,
-        JSON.stringify(sanitizeClubMetaFields(clubName, meta))
-      );
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'clubProfiles');
+  for (const row of (profilesRes.data || []) as Record<string, unknown>[]) {
+    const id = typeof row.id === 'string' ? row.id : '';
+    const clubName = typeof row.club_name === 'string' ? row.club_name.trim().toUpperCase() : '';
+    if (!id || !clubName) continue;
+    const meta: ClubMeta = {
+      emblem: row.emblem as ClubMeta['emblem'],
+      primaryColor: String(row.primary_color ?? '#f5c518'),
+      secondaryColor: String(row.secondary_color ?? '#38d9ff'),
+      planet: String(row.planet ?? 'Ocean Beach'),
+      sector: row.sector as ClubMeta['sector'],
+      ...(typeof row.custom_image === 'string' ? { customImage: row.custom_image } : {}),
+    };
+    clubMeta[clubName] = meta;
+    tracker.clubProfileIds.set(id, JSON.stringify(sanitizeClubMetaFields(clubName, meta)));
   }
 
   const fullTables: Record<string, FullSeasonTable> = {};
-  try {
-    const q = query(
-      collection(db, 'fullTables'),
-      where('isPublic', '==', true),
-      limit(250)
-    );
-    const snap = await getDocs(q);
-    snap.forEach((docSnap) => {
-      const d = docSnap.data();
-      const table: FullSeasonTable = {
-        league: d.league,
-        seasonIndex: d.seasonIndex,
-        ...(typeof d.matchday === 'string' ? { matchday: d.matchday } : {}),
-        rows: Array.isArray(d.rows) ? d.rows : [],
-        updatedAt: typeof d.clientUpdatedAt === 'string' ? d.clientUpdatedAt : new Date().toISOString(),
-      };
-      fullTables[docSnap.id] = table;
-      tracker.fullTableIds.set(docSnap.id, JSON.stringify(sanitizeFullTableFields(table)));
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'fullTables');
+  for (const row of (tablesRes.data || []) as Record<string, unknown>[]) {
+    const id = typeof row.id === 'string' ? row.id : '';
+    if (!id) continue;
+    const table: FullSeasonTable = {
+      league: row.league as FullSeasonTable['league'],
+      seasonIndex: Number(row.season_index ?? 0),
+      ...(typeof row.matchday === 'string' ? { matchday: row.matchday } : {}),
+      rows: Array.isArray(row.rows) ? (row.rows as FullSeasonTable['rows']) : [],
+      updatedAt:
+        typeof row.client_updated_at === 'string'
+          ? row.client_updated_at
+          : new Date().toISOString(),
+    };
+    fullTables[id] = table;
+    tracker.fullTableIds.set(id, JSON.stringify(sanitizeFullTableFields(table)));
   }
 
   const cupTournaments: Record<string, CupSeasonArchive> = {};
-  try {
-    const q = query(
-      collection(db, 'cupTournaments'),
-      where('isPublic', '==', true),
-      limit(250)
-    );
-    const snap = await getDocs(q);
-    snap.forEach((docSnap) => {
-      const d = docSnap.data();
-      const cup: CupSeasonArchive = {
-        competition: d.competition,
-        seasonIndex: d.seasonIndex,
-        ...(typeof d.title === 'string' ? { title: d.title } : {}),
-        ...(Array.isArray(d.groups) && d.groups.length > 0 ? { groups: d.groups } : {}),
-        rounds: Array.isArray(d.rounds) ? d.rounds : [],
-        updatedAt: typeof d.clientUpdatedAt === 'string' ? d.clientUpdatedAt : new Date().toISOString(),
-      };
-      cupTournaments[docSnap.id] = cup;
-      tracker.cupTournamentIds.set(docSnap.id, JSON.stringify(sanitizeCupTournamentFields(cup)));
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'cupTournaments');
+  for (const row of (cupsRes.data || []) as Record<string, unknown>[]) {
+    const id = typeof row.id === 'string' ? row.id : '';
+    if (!id) continue;
+    const cup: CupSeasonArchive = {
+      competition: row.competition as CupSeasonArchive['competition'],
+      seasonIndex: Number(row.season_index ?? 0),
+      ...(typeof row.title === 'string' ? { title: row.title } : {}),
+      ...(Array.isArray(row.groups) && row.groups.length > 0
+        ? { groups: row.groups as CupSeasonArchive['groups'] }
+        : {}),
+      rounds: Array.isArray(row.rounds) ? (row.rounds as CupSeasonArchive['rounds']) : [],
+      updatedAt:
+        typeof row.client_updated_at === 'string'
+          ? row.client_updated_at
+          : new Date().toISOString(),
+    };
+    cupTournaments[id] = cup;
+    tracker.cupTournamentIds.set(id, JSON.stringify(sanitizeCupTournamentFields(cup)));
   }
 
   const rawState: Record<string, unknown> = {
@@ -330,15 +312,15 @@ export async function loadCloudArchive(
     activeTab: preserveUiState?.activeTab ?? 'premier',
     currentPage: preserveUiState?.currentPage ?? 0,
     summarySeason: preserveUiState?.summarySeason ?? 0,
-    premierData: unpackSparseRows(coreData?.premierRows, 22),
-    relegationData: unpackSparseRows(coreData?.relegationRows, 22),
-    championshipData: unpackSparseRows(coreData?.championshipRows, 22),
-    uclData: unpackSparseRows(coreData?.uclRows, 7),
-    cupData: unpackSparseRows(coreData?.cupRows, 7),
-    clubsData: Array.isArray(coreData?.clubsData) ? coreData.clubsData : [],
+    premierData: unpackSparseRows(coreData.premier_rows, 22),
+    relegationData: unpackSparseRows(coreData.relegation_rows, 22),
+    championshipData: unpackSparseRows(coreData.championship_rows, 22),
+    uclData: unpackSparseRows(coreData.ucl_rows, 7),
+    cupData: unpackSparseRows(coreData.cup_rows, 7),
+    clubsData: Array.isArray(coreData.clubs_data) ? coreData.clubs_data : [],
     clubPlayers:
-      coreData?.clubPlayers && typeof coreData.clubPlayers === 'object'
-        ? coreData.clubPlayers
+      coreData.club_players && typeof coreData.club_players === 'object'
+        ? coreData.club_players
         : {},
     clubMeta,
     fullTables,
@@ -351,8 +333,8 @@ export async function loadCloudArchive(
 }
 
 /**
- * Diff-syncs ONLY changed documents to Firestore to minimize write quota usage.
- * Must only be invoked by an authenticated, verified admin.
+ * Diff-syncs ONLY changed rows in batches to Supabase Postgres.
+ * Write access is enforced server-side by Supabase Row Level Security.
  */
 export async function syncArchiveDiffToCloud(
   state: AppState,
@@ -360,49 +342,42 @@ export async function syncArchiveDiffToCloud(
   tracker: CloudArchiveTracker,
   forceFull = false
 ): Promise<{ writes: number }> {
-  if (isOfflineFileMode) return { writes: 0 };
-  let writes = 0;
+  if (isOfflineFileMode || !isSupabaseConfigured || !supabase) return { writes: 0 };
 
-  // 1. Sync /archive/main core doc if changed
+  let writes = 0;
+  let coreUpdated = false;
+  const nowIso = new Date().toISOString();
+
+  // 1. Sync archive_core if changed
   const coreFields = buildCorePayloadFields(state);
   const coreFp = JSON.stringify(coreFields);
   if (forceFull || !tracker.hasCoreDoc || coreFp !== tracker.coreFingerprint) {
-    const coreRef = doc(db, 'archive', 'main');
-    try {
-      if (!tracker.hasCoreDoc) {
-        const snap = await getDoc(coreRef);
-        tracker.hasCoreDoc = snap.exists();
-      }
-      if (!tracker.hasCoreDoc) {
-        await setDoc(coreRef, {
-          schemaVersion: 1,
-          isPublic: true,
-          ...coreFields,
-          ownerUid: uid,
-          updatedBy: uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        tracker.hasCoreDoc = true;
-      } else {
-        await updateDoc(coreRef, {
-          ...coreFields,
-          updatedBy: uid,
-          updatedAt: serverTimestamp(),
-        });
-      }
-      tracker.coreFingerprint = coreFp;
-      writes++;
-    } catch (error) {
-      handleFirestoreError(
-        error,
-        tracker.hasCoreDoc ? OperationType.UPDATE : OperationType.CREATE,
-        'archive/main'
-      );
-    }
+    const { error } = await supabase.from('archive_core').upsert(
+      {
+        id: 'main',
+        schema_version: 1,
+        is_public: true,
+        premier_rows: coreFields.premierRows,
+        relegation_rows: coreFields.relegationRows,
+        championship_rows: coreFields.championshipRows,
+        ucl_rows: coreFields.uclRows,
+        cup_rows: coreFields.cupRows,
+        clubs_data: coreFields.clubsData,
+        club_players: coreFields.clubPlayers,
+        owner_uid: uid,
+        updated_by: uid,
+        updated_at: nowIso,
+      },
+      { onConflict: 'id' }
+    );
+    if (error) throw formatCloudError('saving core archive', error);
+    tracker.hasCoreDoc = true;
+    tracker.coreFingerprint = coreFp;
+    coreUpdated = true;
+    writes++;
   }
 
-  // 2. Sync /clubProfiles/{clubId}
+  // 2. Sync club_profiles in batch
   const desiredClubDocs = new Map<
     string,
     { fields: ReturnType<typeof sanitizeClubMetaFields>; fp: string }
@@ -414,72 +389,53 @@ export async function syncArchiveDiffToCloud(
     desiredClubDocs.set(docId, { fields, fp: JSON.stringify(fields) });
   }
 
+  const clubUpserts: Record<string, unknown>[] = [];
+  const clubUpsertFps: [string, string][] = [];
   for (const [docId, { fields, fp }] of desiredClubDocs.entries()) {
     const prevFp = tracker.clubProfileIds.get(docId);
     if (!forceFull && prevFp === fp) continue;
-    const ref = doc(db, 'clubProfiles', docId);
-    try {
-      const existsInTracker = prevFp !== undefined;
-      if (!existsInTracker) {
-        const snap = await getDoc(ref);
-        if (snap.exists()) {
-          await updateDoc(ref, {
-            clubName: fields.clubName,
-            emblem: fields.emblem,
-            primaryColor: fields.primaryColor,
-            secondaryColor: fields.secondaryColor,
-            planet: fields.planet,
-            sector: fields.sector,
-            customImage: fields.customImage ?? deleteField(),
-            updatedAt: serverTimestamp(),
-          });
-        } else {
-          await setDoc(ref, {
-            isPublic: true,
-            clubName: fields.clubName,
-            emblem: fields.emblem,
-            primaryColor: fields.primaryColor,
-            secondaryColor: fields.secondaryColor,
-            planet: fields.planet,
-            sector: fields.sector,
-            ...(fields.customImage ? { customImage: fields.customImage } : {}),
-            ownerUid: uid,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-        }
-      } else {
-        await updateDoc(ref, {
-          clubName: fields.clubName,
-          emblem: fields.emblem,
-          primaryColor: fields.primaryColor,
-          secondaryColor: fields.secondaryColor,
-          planet: fields.planet,
-          sector: fields.sector,
-          customImage: fields.customImage ?? deleteField(),
-          updatedAt: serverTimestamp(),
-        });
-      }
+    clubUpserts.push({
+      id: docId,
+      is_public: true,
+      club_name: fields.clubName,
+      emblem: fields.emblem,
+      primary_color: fields.primaryColor,
+      secondary_color: fields.secondaryColor,
+      planet: fields.planet,
+      sector: fields.sector,
+      custom_image: fields.customImage ?? null,
+      owner_uid: uid,
+      updated_at: nowIso,
+    });
+    clubUpsertFps.push([docId, fp]);
+  }
+
+  if (clubUpserts.length > 0) {
+    // Chunk upserts (custom base64 logos can make batches large)
+    for (let i = 0; i < clubUpserts.length; i += 20) {
+      const chunk = clubUpserts.slice(i, i + 20);
+      const { error } = await supabase
+        .from('club_profiles')
+        .upsert(chunk, { onConflict: 'id' });
+      if (error) throw formatCloudError('saving club profiles', error);
+    }
+    for (const [docId, fp] of clubUpsertFps) {
       tracker.clubProfileIds.set(docId, fp);
-      writes++;
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `clubProfiles/${docId}`);
     }
+    writes += clubUpserts.length;
   }
 
-  for (const existingId of Array.from(tracker.clubProfileIds.keys())) {
-    if (!desiredClubDocs.has(existingId)) {
-      try {
-        await deleteDoc(doc(db, 'clubProfiles', existingId));
-        tracker.clubProfileIds.delete(existingId);
-        writes++;
-      } catch (error) {
-        handleFirestoreError(error, OperationType.DELETE, `clubProfiles/${existingId}`);
-      }
-    }
+  const clubDeletes = Array.from(tracker.clubProfileIds.keys()).filter(
+    (id) => !desiredClubDocs.has(id)
+  );
+  if (clubDeletes.length > 0) {
+    const { error } = await supabase.from('club_profiles').delete().in('id', clubDeletes);
+    if (error) throw formatCloudError('deleting club profiles', error);
+    for (const id of clubDeletes) tracker.clubProfileIds.delete(id);
+    writes += clubDeletes.length;
   }
 
-  // 3. Sync /fullTables/{tableId}
+  // 3. Sync full_tables in batch
   const desiredTables = new Map<
     string,
     { fields: ReturnType<typeof sanitizeFullTableFields>; fp: string }
@@ -491,62 +447,48 @@ export async function syncArchiveDiffToCloud(
     desiredTables.set(tableId, { fields, fp: JSON.stringify(fields) });
   }
 
+  const tableUpserts: Record<string, unknown>[] = [];
+  const tableUpsertFps: [string, string][] = [];
   for (const [tableId, { fields, fp }] of desiredTables.entries()) {
     const prevFp = tracker.fullTableIds.get(tableId);
     if (!forceFull && prevFp === fp) continue;
-    const ref = doc(db, 'fullTables', tableId);
-    try {
-      const existsInTracker = prevFp !== undefined;
-      if (!existsInTracker) {
-        const snap = await getDoc(ref);
-        if (snap.exists()) {
-          await updateDoc(ref, {
-            matchday: fields.matchday ?? deleteField(),
-            rows: fields.rows,
-            clientUpdatedAt: fields.clientUpdatedAt,
-            updatedAt: serverTimestamp(),
-          });
-        } else {
-          await setDoc(ref, {
-            isPublic: true,
-            league: fields.league,
-            seasonIndex: fields.seasonIndex,
-            ...(fields.matchday ? { matchday: fields.matchday } : {}),
-            rows: fields.rows,
-            clientUpdatedAt: fields.clientUpdatedAt,
-            ownerUid: uid,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-        }
-      } else {
-        await updateDoc(ref, {
-          matchday: fields.matchday ?? deleteField(),
-          rows: fields.rows,
-          clientUpdatedAt: fields.clientUpdatedAt,
-          updatedAt: serverTimestamp(),
-        });
-      }
+    tableUpserts.push({
+      id: tableId,
+      is_public: true,
+      league: fields.league,
+      season_index: fields.seasonIndex,
+      matchday: fields.matchday ?? null,
+      rows: fields.rows,
+      client_updated_at: fields.clientUpdatedAt,
+      owner_uid: uid,
+      updated_at: nowIso,
+    });
+    tableUpsertFps.push([tableId, fp]);
+  }
+
+  if (tableUpserts.length > 0) {
+    for (let i = 0; i < tableUpserts.length; i += 25) {
+      const chunk = tableUpserts.slice(i, i + 25);
+      const { error } = await supabase.from('full_tables').upsert(chunk, { onConflict: 'id' });
+      if (error) throw formatCloudError('saving full tables', error);
+    }
+    for (const [tableId, fp] of tableUpsertFps) {
       tracker.fullTableIds.set(tableId, fp);
-      writes++;
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `fullTables/${tableId}`);
     }
+    writes += tableUpserts.length;
   }
 
-  for (const existingId of Array.from(tracker.fullTableIds.keys())) {
-    if (!desiredTables.has(existingId)) {
-      try {
-        await deleteDoc(doc(db, 'fullTables', existingId));
-        tracker.fullTableIds.delete(existingId);
-        writes++;
-      } catch (error) {
-        handleFirestoreError(error, OperationType.DELETE, `fullTables/${existingId}`);
-      }
-    }
+  const tableDeletes = Array.from(tracker.fullTableIds.keys()).filter(
+    (id) => !desiredTables.has(id)
+  );
+  if (tableDeletes.length > 0) {
+    const { error } = await supabase.from('full_tables').delete().in('id', tableDeletes);
+    if (error) throw formatCloudError('deleting full tables', error);
+    for (const id of tableDeletes) tracker.fullTableIds.delete(id);
+    writes += tableDeletes.length;
   }
 
-  // 4. Sync /cupTournaments/{cupId}
+  // 4. Sync cup_tournaments in batch
   const desiredCups = new Map<
     string,
     { fields: ReturnType<typeof sanitizeCupTournamentFields>; fp: string }
@@ -557,93 +499,92 @@ export async function syncArchiveDiffToCloud(
     desiredCups.set(cupId, { fields, fp: JSON.stringify(fields) });
   }
 
+  const cupUpserts: Record<string, unknown>[] = [];
+  const cupUpsertFps: [string, string][] = [];
   for (const [cupId, { fields, fp }] of desiredCups.entries()) {
     const prevFp = tracker.cupTournamentIds.get(cupId);
     if (!forceFull && prevFp === fp) continue;
-    const ref = doc(db, 'cupTournaments', cupId);
-    try {
-      const existsInTracker = prevFp !== undefined;
-      if (!existsInTracker) {
-        const snap = await getDoc(ref);
-        if (snap.exists()) {
-          await updateDoc(ref, {
-            title: fields.title ?? deleteField(),
-            groups: fields.groups ?? deleteField(),
-            rounds: fields.rounds,
-            clientUpdatedAt: fields.clientUpdatedAt,
-            updatedAt: serverTimestamp(),
-          });
-        } else {
-          await setDoc(ref, {
-            isPublic: true,
-            competition: fields.competition,
-            seasonIndex: fields.seasonIndex,
-            ...(fields.title ? { title: fields.title } : {}),
-            ...(fields.groups ? { groups: fields.groups } : {}),
-            rounds: fields.rounds,
-            clientUpdatedAt: fields.clientUpdatedAt,
-            ownerUid: uid,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-        }
-      } else {
-        await updateDoc(ref, {
-          title: fields.title ?? deleteField(),
-          groups: fields.groups ?? deleteField(),
-          rounds: fields.rounds,
-          clientUpdatedAt: fields.clientUpdatedAt,
-          updatedAt: serverTimestamp(),
-        });
-      }
-      tracker.cupTournamentIds.set(cupId, fp);
-      writes++;
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `cupTournaments/${cupId}`);
-    }
+    cupUpserts.push({
+      id: cupId,
+      is_public: true,
+      competition: fields.competition,
+      season_index: fields.seasonIndex,
+      title: fields.title ?? null,
+      groups: fields.groups ?? null,
+      rounds: fields.rounds,
+      client_updated_at: fields.clientUpdatedAt,
+      owner_uid: uid,
+      updated_at: nowIso,
+    });
+    cupUpsertFps.push([cupId, fp]);
   }
 
-  for (const existingId of Array.from(tracker.cupTournamentIds.keys())) {
-    if (!desiredCups.has(existingId)) {
-      try {
-        await deleteDoc(doc(db, 'cupTournaments', existingId));
-        tracker.cupTournamentIds.delete(existingId);
-        writes++;
-      } catch (error) {
-        handleFirestoreError(error, OperationType.DELETE, `cupTournaments/${existingId}`);
-      }
+  if (cupUpserts.length > 0) {
+    for (let i = 0; i < cupUpserts.length; i += 25) {
+      const chunk = cupUpserts.slice(i, i + 25);
+      const { error } = await supabase
+        .from('cup_tournaments')
+        .upsert(chunk, { onConflict: 'id' });
+      if (error) throw formatCloudError('saving cup tournaments', error);
     }
+    for (const [cupId, fp] of cupUpsertFps) {
+      tracker.cupTournamentIds.set(cupId, fp);
+    }
+    writes += cupUpserts.length;
+  }
+
+  const cupDeletes = Array.from(tracker.cupTournamentIds.keys()).filter(
+    (id) => !desiredCups.has(id)
+  );
+  if (cupDeletes.length > 0) {
+    const { error } = await supabase.from('cup_tournaments').delete().in('id', cupDeletes);
+    if (error) throw formatCloudError('deleting cup tournaments', error);
+    for (const id of cupDeletes) tracker.cupTournamentIds.delete(id);
+    writes += cupDeletes.length;
+  }
+
+  // If sub-tables changed without modifying archive_core, touch updated_at so Realtime viewers refresh
+  if (writes > 0 && !coreUpdated && tracker.hasCoreDoc) {
+    await supabase
+      .from('archive_core')
+      .update({ updated_by: uid, updated_at: nowIso })
+      .eq('id', 'main');
   }
 
   return { writes };
 }
 
 /**
- * Single lightweight live listener on `/archive/main` so viewers receive real-time
- * notifications when the owner saves updates without holding open multiple listeners.
+ * Single lightweight Realtime listener on `archive_core` so viewers receive instant
+ * live updates when the owner saves edits.
  */
 export function subscribeToArchiveCoreUpdates(
   onRemoteUpdate: (updatedAtMillis: number) => void
-): Unsubscribe {
-  if (isOfflineFileMode) {
+): () => void {
+  if (isOfflineFileMode || !isSupabaseConfigured || !supabase) {
     return () => {};
   }
-  const coreRef = doc(db, 'archive', 'main');
-  let initialEvent = true;
-  return onSnapshot(
-    coreRef,
-    (snap) => {
-      if (initialEvent) {
-        initialEvent = false;
-        return;
+
+  const client = supabase;
+  const channel = client
+    .channel('archive-core-live')
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'archive_core',
+        filter: 'id=eq.main',
+      },
+      (payload) => {
+        const record = payload.new as { updated_at?: string } | null;
+        const parsed = record?.updated_at ? Date.parse(record.updated_at) : Date.now();
+        onRemoteUpdate(Number.isFinite(parsed) ? parsed : Date.now());
       }
-      if (!snap.exists()) return;
-      const ts = snap.data()?.updatedAt;
-      const ms = ts && typeof ts.toMillis === 'function' ? ts.toMillis() : Date.now();
-      onRemoteUpdate(ms);
-    },
-    (error) => {
-      handleFirestoreError(error, OperationType.GET, 'archive/main');
-    }
-  );
+    )
+    .subscribe();
+
+  return () => {
+    void client.removeChannel(channel);
+  };
 }

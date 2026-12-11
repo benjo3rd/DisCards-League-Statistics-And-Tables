@@ -97,6 +97,7 @@ interface SidebarProps {
   showClearButton: boolean;
   canEdit?: boolean;
   isAdmin?: boolean;
+  cloudConfigured?: boolean;
   authEmail?: string | null;
   authBusy?: boolean;
   onSignInOwner?: () => void;
@@ -126,6 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   showClearButton,
   canEdit = false,
   isAdmin = false,
+  cloudConfigured = false,
   authEmail = null,
   authBusy = false,
   onSignInOwner,
@@ -530,7 +532,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
 
               {/* Account Sign-In / Sign-Out */}
-              {typeof window !== 'undefined' && window.location.protocol !== 'file:' && (
+              {cloudConfigured && typeof window !== 'undefined' && window.location.protocol !== 'file:' && (
                 <div className="pt-2 border-t border-white/10 space-y-2">
                   {authEmail ? (
                     <button
@@ -561,7 +563,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       className="w-full min-h-[44px] px-3 py-2 sw-btn flex items-center justify-center gap-2 text-xs disabled:opacity-55"
                     >
                       <LogIn className="w-4 h-4 shrink-0" />
-                      <span>Owner Google Login</span>
+                      <span>Owner Cloud Login</span>
                     </button>
                   )}
                 </div>
@@ -745,8 +747,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             )}
 
-            {/* Owner Google Sign-In / Sign-Out (hidden in file:// offline mode) */}
-            {typeof window !== 'undefined' &&
+            {/* Owner Sign-In / Sign-Out (shown when Supabase cloud is configured) */}
+            {cloudConfigured &&
+              typeof window !== 'undefined' &&
               window.location.protocol !== 'file:' &&
               (authEmail ? (
                 <button
@@ -769,7 +772,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   disabled={authBusy}
                   onClick={onSignInOwner}
-                  title="Sign in with Google as archive owner to save edits live to Firebase"
+                  title="Sign in as archive owner to save edits live to Supabase"
                   className="sw-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap disabled:opacity-55"
                 >
                   <LogIn className="w-3.5 h-3.5 shrink-0" />

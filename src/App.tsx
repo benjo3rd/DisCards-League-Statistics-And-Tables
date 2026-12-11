@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
 import type {
   AppState,
   CategoryId,
@@ -23,12 +22,15 @@ import {
 } from './utils/storage';
 import { countLoggedSeasons } from './utils/analytics';
 import {
-  auth,
   checkIsAdminUser,
   isOfflineFileMode,
+  isSupabaseConfigured,
+  onAuthChange,
+  signInWithEmailPassword,
   signInWithGoogle,
   signOutUser,
-} from './firebase';
+  type CloudAuthUser,
+} from './supabase';
 import {
   createEmptyCloudTracker,
   loadCloudArchive,
@@ -53,6 +55,7 @@ import { PredictionsView } from './components/PredictionsView';
 import { ClubsDatabaseView } from './components/ClubsDatabaseView';
 import { ConfirmModal } from './components/ConfirmModal';
 import { DataSyncModal } from './components/DataSyncModal';
+import { OwnerLoginModal } from './components/OwnerLoginModal';
 import { HolonetTitleCartridge } from './components/StarWarsHud';
 import {
   DeepSpaceStarfieldCanvas,
@@ -119,13 +122,14 @@ export default function App() {
   >('ready');
   const [clearModalOpen, setClearModalOpen] = useState(false);
   const [dataSyncOpen, setDataSyncOpen] = useState(false);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [bridgePulseKey, setBridgePulseKey] = useState(0);
 
-  // Firebase Auth & Cloud Sync state
-  const [authReady, setAuthReady] = useState<boolean>(isOfflineFileMode);
-  const [authUser, setAuthUser] = useState<User | null>(null);
+  // Supabase Auth & Cloud Sync state
+  const [authReady, setAuthReady] = useState<boolean>(!isSupabaseConfigured);
+  const [authUser, setAuthUser] = useState<CloudAuthUser | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
-  const [cloudReady, setCloudReady] = useState<boolean>(false);
+  const [cloudReady, setCloudReady] = useState<boolean>(!isSupabaseConfigured);
   const [cloudExists, setCloudExists] = useState<boolean>(false);
   const [cloudBusy, setCloudBusy] = useState<boolean>(false);
   const [cloudMessage, setCloudMessage] = useState<string>('');
@@ -171,13 +175,13 @@ export default function App() {
     saveDisplayPrefs(displayPrefs);
   }, [displayPrefs, isMobileUI]);
 
-  // 1. Firebase Auth Readiness Gate
+  // 1. Supabase Auth Readiness Gate
   useEffect(() => {
-    if (isOfflineFileMode) {
+    if (!isSupabaseConfigured) {
       setAuthReady(true);
       return;
     }
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = onAuthChange((user) => {
       setAuthUser(user);
       if (!user) {
         setIsAdmin(false);
@@ -194,7 +198,7 @@ export default function App() {
 
   // 2. Initial Public Cloud Archive Load (once auth gate is ready)
   useEffect(() => {
-    if (!authReady || isOfflineFileMode) return;
+    if (!authReady || !isSupabaseConfigured) return;
     let cancelled = false;
 
     const hydrateFromCloud = async () => {
@@ -227,9 +231,9 @@ export default function App() {
     };
   }, [authReady]);
 
-  // 3. Lightweight Single-Doc Live Update Listener for Public Visitors & Multi-Device Sync
+  // 3. Lightweight Single-Row Realtime Listener for Public Visitors & Multi-Device Sync
   useEffect(() => {
-    if (!authReady || !cloudReady || !cloudExists || isOfflineFileMode) return;
+    if (!authReady || !cloudReady || !cloudExists || !isSupabaseConfigured) return;
     const unsubscribe = subscribeToArchiveCoreUpdates(() => {
       // Ignore our own recent save echo within 4 seconds
       if (Date.now() - lastOwnCloudWriteAtRef.current < 4000) return;
@@ -254,7 +258,7 @@ export default function App() {
     return unsubscribe;
   }, [authReady, cloudReady, cloudExists]);
 
-  const canEdit = isAdmin || isOfflineFileMode;
+  const canEdit = isAdmin || isOfflineFileMode || !isSupabaseConfigured;
   const canEditRef = useRef<boolean>(canEdit);
   useEffect(() => {
     canEditRef.current = canEdit;
@@ -282,12 +286,12 @@ export default function App() {
       return;
     }
 
-    if (isAdmin && authUser && cloudReady && !isOfflineFileMode) {
+    if (isAdmin && authUser && cloudReady && isSupabaseConfigured) {
       if (cloudSyncTimerRef.current) window.clearTimeout(cloudSyncTimerRef.current);
       cloudSyncTimerRef.current = window.setTimeout(() => {
         setSaveLabel('saving');
         lastOwnCloudWriteAtRef.current = Date.now();
-        void syncArchiveDiffToCloud(appStateRef.current, authUser.uid, cloudTrackerRef.current)
+        void syncArchiveDiffToCloud(appStateRef.current, authUser.id, cloudTrackerRef.current)
           .then(({ writes }) => {
             if (writes > 0) {
               setCloudExists(true);
@@ -320,26 +324,37 @@ export default function App() {
     };
   }, []);
 
-  const handleSignInOwner = useCallback(async () => {
+  const handleSignInEmailOwner = useCallback(
+    async (email: string, password: string) => {
+      if (cloudBusy) return;
+      setCloudBusy(true);
+      setCloudMessage('');
+      try {
+        const user = await signInWithEmailPassword(email, password);
+        const adminOk = await checkIsAdminUser(user);
+        setAuthUser(user);
+        setIsAdmin(adminOk);
+        setLoginModalOpen(false);
+        if (adminOk) {
+          setCloudMessage('Signed in as owner. Edits now sync live to Supabase.');
+        } else if (user) {
+          setCloudMessage('Signed in with read-only viewer access.');
+        }
+      } finally {
+        setCloudBusy(false);
+      }
+    },
+    [cloudBusy]
+  );
+
+  const handleSignInGoogleOwner = useCallback(async () => {
     if (cloudBusy) return;
     setCloudBusy(true);
     setCloudMessage('');
     try {
-      const user = await signInWithGoogle();
-      const adminOk = await checkIsAdminUser(user);
-      setAuthUser(user);
-      setIsAdmin(adminOk);
-      if (adminOk) {
-        setCloudMessage('Signed in as owner. Edits now sync live to Firebase.');
-      } else if (user) {
-        setCloudMessage('Signed in with read-only viewer access.');
-      }
+      await signInWithGoogle();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-in cancelled.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setCloudMessage(msg);
-      }
-    } finally {
+      setCloudMessage(err instanceof Error ? err.message : 'Google sign-in failed.');
       setCloudBusy(false);
     }
   }, [cloudBusy]);
@@ -359,7 +374,7 @@ export default function App() {
   }, [cloudBusy]);
 
   const handlePushLocalToCloud = useCallback(async () => {
-    if (!isAdmin || !authUser || cloudBusy) return;
+    if (!isAdmin || !authUser || cloudBusy || !isSupabaseConfigured) return;
     setCloudBusy(true);
     setCloudMessage('');
     setSaveLabel('saving');
@@ -367,13 +382,15 @@ export default function App() {
       lastOwnCloudWriteAtRef.current = Date.now();
       const { writes } = await syncArchiveDiffToCloud(
         appStateRef.current,
-        authUser.uid,
+        authUser.id,
         cloudTrackerRef.current,
         true
       );
       setCloudExists(true);
       setSaveLabel('cloud_saved');
-      setCloudMessage(`Published archive to Firebase (${writes} document${writes === 1 ? '' : 's'} synced).`);
+      setCloudMessage(
+        `Published archive to Supabase (${writes} record${writes === 1 ? '' : 's'} synced).`
+      );
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = window.setTimeout(() => setSaveLabel('ready'), 2500);
     } catch (err) {
@@ -385,7 +402,7 @@ export default function App() {
   }, [isAdmin, authUser, cloudBusy]);
 
   const handlePullCloudArchive = useCallback(async () => {
-    if (cloudBusy) return;
+    if (cloudBusy || !isSupabaseConfigured) return;
     setCloudBusy(true);
     setCloudMessage('');
     try {
@@ -402,7 +419,7 @@ export default function App() {
         setAppState(res.state);
         saveStateToStorage(res.state);
         setSelectedDossierClub(res.state.clubsData[0] ?? '');
-        setCloudMessage('Loaded latest archive from Firebase.');
+        setCloudMessage('Loaded latest archive from Supabase.');
       } else {
         setCloudMessage('No cloud archive published yet.');
       }
@@ -1019,9 +1036,13 @@ export default function App() {
         showClearButton={showClearButton}
         canEdit={canEdit}
         isAdmin={isAdmin}
+        cloudConfigured={isSupabaseConfigured}
         authEmail={authUser?.email ?? null}
         authBusy={cloudBusy}
-        onSignInOwner={() => void handleSignInOwner()}
+        onSignInOwner={() => {
+          setCloudMessage('');
+          setLoginModalOpen(true);
+        }}
         onSignOutOwner={() => void handleSignOutOwner()}
         onSelectTab={handleSelectTab}
         onChangeTheme={handleChangeTheme}
@@ -1289,7 +1310,7 @@ export default function App() {
         />
       )}
 
-      {/* Backup & Restore / Firebase Cloud Sync Modal (Owner Only) */}
+      {/* Backup & Restore / Supabase Cloud Sync Modal (Owner Only) */}
       {canEdit && (
         <DataSyncModal
           open={dataSyncOpen}
@@ -1297,15 +1318,32 @@ export default function App() {
           sourceKey={sourceKey}
           authEmail={authUser?.email ?? null}
           isAdmin={isAdmin}
+          cloudConfigured={isSupabaseConfigured}
           cloudExists={cloudExists}
           cloudBusy={cloudBusy}
           cloudMessage={cloudMessage}
-          onSignInOwner={handleSignInOwner}
+          onOpenOwnerLogin={() => {
+            setDataSyncOpen(false);
+            setCloudMessage('');
+            setLoginModalOpen(true);
+          }}
           onSignOutOwner={handleSignOutOwner}
           onPushToCloud={handlePushLocalToCloud}
           onPullFromCloud={handlePullCloudArchive}
           onImportState={handleImportState}
           onClose={() => setDataSyncOpen(false)}
+        />
+      )}
+
+      {/* Supabase Owner Login Modal */}
+      {isSupabaseConfigured && (
+        <OwnerLoginModal
+          open={loginModalOpen}
+          busy={cloudBusy}
+          message={cloudMessage}
+          onSignInEmail={handleSignInEmailOwner}
+          onSignInGoogle={handleSignInGoogleOwner}
+          onClose={() => setLoginModalOpen(false)}
         />
       )}
     </div>

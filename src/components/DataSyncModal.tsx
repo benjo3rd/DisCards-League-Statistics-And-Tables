@@ -21,10 +21,11 @@ interface DataSyncModalProps {
   sourceKey: string | null;
   authEmail: string | null;
   isAdmin: boolean;
+  cloudConfigured: boolean;
   cloudExists: boolean;
   cloudBusy: boolean;
   cloudMessage: string;
-  onSignInOwner: () => Promise<void>;
+  onOpenOwnerLogin: () => void;
   onSignOutOwner: () => Promise<void>;
   onPushToCloud: () => Promise<void>;
   onPullFromCloud: () => Promise<void>;
@@ -38,10 +39,11 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
   sourceKey,
   authEmail,
   isAdmin,
+  cloudConfigured,
   cloudExists,
   cloudBusy,
   cloudMessage,
-  onSignInOwner,
+  onOpenOwnerLogin,
   onSignOutOwner,
   onPushToCloud,
   onPullFromCloud,
@@ -98,9 +100,9 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
       onImportState(normalized);
       setPasteText('');
       setSuccessMsg(
-        isAdmin
-          ? 'Archive restored locally and queued for Firebase Cloud sync.'
-          : 'Archive restored to browser storage. Sign in as owner to publish to Firebase.'
+        isAdmin && cloudConfigured
+          ? 'Archive restored locally and queued for Supabase cloud sync.'
+          : 'Archive restored to browser storage.'
       );
     } catch (err) {
       setErrorMsg(
@@ -156,8 +158,8 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
         <div className="sw-panel-elevated sw-holo-stage p-6 overflow-y-auto space-y-5">
           <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--sw-dim)]">
             <p className="text-xs leading-relaxed" style={{ color: 'var(--sw-muted)' }}>
-              Public visitors automatically load the live Firebase Firestore archive in read-only mode.
-              Sign in with your owner Google account to publish edits live across devices and Vercel.
+              Public visitors automatically load the live Supabase PostgreSQL archive in read-only
+              mode. Sign in with your owner account to publish edits live across devices and Vercel.
             </p>
             <button
               type="button"
@@ -169,99 +171,125 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
             </button>
           </div>
 
-          {/* Firebase Cloud Sync Panel */}
+          {/* Supabase Cloud Sync Panel */}
           {!isOfflineFile && (
             <div className="sw-panel p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Cloud className="w-4 h-4 text-white shrink-0" />
                   <span className="font-display text-sm uppercase tracking-wider text-white">
-                    Firebase Cloud Archive
+                    Supabase Cloud Archive
                   </span>
                 </div>
                 <span
                   className="font-mono-tech text-[11px] font-semibold"
-                  style={{ color: cloudExists ? 'var(--sw-promo)' : 'var(--sw-muted)' }}
+                  style={{
+                    color: !cloudConfigured
+                      ? 'var(--sw-muted)'
+                      : cloudExists
+                      ? 'var(--sw-promo)'
+                      : 'var(--sw-muted)',
+                  }}
                 >
-                  {cloudExists ? 'Cloud Archive Live' : 'Not Yet Published to Cloud'}
+                  {!cloudConfigured
+                    ? 'Local Storage Mode'
+                    : cloudExists
+                    ? 'Cloud Archive Live'
+                    : 'Not Yet Published to Cloud'}
                 </span>
               </div>
 
-              <div className="text-xs font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
-                {isAdmin ? (
-                  <span>
-                    Owner signed in:{' '}
-                    <span className="text-white font-semibold">{authEmail}</span> — edits auto-sync to
-                    Firestore.
-                  </span>
-                ) : authEmail ? (
-                  <span>
-                    Signed in as <span className="text-white">{authEmail}</span> (Public Read-Only).
-                  </span>
-                ) : (
-                  <span>Viewing in Public Read-Only mode. Sign in as owner to save edits to cloud.</span>
-                )}
-              </div>
+              {!cloudConfigured ? (
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--sw-muted)' }}>
+                  Supabase environment variables (<span className="font-mono-tech text-white">VITE_SUPABASE_URL</span>{' '}
+                  and <span className="font-mono-tech text-white">VITE_SUPABASE_ANON_KEY</span>) are
+                  not configured on this host yet. Edits are saved in browser storage; add those two
+                  variables in Vercel and run <span className="font-mono-tech text-white">supabase-schema.sql</span>{' '}
+                  in Supabase to enable live cloud sync.
+                </p>
+              ) : (
+                <>
+                  <div className="text-xs font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
+                    {isAdmin ? (
+                      <span>
+                        Owner signed in:{' '}
+                        <span className="text-white font-semibold">{authEmail}</span> — edits
+                        auto-sync to Supabase.
+                      </span>
+                    ) : authEmail ? (
+                      <span>
+                        Signed in as <span className="text-white">{authEmail}</span> (Public
+                        Read-Only).
+                      </span>
+                    ) : (
+                      <span>
+                        Viewing in Public Read-Only mode. Sign in as owner to save edits to cloud.
+                      </span>
+                    )}
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                {!authEmail ? (
-                  <button
-                    type="button"
-                    disabled={cloudBusy}
-                    onClick={() => void onSignInOwner()}
-                    className="sw-btn-confirm inline-flex items-center gap-1.5 px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-55"
-                  >
-                    <LogIn className="w-3.5 h-3.5" />
-                    Sign In as Owner (Google)
-                  </button>
-                ) : (
-                  <>
-                    {isAdmin && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {!authEmail ? (
                       <button
                         type="button"
                         disabled={cloudBusy}
-                        onClick={() => void onPushToCloud()}
+                        onClick={onOpenOwnerLogin}
                         className="sw-btn-confirm inline-flex items-center gap-1.5 px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-55"
                       >
-                        <CloudUpload className="w-3.5 h-3.5" />
-                        {cloudBusy ? 'Syncing…' : 'Push Local Archive to Cloud'}
+                        <LogIn className="w-3.5 h-3.5" />
+                        Sign In as Owner
+                      </button>
+                    ) : (
+                      <>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            disabled={cloudBusy}
+                            onClick={() => void onPushToCloud()}
+                            className="sw-btn-confirm inline-flex items-center gap-1.5 px-3.5 py-2 text-xs whitespace-nowrap disabled:opacity-55"
+                          >
+                            <CloudUpload className="w-3.5 h-3.5" />
+                            {cloudBusy ? 'Syncing…' : 'Push Local Archive to Cloud'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={cloudBusy}
+                          onClick={() => void onSignOutOwner()}
+                          className="sw-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap disabled:opacity-55"
+                        >
+                          <LogOut className="w-3.5 h-3.5" />
+                          Sign Out
+                        </button>
+                      </>
+                    )}
+
+                    {cloudExists && (
+                      <button
+                        type="button"
+                        disabled={cloudBusy}
+                        onClick={() => void onPullFromCloud()}
+                        className="sw-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap disabled:opacity-55"
+                      >
+                        <CloudDownload className="w-3.5 h-3.5" />
+                        Pull Latest from Cloud
                       </button>
                     )}
-                    <button
-                      type="button"
-                      disabled={cloudBusy}
-                      onClick={() => void onSignOutOwner()}
-                      className="sw-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap disabled:opacity-55"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      Sign Out
-                    </button>
-                  </>
-                )}
+                  </div>
 
-                {cloudExists && (
-                  <button
-                    type="button"
-                    disabled={cloudBusy}
-                    onClick={() => void onPullFromCloud()}
-                    className="sw-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap disabled:opacity-55"
-                  >
-                    <CloudDownload className="w-3.5 h-3.5" />
-                    Pull Latest from Cloud
-                  </button>
-                )}
-              </div>
+                  {cloudMessage && (
+                    <div className="text-xs font-mono-tech" style={{ color: 'var(--sw-promo)' }}>
+                      {cloudMessage}
+                    </div>
+                  )}
 
-              {cloudMessage && (
-                <div className="text-xs font-mono-tech" style={{ color: 'var(--sw-promo)' }}>
-                  {cloudMessage}
-                </div>
+                  <p className="text-[11px] leading-relaxed" style={{ color: 'var(--sw-muted)' }}>
+                    Using Google sign-in on Vercel? Add your{' '}
+                    <span className="font-mono-tech text-white">https://your-app.vercel.app</span>{' '}
+                    URL under Supabase Dashboard → Authentication → URL Configuration → Redirect URLs.
+                  </p>
+                </>
               )}
-
-              <p className="text-[11px] leading-relaxed" style={{ color: 'var(--sw-muted)' }}>
-                Deploying to Vercel? Add your <span className="font-mono-tech text-white">.vercel.app</span>{' '}
-                (or custom) domain under Firebase Console → Authentication → Settings → Authorized domains.
-              </p>
             </div>
           )}
 
