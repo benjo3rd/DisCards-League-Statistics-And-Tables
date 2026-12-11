@@ -1064,11 +1064,11 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
   );
 
   const W = stageWidth;
-  const H = isMobile ? 310 : 410;
+  const H = isMobile ? 320 : 420;
   const padL = isMobile ? 44 : 56;
-  const padR = isMobile ? 16 : 28;
-  const padT = 26;
-  const padB = isMobile ? 42 : 46;
+  const padR = isMobile ? 22 : 30;
+  const padT = 30;
+  const padB = isMobile ? 44 : 48;
   const plotW = Math.max(160, W - padL - padR);
   const plotH = H - padT - padB;
 
@@ -1077,23 +1077,6 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
 
   const midX = toX(data.midLeague);
   const midY = toY(data.midCup);
-
-  const maxMajor = Math.max(1, ...data.points.map((p) => p.totalMajorTrophies));
-  const getRadius = (major: number) =>
-    major <= 0 ? 6.5 : 8 + Math.sqrt(major / maxMajor) * 14;
-
-  const autoLabeled = useMemo(() => {
-    const set = new Set<string>();
-    const topCombined = [...data.points]
-      .sort((a, b) => b.leagueIndex + b.cupIndex - (a.leagueIndex + a.cupIndex))
-      .slice(0, 6);
-    const topCupSpec = data.points
-      .filter((p) => p.archetype === 'Cup Specialist')
-      .sort((a, b) => b.cupIndex - a.cupIndex)
-      .slice(0, 2);
-    for (const p of [...topCombined, ...topCupSpec]) set.add(p.club);
-    return set;
-  }, [data.points]);
 
   const activePoint: CupLeagueDnaPoint | null = useMemo(() => {
     if (focusedClub) {
@@ -1204,12 +1187,12 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
             </div>
           </div>
 
-          <div ref={stageRef} className="w-full overflow-hidden">
+          <div ref={stageRef} className="relative w-full select-none">
             <svg
               width={W}
               height={H}
               viewBox={`0 0 ${W} ${H}`}
-              className="block w-full h-auto select-none"
+              className="block w-full h-auto"
               role="img"
               aria-label="Cup knockout pedigree versus league strength quadrant chart"
             >
@@ -1348,80 +1331,70 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
               >
                 CUP PEDIGREE (0–100)
               </text>
-
-              {[...data.points]
-                .sort((a, b) => b.totalMajorTrophies - a.totalMajorTrophies)
-                .map((pt) => {
-                  const cx = toX(pt.leagueIndex);
-                  const cy = toY(pt.cupIndex);
-                  const r = getRadius(pt.totalMajorTrophies);
-                  const inArchetype =
-                    archetypeFilter === 'all' || pt.archetype === archetypeFilter;
-                  const inSearch = !q || pt.club.toUpperCase().includes(q);
-                  const isActive = inArchetype && inSearch;
-                  const isFocused = activePoint?.club === pt.club;
-                  const showLabel =
-                    isFocused ||
-                    (q && inSearch) ||
-                    (archetypeFilter !== 'all' && inArchetype) ||
-                    (!q && archetypeFilter === 'all' && autoLabeled.has(pt.club));
-
-                  return (
-                    <g
-                      key={pt.club}
-                      className="cursor-pointer"
-                      onMouseEnter={() => setFocusedClub(pt.club)}
-                      onClick={() => {
-                        if (isMobile && focusedClub !== pt.club) {
-                          setFocusedClub(pt.club);
-                        } else {
-                          onInspectClub(pt.club);
-                        }
-                      }}
-                    >
-                      {isFocused && (
-                        <circle
-                          cx={cx}
-                          cy={cy}
-                          r={r + 5}
-                          fill="none"
-                          stroke="#ffffff"
-                          strokeWidth={1.5}
-                          strokeDasharray="3 2"
-                        />
-                      )}
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={r}
-                        fill={pt.color}
-                        fillOpacity={isActive ? (isFocused ? 0.96 : 0.72) : 0.12}
-                        stroke={isFocused ? '#ffffff' : pt.color}
-                        strokeOpacity={isActive ? 1 : 0.25}
-                        strokeWidth={isFocused ? 2 : 1.2}
-                      />
-                      {showLabel && isActive && (
-                        <text
-                          x={cx}
-                          y={cy - r - 6}
-                          textAnchor="middle"
-                          fill={isFocused ? '#ffffff' : 'rgba(255,255,255,0.92)'}
-                          fontSize={isFocused ? 11 : 10}
-                          fontWeight={isFocused ? 700 : 600}
-                          fontFamily="JetBrains Mono, monospace"
-                          paintOrder="stroke"
-                          stroke="rgba(18, 6, 28, 0.85)"
-                          strokeWidth={3}
-                          strokeLinejoin="round"
-                          style={{ pointerEvents: 'none' }}
-                        >
-                          {pt.club.length > 16 ? `${pt.club.slice(0, 14)}…` : pt.club}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
             </svg>
+
+            {/* Uniform-Size Club Logo Overlay */}
+            <div className="absolute inset-0 pointer-events-none">
+              {data.points.map((pt) => {
+                const cx = toX(pt.leagueIndex);
+                const cy = toY(pt.cupIndex);
+                const inArchetype =
+                  archetypeFilter === 'all' || pt.archetype === archetypeFilter;
+                const inSearch = !q || pt.club.toUpperCase().includes(q);
+                const isActive = inArchetype && inSearch;
+                const isFocused = activePoint?.club === pt.club;
+                const showFloatingLabel = isActive && (isFocused || (Boolean(q) && inSearch));
+                const placeLabelBelow = cy < padT + 34;
+
+                return (
+                  <button
+                    key={pt.club}
+                    type="button"
+                    onMouseEnter={() => setFocusedClub(pt.club)}
+                    onFocus={() => setFocusedClub(pt.club)}
+                    onClick={() => {
+                      if (isMobile && focusedClub !== pt.club) {
+                        setFocusedClub(pt.club);
+                      } else {
+                        onInspectClub(pt.club);
+                      }
+                    }}
+                    title={`${pt.club} · League ${pt.leagueIndex}/100 · Cup ${pt.cupIndex}/100`}
+                    aria-label={`${pt.club}: League Strength ${pt.leagueIndex}, Cup Pedigree ${pt.cupIndex}`}
+                    className={`absolute flex items-center justify-center rounded-[5px] transition-[transform,opacity] duration-150 ${
+                      isActive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+                    } ${
+                      isFocused
+                        ? 'z-30 ring-2 ring-white shadow-[0_0_12px_rgba(255,255,255,0.45)]'
+                        : isActive
+                        ? 'z-10 hover:z-20'
+                        : 'z-0 opacity-15 grayscale'
+                    }`}
+                    style={{
+                      left: `${(cx / W) * 100}%`,
+                      top: `${(cy / H) * 100}%`,
+                      transform: `translate(-50%, -50%) scale(${
+                        isFocused ? (isMobile ? 1.08 : 1.16) : isMobile ? 0.88 : 1
+                      })`,
+                    }}
+                  >
+                    <ClubCrest name={pt.club} clubMeta={state.clubMeta} size={18} />
+                    {showFloatingLabel && (
+                      <span
+                        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded-[2px] font-mono-tech text-[10px] font-bold uppercase text-white border border-white/25 ${
+                          placeLabelBelow ? 'top-full mt-1' : 'bottom-full mb-1'
+                        }`}
+                        style={{
+                          backgroundColor: 'rgba(18, 6, 28, 0.92)',
+                        }}
+                      >
+                        {pt.club.length > 18 ? `${pt.club.slice(0, 16)}…` : pt.club}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Inspected Club DNA Strip */}
