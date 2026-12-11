@@ -177,6 +177,127 @@ export function getCachedEmblemImage(dataUrl?: string): HTMLImageElement | null 
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
+export type LogoContrastTier = 'dark' | 'mid' | 'light';
+
+const logoContrastCache = new Map<string, LogoContrastTier>();
+
+/** Synchronous cache lookup for a logo's precomputed dark-surface contrast tier. */
+export function getCachedLogoContrast(dataUrl?: string): LogoContrastTier | null {
+  if (!dataUrl) return null;
+  return logoContrastCache.get(dataUrl) ?? null;
+}
+
+/**
+ * Measures visible-pixel and outer-edge perceived luminance on a tiny 24x24 offscreen
+ * canvas so dark or dark-bordered logos automatically get an alpha-hugging silhouette
+ * glow on dark surfaces while bright crests stay crisp and untouched.
+ */
+export function analyzeLogoContrast(
+  dataUrl: string,
+  imgEl?: HTMLImageElement | null
+): LogoContrastTier {
+  const existing = logoContrastCache.get(dataUrl);
+  if (existing) return existing;
+
+  const img = imgEl || getCachedEmblemImage(dataUrl);
+  if (
+    !img ||
+    !img.complete ||
+    img.naturalWidth <= 0 ||
+    img.naturalHeight <= 0 ||
+    typeof document === 'undefined'
+  ) {
+    return 'mid';
+  }
+
+  try {
+    const size = 24;
+    const pad = 2;
+    const inner = size - pad * 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) {
+      logoContrastCache.set(dataUrl, 'mid');
+      return 'mid';
+    }
+
+    const scale = Math.min(inner / img.naturalWidth, inner / img.naturalHeight);
+    const dw = Math.max(1, img.naturalWidth * scale);
+    const dh = Math.max(1, img.naturalHeight * scale);
+    ctx.clearRect(0, 0, size, size);
+    ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+
+    const { data } = ctx.getImageData(0, 0, size, size);
+    const alphaAt = (x: number, y: number) =>
+      x < 0 || y < 0 || x >= size || y >= size ? 0 : data[(y * size + x) * 4 + 3];
+
+    let visibleCount = 0;
+    let totalLum = 0;
+    let darkPixels = 0;
+    let edgeCount = 0;
+    let edgeLum = 0;
+    let darkEdgePixels = 0;
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const idx = (y * size + x) * 4;
+        const a = data[idx + 3];
+        if (a < 48) continue;
+
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+
+        visibleCount += 1;
+        totalLum += lum;
+        if (lum < 0.24) darkPixels += 1;
+
+        const isEdge =
+          alphaAt(x - 1, y) < 48 ||
+          alphaAt(x + 1, y) < 48 ||
+          alphaAt(x, y - 1) < 48 ||
+          alphaAt(x, y + 1) < 48;
+
+        if (isEdge) {
+          edgeCount += 1;
+          edgeLum += lum;
+          if (lum < 0.28) darkEdgePixels += 1;
+        }
+      }
+    }
+
+    let tier: LogoContrastTier = 'light';
+    if (visibleCount > 0) {
+      const avgLum = totalLum / visibleCount;
+      const darkShare = darkPixels / visibleCount;
+      const avgEdgeLum = edgeCount > 0 ? edgeLum / edgeCount : avgLum;
+      const darkEdgeShare = edgeCount > 0 ? darkEdgePixels / edgeCount : darkShare;
+
+      if (
+        avgLum < 0.28 ||
+        darkShare > 0.62 ||
+        (avgEdgeLum < 0.26 && darkEdgeShare > 0.55)
+      ) {
+        tier = 'dark';
+      } else if (avgLum < 0.46 || avgEdgeLum < 0.4) {
+        tier = 'mid';
+      } else {
+        tier = 'light';
+      }
+    }
+
+    logoContrastCache.set(dataUrl, tier);
+    return tier;
+  } catch {
+    // External URL without CORS readback: apply subtle neutral lift safely
+    logoContrastCache.set(dataUrl, 'mid');
+    return 'mid';
+  }
+}
+
 /** Preloads all custom image emblems in clubMeta before running canvas PNG/GIF exports. */
 export async function preloadCustomEmblems(
   clubMeta?: Record<string, ClubMeta>

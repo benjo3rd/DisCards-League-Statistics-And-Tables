@@ -423,7 +423,7 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                           onClick={() => onInspectClub(row.club)}
                           className="flex items-center gap-2 min-w-0 flex-1 text-left"
                         >
-                          <span className="w-7 h-7 shrink-0 inline-flex items-center justify-center">
+                          <span className="w-9 h-9 shrink-0 inline-flex items-center justify-center">
                             <ClubCrest name={row.club} clubMeta={state.clubMeta} size={26} />
                           </span>
                           <span className="font-mono-tech text-sm font-bold uppercase text-white truncate">
@@ -640,7 +640,7 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                           >
                             <span
                               className={`${
-                                compactTables ? 'w-5 h-5' : 'w-8 h-8'
+                                compactTables ? 'w-7 h-7' : 'w-9 h-9'
                               } shrink-0 inline-flex items-center justify-center`}
                             >
                               <ClubCrest

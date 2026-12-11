@@ -578,26 +578,26 @@ export function getAvailableH2HClubs(state: AppState): string[] {
   const addRows = (rows: string[][], cols: number[]) => {
     for (const r of rows) {
       for (const idx of cols) {
-        const clean = cleanClubName(r?.[idx]);
+        const clean = cleanClubName(r?.[idx], true);
         if (clean) set.add(clean);
       }
     }
   };
-  addRows(state.premierData, [1, 3, 5]);
-  addRows(state.relegationData, [1, 3, 5]);
-  addRows(state.championshipData, [1, 3, 5]);
+  addRows(state.premierData, [1, 8, 15]);
+  addRows(state.relegationData, [1, 8, 15]);
+  addRows(state.championshipData, [1, 8, 15]);
   addRows(state.uclData, [1, 4]);
   addRows(state.cupData, [1, 4]);
   for (const tbl of Object.values(state.fullTables ?? {})) {
     for (const row of tbl.rows ?? []) {
-      const clean = cleanClubName(row.club);
+      const clean = cleanClubName(row.club, true);
       if (clean) set.add(clean);
     }
   }
   for (const arch of Object.values(state.cupTournaments ?? {})) {
     for (const grp of arch.groups ?? []) {
       for (const row of grp.rows ?? []) {
-        const clean = cleanClubName(row.club);
+        const clean = cleanClubName(row.club, true);
         if (clean) set.add(clean);
       }
     }

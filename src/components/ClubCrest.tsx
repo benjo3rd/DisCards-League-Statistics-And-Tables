@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import type { ClubEmblemId, ClubMeta } from '../types';
-import { getCachedEmblemImage, getClubMeta } from '../utils/clubIdentity';
+import {
+  analyzeLogoContrast,
+  getCachedEmblemImage,
+  getCachedLogoContrast,
+  getClubMeta,
+  type LogoContrastTier,
+} from '../utils/clubIdentity';
 
 interface ClubCrestProps {
   name: string;
@@ -8,6 +14,7 @@ interface ClubCrestProps {
   overrideMeta?: ClubMeta;
   size?: number;
   className?: string;
+  highlighted?: boolean;
 }
 
 /**
@@ -231,68 +238,97 @@ function renderViceEmblemSvg(emblem: ClubEmblemId, primary: string, secondary: s
   }
 }
 
+function getLogoSilhouetteFilter(
+  tier: LogoContrastTier,
+  highlighted: boolean
+): string {
+  if (highlighted) {
+    return 'drop-shadow(0 0 2px rgba(255, 255, 255, 0.92)) drop-shadow(0 0 9px rgba(248, 224, 255, 0.72)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6))';
+  }
+  if (tier === 'dark') {
+    return 'drop-shadow(0 0 1.4px rgba(255, 255, 255, 0.68)) drop-shadow(0 0 5.5px rgba(246, 226, 255, 0.42)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.52))';
+  }
+  if (tier === 'mid') {
+    return 'drop-shadow(0 0 3px rgba(255, 255, 255, 0.24)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.48))';
+  }
+  return 'drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5))';
+}
+
 export const ClubCrest: React.FC<ClubCrestProps> = ({
   name,
   clubMeta,
   overrideMeta,
   size = 24,
   className = '',
+  highlighted = false,
 }) => {
   const meta = overrideMeta || getClubMeta(name, clubMeta);
   const [imgFailed, setImgFailed] = useState(false);
+  const [contrastTier, setContrastTier] = useState<LogoContrastTier>(
+    () => getCachedLogoContrast(meta.customImage) ?? 'mid'
+  );
 
   const displaySize =
     size <= 18
-      ? 24
+      ? 26
       : size <= 22
-      ? 28
-      : size <= 24
       ? 30
-      : size <= 26
+      : size <= 24
       ? 32
-      : size <= 28
+      : size <= 26
       ? 34
+      : size <= 28
+      ? 36
       : size <= 36
-      ? 42
+      ? 46
       : size <= 42
-      ? 50
-      : Math.round(size * 1.18);
+      ? 54
+      : Math.round(size * 1.22);
 
   useEffect(() => {
     setImgFailed(false);
     if (meta.customImage) {
-      getCachedEmblemImage(meta.customImage);
+      const cached = getCachedLogoContrast(meta.customImage);
+      if (cached) {
+        setContrastTier(cached);
+      } else {
+        const preloaded = getCachedEmblemImage(meta.customImage);
+        if (preloaded) {
+          setContrastTier(analyzeLogoContrast(meta.customImage, preloaded));
+        } else {
+          setContrastTier('mid');
+        }
+      }
     }
   }, [meta.customImage]);
 
   if (meta.customImage && !imgFailed) {
-    const pad = Math.max(2, Math.round(displaySize * 0.08));
+    const customUrl = meta.customImage;
     return (
       <span
         aria-hidden="true"
-        className={`inline-flex items-center justify-center shrink-0 rounded-[4px] select-none ${className}`}
+        className={`inline-flex items-center justify-center shrink-0 select-none ${className}`}
         style={{
           width: displaySize,
           height: displaySize,
-          padding: pad,
-          background:
-            'radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08) 78%)',
-          boxShadow:
-            'inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.32)',
         }}
       >
         <img
-          src={meta.customImage}
+          src={customUrl}
           alt=""
-          width={displaySize - pad * 2}
-          height={displaySize - pad * 2}
+          width={displaySize}
+          height={displaySize}
           decoding="async"
           draggable={false}
           referrerPolicy="no-referrer"
+          onLoad={(e) => {
+            const tier = analyzeLogoContrast(customUrl, e.currentTarget);
+            setContrastTier(tier);
+          }}
           onError={() => setImgFailed(true)}
-          className="w-full h-full object-contain select-none"
+          className="w-full h-full object-contain select-none transition-[filter] duration-150"
           style={{
-            filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5))',
+            filter: getLogoSilhouetteFilter(contrastTier, highlighted),
           }}
         />
       </span>
@@ -308,10 +344,12 @@ export const ClubCrest: React.FC<ClubCrestProps> = ({
       viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={`inline-block shrink-0 ${className}`}
+      className={`inline-block shrink-0 transition-[filter] duration-150 ${className}`}
       aria-hidden="true"
       style={{
-        filter: `drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 4px ${meta.primaryColor}45)`,
+        filter: highlighted
+          ? 'drop-shadow(0 0 2px rgba(255, 255, 255, 0.92)) drop-shadow(0 0 9px rgba(248, 224, 255, 0.72)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6))'
+          : `drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 4px ${meta.primaryColor}45)`,
       }}
     >
       <defs>

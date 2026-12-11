@@ -447,11 +447,11 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
                     aria-label={`${pt.club}: ${pt.ppg.toFixed(2)} points per game, ${
                       pt.gdPerMatch >= 0 ? '+' : ''
                     }${pt.gdPerMatch.toFixed(2)} goal difference per match`}
-                    className={`absolute flex items-center justify-center rounded-[5px] transition-[transform,opacity] duration-150 ${
+                    className={`absolute flex items-center justify-center transition-[transform,opacity] duration-150 ${
                       matchesSearch ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
                     } ${
                       isFocused
-                        ? 'z-30 ring-2 ring-white shadow-[0_0_12px_rgba(255,255,255,0.45)]'
+                        ? 'z-30'
                         : matchesSearch
                         ? 'z-10 hover:z-20'
                         : 'z-0 opacity-15 grayscale'
@@ -460,15 +460,20 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
                       left: `${(cx / W) * 100}%`,
                       top: `${(cy / H) * 100}%`,
                       transform: `translate(-50%, -50%) scale(${
-                        isFocused ? (isMobile ? 1.08 : 1.16) : isMobile ? 0.88 : 1
+                        isFocused ? (isMobile ? 1.06 : 1.18) : isMobile ? 0.84 : 1
                       })`,
                     }}
                   >
-                    <ClubCrest name={pt.club} clubMeta={state.clubMeta} size={18} />
+                    <ClubCrest
+                      name={pt.club}
+                      clubMeta={state.clubMeta}
+                      size={22}
+                      highlighted={isFocused}
+                    />
                     {showFloatingLabel && (
                       <span
                         className={`pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded-[2px] font-mono-tech text-[10px] font-bold uppercase text-white border border-white/25 ${
-                          placeLabelBelow ? 'top-full mt-1' : 'bottom-full mb-1'
+                          placeLabelBelow ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
                         }`}
                         style={{
                           backgroundColor: 'rgba(18, 6, 28, 0.92)',
@@ -1340,11 +1345,11 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
                     }}
                     title={`${pt.club} · League ${pt.leagueIndex}/100 · Cup ${pt.cupIndex}/100`}
                     aria-label={`${pt.club}: League Strength ${pt.leagueIndex}, Cup Pedigree ${pt.cupIndex}`}
-                    className={`absolute flex items-center justify-center rounded-[5px] transition-[transform,opacity] duration-150 ${
+                    className={`absolute flex items-center justify-center transition-[transform,opacity] duration-150 ${
                       isActive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
                     } ${
                       isFocused
-                        ? 'z-30 ring-2 ring-white shadow-[0_0_12px_rgba(255,255,255,0.45)]'
+                        ? 'z-30'
                         : isActive
                         ? 'z-10 hover:z-20'
                         : 'z-0 opacity-15 grayscale'
@@ -1353,15 +1358,20 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
                       left: `${(cx / W) * 100}%`,
                       top: `${(cy / H) * 100}%`,
                       transform: `translate(-50%, -50%) scale(${
-                        isFocused ? (isMobile ? 1.08 : 1.16) : isMobile ? 0.88 : 1
+                        isFocused ? (isMobile ? 1.06 : 1.18) : isMobile ? 0.84 : 1
                       })`,
                     }}
                   >
-                    <ClubCrest name={pt.club} clubMeta={state.clubMeta} size={18} />
+                    <ClubCrest
+                      name={pt.club}
+                      clubMeta={state.clubMeta}
+                      size={22}
+                      highlighted={isFocused}
+                    />
                     {showFloatingLabel && (
                       <span
                         className={`pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded-[2px] font-mono-tech text-[10px] font-bold uppercase text-white border border-white/25 ${
-                          placeLabelBelow ? 'top-full mt-1' : 'bottom-full mb-1'
+                          placeLabelBelow ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
                         }`}
                         style={{
                           backgroundColor: 'rgba(18, 6, 28, 0.92)',
