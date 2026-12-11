@@ -22,12 +22,12 @@ import {
 } from './utils/storage';
 import { countLoggedSeasons } from './utils/analytics';
 import {
-  checkIsAdminUser,
   isOfflineFileMode,
   isSupabaseConfigured,
   onAuthChange,
   signInWithEmailPassword,
   signOutUser,
+  verifyAdminUser,
   type CloudAuthUser,
 } from './supabase';
 import {
@@ -174,7 +174,7 @@ export default function App() {
     saveDisplayPrefs(displayPrefs);
   }, [displayPrefs, isMobileUI]);
 
-  // 1. Supabase Auth Readiness Gate
+  // 1a. Supabase Auth Session Listener (never runs DB calls inside onAuthStateChange)
   useEffect(() => {
     if (!isSupabaseConfigured) {
       setAuthReady(true);
@@ -185,15 +185,24 @@ export default function App() {
       if (!user) {
         setIsAdmin(false);
         setAuthReady(true);
-        return;
       }
-      void checkIsAdminUser(user).then((adminOk) => {
-        setIsAdmin(adminOk);
-        setAuthReady(true);
-      });
     });
     return unsubscribe;
   }, []);
+
+  // 1b. Verify Owner Role cleanly whenever authUser changes
+  useEffect(() => {
+    if (!isSupabaseConfigured || !authUser) return;
+    let cancelled = false;
+    void verifyAdminUser(authUser).then((res) => {
+      if (cancelled) return;
+      setIsAdmin(res.isAdmin);
+      setAuthReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser]);
 
   // 2. Initial Public Cloud Archive Load (once auth gate is ready)
   useEffect(() => {
@@ -330,14 +339,18 @@ export default function App() {
       setCloudMessage('');
       try {
         const user = await signInWithEmailPassword(email, password);
-        const adminOk = await checkIsAdminUser(user);
+        const adminRes = await verifyAdminUser(user);
         setAuthUser(user);
-        setIsAdmin(adminOk);
-        setLoginModalOpen(false);
-        if (adminOk) {
+        setIsAdmin(adminRes.isAdmin);
+        setAuthReady(true);
+        if (adminRes.isAdmin) {
+          setLoginModalOpen(false);
           setCloudMessage('Signed in as owner. Edits now sync live to Supabase.');
         } else if (user) {
-          setCloudMessage('Signed in with read-only viewer access.');
+          throw new Error(
+            adminRes.reason ||
+              'Signed in with read-only access. Verify this account is in public.admins.'
+          );
         }
       } finally {
         setCloudBusy(false);
