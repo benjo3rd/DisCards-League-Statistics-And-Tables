@@ -46,10 +46,10 @@ import { MiscStatsView } from './components/MiscStatsView';
 import { CoefficientView } from './components/CoefficientView';
 import { ClubDossierView } from './components/ClubDossierView';
 import { TrophyCabinetView } from './components/TrophyCabinetView';
-import { AllTimeTablesView } from './components/AllTimeTablesView';
+import { AllTimeHubView } from './components/AllTimeHubView';
+import { HeadToHeadView } from './components/HeadToHeadView';
 import { DynastiesView } from './components/DynastiesView';
 import { PredictionsView } from './components/PredictionsView';
-import { BarChartRaceView } from './components/BarChartRaceView';
 import { ClubsDatabaseView } from './components/ClubsDatabaseView';
 import { ConfirmModal } from './components/ConfirmModal';
 import { DataSyncModal } from './components/DataSyncModal';
@@ -92,13 +92,14 @@ function getPageMeta(tab: TabId, summarySeason: number): { section: string; titl
     case 'cabinet':
       return { section: 'Vice Analytics · Silverware', title: 'Club Trophy Cabinet' };
     case 'alltime':
-      return { section: 'Vice Analytics · Pyramid', title: 'All-Time League Tables & Finish Charts' };
+    case 'race':
+      return { section: 'Vice Analytics · Visuals', title: 'All-Time Tables, Races & Archive Graphs' };
+    case 'h2h':
+      return { section: 'Vice Analytics · Rivalry Lab', title: 'Club Head-to-Head Comparison' };
     case 'dynasties':
       return { section: 'Vice Analytics · History', title: 'Dynasties, Title Streaks & Era Dominance' };
     case 'predictions':
       return { section: 'Vice Analytics · Supercomputer', title: 'Pre-Season Expected Tables & Cup Favorites' };
-    case 'race':
-      return { section: 'Vice Analytics · Timeline', title: 'Animated Bar Chart Race' };
     case 'clubs':
       return { section: 'Registry · Leonida', title: 'Master Club Registry' };
   }
@@ -973,6 +974,7 @@ export default function App() {
       'history',
       'cabinet',
       'alltime',
+      'h2h',
       'dynasties',
       'predictions',
     ].includes(appState.activeTab);
@@ -1188,11 +1190,21 @@ export default function App() {
               />
             )}
 
-            {appState.activeTab === 'alltime' && (
-              <AllTimeTablesView
+            {(appState.activeTab === 'alltime' || appState.activeTab === 'race') && (
+              <AllTimeHubView
                 state={appState}
                 theme={displayPrefs.theme}
                 compactTables={displayPrefs.compactTables}
+                isMobile={isMobileUI}
+                initialSubTab={appState.activeTab === 'race' ? 'race' : 'standings'}
+                onInspectClub={handleInspectClub}
+                onOpenSeasonSummary={handleOpenSeasonSummary}
+              />
+            )}
+
+            {appState.activeTab === 'h2h' && (
+              <HeadToHeadView
+                state={appState}
                 isMobile={isMobileUI}
                 onInspectClub={handleInspectClub}
                 onOpenSeasonSummary={handleOpenSeasonSummary}
@@ -1214,16 +1226,6 @@ export default function App() {
                 compactTables={displayPrefs.compactTables}
                 isMobile={isMobileUI}
                 canEdit={canEdit}
-                onInspectClub={handleInspectClub}
-                onOpenSeasonSummary={handleOpenSeasonSummary}
-              />
-            )}
-
-            {appState.activeTab === 'race' && (
-              <BarChartRaceView
-                state={appState}
-                theme={displayPrefs.theme}
-                isMobile={isMobileUI}
                 onInspectClub={handleInspectClub}
                 onOpenSeasonSummary={handleOpenSeasonSummary}
               />

@@ -307,6 +307,7 @@ const VALID_TABS: TabId[] = [
   'history',
   'cabinet',
   'alltime',
+  'h2h',
   'dynasties',
   'predictions',
   'race',

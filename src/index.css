@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
 /* ==========================================================================
    GTA 6 MENU DESIGN SYSTEM — VICE CITY / LEONIDA ARCHIVES
    Inspired directly by the GTA 6 pause/settings menu aesthetic:
@@ -118,6 +123,13 @@
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
     overflow-x: hidden;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
   }
 
   /* Ocean Night */

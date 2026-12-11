@@ -18,6 +18,7 @@ import {
   ScanLine,
   SlidersHorizontal,
   Smartphone,
+  Swords,
   TableProperties,
   Target,
   Trash2,
@@ -72,10 +73,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { tab: 'coefficient', label: 'Net Worth', icon: DollarSign },
       { tab: 'history', label: 'Club Dossier', icon: History },
       { tab: 'cabinet', label: 'Trophy Cabinet', icon: Trophy },
-      { tab: 'alltime', label: 'All-Time Tables', icon: TableProperties },
+      { tab: 'alltime', label: 'All-Time & Graphs', icon: TableProperties },
+      { tab: 'h2h', label: 'Head-to-Head', icon: Swords },
       { tab: 'dynasties', label: 'Dynasties & Eras', icon: Flame },
       { tab: 'predictions', label: 'Pre-Season Odds', icon: Target },
-      { tab: 'race', label: 'Bar Chart Race', icon: BarChart3 },
     ],
   },
   {
@@ -140,13 +141,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
 
+  const effectiveActiveTab: TabId = activeTab === 'race' ? 'alltime' : activeTab;
+
   const currentGroup =
     NAV_GROUPS.find((g) => g.category === activeCategory) ||
-    NAV_GROUPS.find((g) => g.items.some((i) => i.tab === activeTab)) ||
+    NAV_GROUPS.find((g) => g.items.some((i) => i.tab === effectiveActiveTab)) ||
     NAV_GROUPS[0];
 
   const activeSubItem =
-    currentGroup.items.find((i) => i.tab === activeTab) || currentGroup.items[0];
+    currentGroup.items.find((i) => i.tab === effectiveActiveTab) || currentGroup.items[0];
 
   useEffect(() => {
     setViewMenuOpen(false);
@@ -259,7 +262,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="grid grid-cols-2 gap-1 bg-white/[0.07] p-1 rounded-[2px] border border-white/15">
                   {currentGroup.items.map((item) => {
                     const Icon = item.icon;
-                    const active = activeTab === item.tab;
+                    const active = effectiveActiveTab === item.tab;
                     return (
                       <button
                         key={item.tab}
@@ -314,7 +317,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     >
                       {currentGroup.items.map((item) => {
                         const Icon = item.icon;
-                        const isActive = activeTab === item.tab;
+                        const isActive = effectiveActiveTab === item.tab;
                         const label =
                           !canEdit && item.tab === 'fulltables' ? 'Full Tables' : item.label;
                         return (
@@ -883,7 +886,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             {currentGroup.items.map((item) => {
               const Icon = item.icon;
-              const isActive = activeTab === item.tab;
+              const isActive = effectiveActiveTab === item.tab;
               const label =
                 !canEdit && item.tab === 'fulltables' ? 'Full Tables' : item.label;
               return (

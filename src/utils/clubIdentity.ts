@@ -608,7 +608,7 @@ export function drawClubCrestCanvas(
     case 'saber': {
       // Bold GTA Cash $ Emblem
       ctx.fillStyle = meta.primaryColor;
-      ctx.font = `900 ${Math.round(s * 1.85)}px "Anton", sans-serif`;
+      ctx.font = `700 ${Math.round(s * 1.85)}px "Barlow Condensed", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('$', 0, s * 0.06);

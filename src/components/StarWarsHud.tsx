@@ -310,7 +310,7 @@ export const SeasonArcGauge: React.FC<SeasonArcGaugeProps> = ({
         fill="#ffffff"
         fontSize="5"
         fontWeight="700"
-        fontFamily="sans-serif"
+        fontFamily="Plus Jakarta Sans, sans-serif"
       >
         N
       </text>
