@@ -299,12 +299,24 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
     ];
   }, [h2h]);
 
+  const silverwareRows = useMemo(
+    () => tugRows.filter((r) => r.group === 'silverware'),
+    [tugRows]
+  );
+
+  const leagueRows = useMemo(
+    () => tugRows.filter((r) => r.group === 'league'),
+    [tugRows]
+  );
+
   const visibleTugRows = useMemo(
     () =>
       statFilter === 'all'
         ? tugRows
-        : tugRows.filter((r) => r.group === statFilter),
-    [tugRows, statFilter]
+        : statFilter === 'silverware'
+        ? silverwareRows
+        : leagueRows,
+    [tugRows, silverwareRows, leagueRows, statFilter]
   );
 
   const filteredCupMeetings = useMemo(() => {
@@ -353,7 +365,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
   // Dual Trajectory Chart calculations (1:1 CSS pixels via ResizeObserver)
   const traj = h2h.trajectory;
   const W = stageWidth;
-  const H = isMobile ? 250 : 300;
+  const H = isMobile ? 220 : 250;
   const padL = isMobile ? 42 : 52;
   const padR = isMobile ? 14 : 24;
   const padT = 22;
@@ -410,81 +422,350 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
     ? h2h.sharedSeasons
     : h2h.sharedSeasons.slice(0, 8);
 
+  const renderStatColumn = (rows: TugRow[], centerLabel: string) => (
+    <div className="min-w-0">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pb-1.5 border-b border-white/10 font-mono-tech text-[10px] uppercase">
+        <span className="truncate font-bold" style={{ color: h2h.colorA }}>
+          {h2h.clubA}
+        </span>
+        <span className="whitespace-nowrap" style={{ color: 'var(--sw-muted)' }}>
+          {centerLabel}
+        </span>
+        <span className="truncate text-right font-bold" style={{ color: h2h.colorB }}>
+          {h2h.clubB}
+        </span>
+      </div>
+
+      <div className="divide-y divide-white/[0.06]">
+        {rows.map((row) => {
+          const a = row.valA;
+          const b = row.valB;
+          const bothValid = a !== null && b !== null;
+          let winner: 'A' | 'B' | 'tie' = 'tie';
+          if (bothValid) {
+            if (row.lowerIsBetter) {
+              if (a < b) winner = 'A';
+              else if (b < a) winner = 'B';
+            } else {
+              if (a > b) winner = 'A';
+              else if (b > a) winner = 'B';
+            }
+          }
+
+          let pctA = 0;
+          let pctB = 0;
+          if (bothValid) {
+            if (row.id === 'gd') {
+              const maxAbs = Math.max(1, Math.abs(a), Math.abs(b));
+              pctA = a > 0 ? (a / maxAbs) * 100 : 12;
+              pctB = b > 0 ? (b / maxAbs) * 100 : 12;
+            } else if (row.lowerIsBetter) {
+              const maxVal = Math.max(1, a, b);
+              pctA = Math.max(14, ((maxVal - a + 1) / (maxVal + 1)) * 100);
+              pctB = Math.max(14, ((maxVal - b + 1) / (maxVal + 1)) * 100);
+            } else {
+              const maxVal = Math.max(0.0001, a, b);
+              pctA = a > 0 ? Math.max(8, (a / maxVal) * 100) : 0;
+              pctB = b > 0 ? Math.max(8, (b / maxVal) * 100) : 0;
+            }
+          }
+
+          let deltaText = '';
+          if (bothValid && winner !== 'tie') {
+            const rawDiff = row.lowerIsBetter ? b - a : a - b;
+            const formatted = row.deltaFormatter
+              ? row.deltaFormatter(winner === 'A' ? Math.abs(rawDiff) : -Math.abs(rawDiff))
+              : formatSignedNumber(winner === 'A' ? Math.abs(rawDiff) : -Math.abs(rawDiff));
+            deltaText = formatted;
+          } else if (bothValid && winner === 'tie') {
+            deltaText = 'Even';
+          }
+
+          return (
+            <div key={row.id} className="py-1.5 space-y-1">
+              <div className="grid grid-cols-[minmax(52px,auto)_1fr_minmax(52px,auto)] items-baseline gap-2 font-mono-tech tabular-nums">
+                <span
+                  className={`text-xs whitespace-nowrap ${
+                    winner === 'A' ? 'font-bold text-white' : 'text-white/65'
+                  }`}
+                >
+                  {row.displayA}
+                </span>
+                <div className="text-center truncate">
+                  <span className="font-mono-tech text-[11px] text-white/85 font-medium">
+                    {row.label}
+                  </span>
+                  {deltaText && (
+                    <span
+                      className="ml-1.5 text-[10px]"
+                      style={{
+                        color:
+                          winner === 'A'
+                            ? h2h.colorA
+                            : winner === 'B'
+                            ? h2h.colorB
+                            : 'var(--sw-muted)',
+                      }}
+                    >
+                      {deltaText}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`text-xs text-right whitespace-nowrap ${
+                    winner === 'B' ? 'font-bold text-white' : 'text-white/65'
+                  }`}
+                >
+                  {row.displayB}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1 h-1">
+                <div className="w-full h-full bg-white/[0.06] flex justify-end overflow-hidden">
+                  <div
+                    className="h-full transition-all duration-200"
+                    style={{
+                      width: `${pctA}%`,
+                      backgroundColor: h2h.colorA,
+                      opacity: winner === 'A' || winner === 'tie' ? 0.92 : 0.4,
+                    }}
+                  />
+                </div>
+                <div className="w-full h-full bg-white/[0.06] flex justify-start overflow-hidden">
+                  <div
+                    className="h-full transition-all duration-200"
+                    style={{
+                      width: `${pctB}%`,
+                      backgroundColor: h2h.colorB,
+                      opacity: winner === 'B' || winner === 'tie' ? 0.92 : 0.4,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       {/* ===================================================================== */}
-      {/* 1. CLUB PICKER, SWAP & TOP RIVALRY PRESETS                            */}
+      {/* 1. UNIFIED MATCHUP COMMAND BAR & 3-PILLAR VERDICT STRIP               */}
       {/* ===================================================================== */}
-      <div className="sw-panel p-4 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-end">
-          {/* Club A Selector */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="h2h-club-a"
-              className="block font-mono-tech text-[11px] uppercase tracking-wider"
-              style={{ color: h2h.colorA }}
+      <div className="sw-panel p-3.5 sm:p-4 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-center">
+          {/* Club A Selector + Crest + Compact Identity */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => onInspectClub(h2h.clubA)}
+              className="shrink-0 hover:opacity-90 transition-opacity"
+              title={`Open ${h2h.clubA} Dossier`}
             >
-              Club A
-            </label>
-            <select
-              id="h2h-club-a"
-              value={clubA}
-              onChange={(e) => handleSelectA(e.target.value)}
-              className="sw-input w-full px-3 py-2 text-xs sm:text-sm font-mono-tech font-bold"
-            >
-              {clubs.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              <ClubCrest name={h2h.clubA} clubMeta={state.clubMeta} size={42} />
+            </button>
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="h2h-club-a"
+                  className="font-mono-tech text-[10px] uppercase tracking-wider shrink-0 font-bold"
+                  style={{ color: h2h.colorA }}
+                >
+                  Club A
+                </label>
+                <select
+                  id="h2h-club-a"
+                  value={clubA}
+                  onChange={(e) => handleSelectA(e.target.value)}
+                  className="sw-input flex-1 min-w-0 px-2.5 py-1.5 text-xs sm:text-sm font-mono-tech font-bold"
+                >
+                  {clubs.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div
+                className="font-mono-tech text-[11px] flex flex-wrap items-center gap-x-2 gap-y-0.5"
+                style={{ color: 'var(--sw-muted)' }}
+              >
+                <span className="truncate">{getDistrictLabel(metaA.sector)}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums text-white/85 font-semibold">
+                  {formatMoneyGained(nwA)}
+                </span>
+                <WantedStars stars={getWantedStars(nwA)} size="sm" />
+                <button
+                  type="button"
+                  onClick={() => onInspectClub(h2h.clubA)}
+                  className="inline-flex items-center gap-0.5 text-white/70 hover:text-white hover:underline whitespace-nowrap shrink-0 ml-auto"
+                >
+                  Dossier
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Swap Button */}
-          <div className="flex justify-center">
+          {/* Center VS & Swap */}
+          <div className="flex md:flex-col items-center justify-center gap-1.5 px-1">
+            <span className="font-display text-sm tracking-widest text-white/40 uppercase leading-none">
+              VS
+            </span>
             <button
               type="button"
               onClick={handleSwap}
-              className="sw-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold whitespace-nowrap"
+              className="sw-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0"
               title="Swap Club A and Club B"
             >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <ArrowLeftRight className="w-3 h-3" />
               <span>Swap</span>
             </button>
           </div>
 
-          {/* Club B Selector */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="h2h-club-b"
-              className="block font-mono-tech text-[11px] uppercase tracking-wider"
-              style={{ color: h2h.colorB }}
+          {/* Club B Selector + Crest + Compact Identity */}
+          <div
+            className={`flex items-center gap-3 min-w-0 ${
+              isMobile ? '' : 'md:flex-row-reverse'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => onInspectClub(h2h.clubB)}
+              className="shrink-0 hover:opacity-90 transition-opacity"
+              title={`Open ${h2h.clubB} Dossier`}
             >
-              Club B
-            </label>
-            <select
-              id="h2h-club-b"
-              value={clubB}
-              onChange={(e) => handleSelectB(e.target.value)}
-              className="sw-input w-full px-3 py-2 text-xs sm:text-sm font-mono-tech font-bold"
-            >
-              {clubs.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              <ClubCrest name={h2h.clubB} clubMeta={state.clubMeta} size={42} />
+            </button>
+            <div className="flex-1 min-w-0 space-y-1">
+              <div
+                className={`flex items-center gap-2 ${
+                  isMobile ? '' : 'md:flex-row-reverse'
+                }`}
+              >
+                <label
+                  htmlFor="h2h-club-b"
+                  className="font-mono-tech text-[10px] uppercase tracking-wider shrink-0 font-bold"
+                  style={{ color: h2h.colorB }}
+                >
+                  Club B
+                </label>
+                <select
+                  id="h2h-club-b"
+                  value={clubB}
+                  onChange={(e) => handleSelectB(e.target.value)}
+                  className="sw-input flex-1 min-w-0 px-2.5 py-1.5 text-xs sm:text-sm font-mono-tech font-bold"
+                >
+                  {clubs.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div
+                className={`font-mono-tech text-[11px] flex flex-wrap items-center gap-x-2 gap-y-0.5 ${
+                  isMobile ? '' : 'md:justify-end'
+                }`}
+                style={{ color: 'var(--sw-muted)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => onInspectClub(h2h.clubB)}
+                  className={`inline-flex items-center gap-0.5 text-white/70 hover:text-white hover:underline whitespace-nowrap shrink-0 ${
+                    isMobile ? 'order-last ml-auto' : 'md:mr-auto'
+                  }`}
+                >
+                  Dossier
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </button>
+                <span className="truncate">{getDistrictLabel(metaB.sector)}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums text-white/85 font-semibold">
+                  {formatMoneyGained(nwB)}
+                </span>
+                <WantedStars stars={getWantedStars(nwB)} size="sm" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Compact 3-Column Headline Verdict Strip */}
+        <div className="pt-2.5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-2 font-mono-tech tabular-nums">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
+                Total Trophies
+              </div>
+              <div className="flex items-baseline gap-1.5 text-base font-bold leading-snug">
+                <span style={{ color: h2h.colorA }}>{h2h.historyA.totalTrophies}</span>
+                <span className="text-xs text-white/40">—</span>
+                <span style={{ color: h2h.colorB }}>{h2h.historyB.totalTrophies}</span>
+              </div>
+            </div>
+            <span className="text-[11px] truncate text-right" style={{ color: 'var(--sw-muted)' }}>
+              {h2h.historyA.totalTrophies === h2h.historyB.totalTrophies
+                ? 'All square'
+                : h2h.historyA.totalTrophies > h2h.historyB.totalTrophies
+                ? `${h2h.clubA} +${h2h.historyA.totalTrophies - h2h.historyB.totalTrophies}`
+                : `${h2h.clubB} +${h2h.historyB.totalTrophies - h2h.historyA.totalTrophies}`}
+            </span>
+          </div>
+
+          <div className="flex items-baseline justify-between gap-2 sm:border-l sm:border-white/10 sm:pl-4">
+            <div>
+              <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
+                Direct Cup H2H ({h2h.cupMeetings.length})
+              </div>
+              <div className="flex items-baseline gap-1.5 text-base font-bold leading-snug">
+                <span style={{ color: h2h.colorA }}>{h2h.cupWinsA}</span>
+                <span className="text-xs text-white/40">—</span>
+                <span style={{ color: h2h.colorB }}>{h2h.cupWinsB}</span>
+              </div>
+            </div>
+            <span className="text-[11px] truncate text-right" style={{ color: 'var(--sw-muted)' }}>
+              {h2h.cupMeetings.length === 0
+                ? 'Never met'
+                : h2h.finalsA + h2h.finalsB > 0
+                ? `Finals ${h2h.finalsA}–${h2h.finalsB}`
+                : 'Knockout ties'}
+            </span>
+          </div>
+
+          <div className="flex items-baseline justify-between gap-2 sm:border-l sm:border-white/10 sm:pl-4">
+            <div>
+              <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
+                Finished Higher ({h2h.sharedSeasons.length} SZN)
+              </div>
+              <div className="flex items-baseline gap-1.5 text-base font-bold leading-snug">
+                <span style={{ color: h2h.colorA }}>{h2h.higherFinishA}</span>
+                <span className="text-xs text-white/40">—</span>
+                <span style={{ color: h2h.colorB }}>{h2h.higherFinishB}</span>
+              </div>
+            </div>
+            <span className="text-[11px] truncate text-right" style={{ color: 'var(--sw-muted)' }}>
+              {h2h.avgPosDiff === null
+                ? 'No shared tier'
+                : Math.abs(h2h.avgPosDiff) < 0.05
+                ? 'Level avg'
+                : h2h.avgPosDiff > 0
+                ? `${h2h.clubA} +${h2h.avgPosDiff.toFixed(1)} pos`
+                : `${h2h.clubB} +${Math.abs(h2h.avgPosDiff).toFixed(1)} pos`}
+            </span>
           </div>
         </div>
 
         {/* Auto-Detected Quick Rivalries */}
         {topRivalries.length > 0 && (
-          <div className="pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
+          <div className="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center gap-1.5">
             <span
-              className="font-mono-tech text-[11px] uppercase tracking-wider mr-1"
+              className="font-mono-tech text-[10px] uppercase tracking-wider mr-1"
               style={{ color: 'var(--sw-muted)' }}
             >
-              Quick Rivalries:
+              Rivalries:
             </span>
             {topRivalries.map((r) => {
               const isSelected =
@@ -499,15 +780,15 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                     setClubB(r.clubB);
                     setFocusedSeasonIdx(null);
                   }}
-                  className={`px-2.5 py-1 text-xs font-mono-tech rounded-[1px] border transition-colors whitespace-nowrap ${
+                  className={`px-2 py-1 text-[11px] font-mono-tech rounded-[1px] border transition-colors whitespace-nowrap shrink-0 ${
                     isSelected
                       ? 'bg-white text-[var(--sw-on-primary)] border-white font-bold'
                       : 'bg-white/[0.04] text-white/85 border-white/15 hover:bg-white/[0.1]'
                   }`}
                 >
                   {r.clubA} vs {r.clubB}
-                  <span className={isSelected ? 'opacity-70 ml-1.5' : 'text-white/50 ml-1.5'}>
-                    ({r.label})
+                  <span className={isSelected ? 'opacity-70 ml-1' : 'text-white/50 ml-1'}>
+                    · {r.label}
                   </span>
                 </button>
               );
@@ -517,161 +798,15 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       </div>
 
       {/* ===================================================================== */}
-      {/* 2. MATCHUP HEADER & 3-PILLAR VERDICT STRIP                            */}
+      {/* 2. TROPHY, NET WORTH & LEAGUE STAT COMPARISON (SIDE-BY-SIDE MATRIX)   */}
       {/* ===================================================================== */}
-      <div className="sw-panel p-5 space-y-5">
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
-          {/* Club A Identity */}
-          <div className="flex items-center gap-3.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => onInspectClub(h2h.clubA)}
-              className="shrink-0 hover:opacity-90 transition-opacity"
-              title={`Open ${h2h.clubA} Dossier`}
-            >
-              <ClubCrest name={h2h.clubA} clubMeta={state.clubMeta} size={52} />
-            </button>
-            <div className="min-w-0">
-              <button
-                type="button"
-                onClick={() => onInspectClub(h2h.clubA)}
-                className="font-display text-2xl uppercase text-white hover:underline truncate block text-left"
-              >
-                {h2h.clubA}
-              </button>
-              <div className="font-mono-tech text-xs flex flex-wrap items-center gap-x-2 gap-y-0.5" style={{ color: 'var(--sw-muted)' }}>
-                <span>{getDistrictLabel(metaA.sector)}</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-tech tabular-nums text-white/85">
-                  {formatMoneyGained(nwA)}
-                </span>
-              </div>
-              <div className="mt-1">
-                <WantedStars stars={getWantedStars(nwA)} size="sm" />
-              </div>
-            </div>
-          </div>
-
-          {/* Center VS Divider */}
-          <div className="flex flex-col items-center justify-center px-3 py-1">
-            <span className="font-display text-xl tracking-widest text-white/40 uppercase">
-              VS
-            </span>
-          </div>
-
-          {/* Club B Identity */}
-          <div
-            className={`flex items-center gap-3.5 min-w-0 ${
-              isMobile ? '' : 'md:flex-row-reverse md:text-right'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => onInspectClub(h2h.clubB)}
-              className="shrink-0 hover:opacity-90 transition-opacity"
-              title={`Open ${h2h.clubB} Dossier`}
-            >
-              <ClubCrest name={h2h.clubB} clubMeta={state.clubMeta} size={52} />
-            </button>
-            <div className="min-w-0">
-              <button
-                type="button"
-                onClick={() => onInspectClub(h2h.clubB)}
-                className={`font-display text-2xl uppercase text-white hover:underline truncate block ${
-                  isMobile ? 'text-left' : 'md:text-right'
-                }`}
-              >
-                {h2h.clubB}
-              </button>
-              <div
-                className={`font-mono-tech text-xs flex flex-wrap items-center gap-x-2 gap-y-0.5 ${
-                  isMobile ? '' : 'md:justify-end'
-                }`}
-                style={{ color: 'var(--sw-muted)' }}
-              >
-                <span>{getDistrictLabel(metaB.sector)}</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-tech tabular-nums text-white/85">
-                  {formatMoneyGained(nwB)}
-                </span>
-              </div>
-              <div className={`mt-1 flex ${isMobile ? '' : 'md:justify-end'}`}>
-                <WantedStars stars={getWantedStars(nwB)} size="sm" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 3-Column Headline Verdict Strip */}
-        <div className="pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono-tech tabular-nums">
-          <div className="space-y-1">
-            <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
-              Total Trophies
-            </div>
-            <div className="flex items-baseline gap-2 text-lg font-bold">
-              <span style={{ color: h2h.colorA }}>{h2h.historyA.totalTrophies}</span>
-              <span className="text-xs text-white/40">—</span>
-              <span style={{ color: h2h.colorB }}>{h2h.historyB.totalTrophies}</span>
-              <span className="text-[11px] font-normal ml-auto" style={{ color: 'var(--sw-muted)' }}>
-                {h2h.historyA.totalTrophies === h2h.historyB.totalTrophies
-                  ? 'All square'
-                  : h2h.historyA.totalTrophies > h2h.historyB.totalTrophies
-                  ? `${h2h.clubA} +${h2h.historyA.totalTrophies - h2h.historyB.totalTrophies}`
-                  : `${h2h.clubB} +${h2h.historyB.totalTrophies - h2h.historyA.totalTrophies}`}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
-              Direct Cup H2H ({h2h.cupMeetings.length} {h2h.cupMeetings.length === 1 ? 'tie' : 'ties'})
-            </div>
-            <div className="flex items-baseline gap-2 text-lg font-bold">
-              <span style={{ color: h2h.colorA }}>{h2h.cupWinsA}</span>
-              <span className="text-xs text-white/40">—</span>
-              <span style={{ color: h2h.colorB }}>{h2h.cupWinsB}</span>
-              <span className="text-[11px] font-normal ml-auto" style={{ color: 'var(--sw-muted)' }}>
-                {h2h.cupMeetings.length === 0
-                  ? 'Never met'
-                  : h2h.finalsA + h2h.finalsB > 0
-                  ? `Finals ${h2h.finalsA}–${h2h.finalsB}`
-                  : 'Knockout ties'}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
-              Finished Higher ({h2h.sharedSeasons.length} shared SZN)
-            </div>
-            <div className="flex items-baseline gap-2 text-lg font-bold">
-              <span style={{ color: h2h.colorA }}>{h2h.higherFinishA}</span>
-              <span className="text-xs text-white/40">—</span>
-              <span style={{ color: h2h.colorB }}>{h2h.higherFinishB}</span>
-              <span className="text-[11px] font-normal ml-auto" style={{ color: 'var(--sw-muted)' }}>
-                {h2h.avgPosDiff === null
-                  ? 'No shared tier'
-                  : Math.abs(h2h.avgPosDiff) < 0.05
-                  ? 'Level avg'
-                  : h2h.avgPosDiff > 0
-                  ? `${h2h.clubA} +${h2h.avgPosDiff.toFixed(1)} pos`
-                  : `${h2h.clubB} +${Math.abs(h2h.avgPosDiff).toFixed(1)} pos`}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ===================================================================== */}
-      {/* 3. TROPHY, NET WORTH & LEAGUE STAT TUG-OF-WAR BARS                    */}
-      {/* ===================================================================== */}
-      <div className="sw-panel p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="sw-panel p-3.5 sm:p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h3 className="font-display text-lg uppercase text-white tracking-wide">
+            <h3 className="font-display text-lg uppercase text-white tracking-wide leading-tight">
               Trophy, Net Worth &amp; League Stat Comparison
             </h3>
-            <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
+            <p className="text-[11px]" style={{ color: 'var(--sw-muted)' }}>
               Split tug-of-war bars compare each club&apos;s share and exact delta
             </p>
           </div>
@@ -692,7 +827,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                 key={opt.id}
                 type="button"
                 onClick={() => setStatFilter(opt.id)}
-                className={`px-2.5 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap ${
+                className={`px-2.5 py-1 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0 ${
                   statFilter === opt.id
                     ? 'bg-white text-[var(--sw-on-primary)]'
                     : 'text-white/75 hover:text-white'
@@ -704,145 +839,37 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
           </div>
         </div>
 
-        {/* Column Legend */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 pb-2 border-b border-white/10 font-mono-tech text-[11px] uppercase">
-          <span className="truncate font-bold" style={{ color: h2h.colorA }}>
-            {h2h.clubA}
-          </span>
-          <span style={{ color: 'var(--sw-muted)' }}>Metric · Delta</span>
-          <span className="truncate text-right font-bold" style={{ color: h2h.colorB }}>
-            {h2h.clubB}
-          </span>
-        </div>
-
-        {/* Tug-of-War Rows */}
-        <div className="divide-y divide-white/[0.06]">
-          {visibleTugRows.map((row) => {
-            const a = row.valA;
-            const b = row.valB;
-            const bothValid = a !== null && b !== null;
-            let winner: 'A' | 'B' | 'tie' = 'tie';
-            if (bothValid) {
-              if (row.lowerIsBetter) {
-                if (a < b) winner = 'A';
-                else if (b < a) winner = 'B';
-              } else {
-                if (a > b) winner = 'A';
-                else if (b > a) winner = 'B';
-              }
-            }
-
-            // Compute proportional bar widths (0–100% of each half)
-            let pctA = 0;
-            let pctB = 0;
-            if (bothValid) {
-              if (row.id === 'gd') {
-                const maxAbs = Math.max(1, Math.abs(a), Math.abs(b));
-                pctA = a > 0 ? (a / maxAbs) * 100 : 12;
-                pctB = b > 0 ? (b / maxAbs) * 100 : 12;
-              } else if (row.lowerIsBetter) {
-                const maxVal = Math.max(1, a, b);
-                // Invert so lower (better) fills more of its side
-                pctA = Math.max(14, ((maxVal - a + 1) / (maxVal + 1)) * 100);
-                pctB = Math.max(14, ((maxVal - b + 1) / (maxVal + 1)) * 100);
-              } else {
-                const maxVal = Math.max(0.0001, a, b);
-                pctA = a > 0 ? Math.max(8, (a / maxVal) * 100) : 0;
-                pctB = b > 0 ? Math.max(8, (b / maxVal) * 100) : 0;
-              }
-            }
-
-            let deltaText = '';
-            if (bothValid && winner !== 'tie') {
-              const rawDiff = row.lowerIsBetter ? b - a : a - b;
-              const formatted = row.deltaFormatter
-                ? row.deltaFormatter(winner === 'A' ? Math.abs(rawDiff) : -Math.abs(rawDiff))
-                : formatSignedNumber(winner === 'A' ? Math.abs(rawDiff) : -Math.abs(rawDiff));
-              deltaText = formatted;
-            } else if (bothValid && winner === 'tie') {
-              deltaText = 'Even';
-            }
-
-            return (
-              <div key={row.id} className="py-2.5 space-y-1.5">
-                <div className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-2 font-mono-tech tabular-nums">
-                  <span
-                    className={`text-xs sm:text-sm ${
-                      winner === 'A' ? 'font-bold text-white' : 'text-white/70'
-                    }`}
-                  >
-                    {row.displayA}
-                  </span>
-                  <div className="text-center">
-                    <span className="font-mono-tech text-[11px] sm:text-xs text-white/85 font-medium">
-                      {row.label}
-                    </span>
-                    {deltaText && (
-                      <span
-                        className="ml-1.5 text-[10px]"
-                        style={{
-                          color:
-                            winner === 'A'
-                              ? h2h.colorA
-                              : winner === 'B'
-                              ? h2h.colorB
-                              : 'var(--sw-muted)',
-                        }}
-                      >
-                        {deltaText}
-                      </span>
-                    )}
-                  </div>
-                  <span
-                    className={`text-xs sm:text-sm text-right ${
-                      winner === 'B' ? 'font-bold text-white' : 'text-white/70'
-                    }`}
-                  >
-                    {row.displayB}
-                  </span>
-                </div>
-
-                {/* Split center-origin horizontal bar */}
-                <div className="grid grid-cols-2 gap-1.5 h-1.5">
-                  <div className="w-full h-full bg-white/[0.06] flex justify-end overflow-hidden">
-                    <div
-                      className="h-full transition-all duration-300"
-                      style={{
-                        width: `${pctA}%`,
-                        backgroundColor: h2h.colorA,
-                        opacity: winner === 'A' || winner === 'tie' ? 0.92 : 0.42,
-                      }}
-                    />
-                  </div>
-                  <div className="w-full h-full bg-white/[0.06] flex justify-start overflow-hidden">
-                    <div
-                      className="h-full transition-all duration-300"
-                      style={{
-                        width: `${pctB}%`,
-                        backgroundColor: h2h.colorB,
-                        opacity: winner === 'B' || winner === 'tie' ? 0.92 : 0.42,
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        {statFilter === 'all' && !isMobile ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-y-4 lg:gap-y-0 lg:gap-x-6 lg:divide-x lg:divide-white/10">
+            {renderStatColumn(silverwareRows, 'Silverware & Value')}
+            <div className="lg:pl-6">
+              {renderStatColumn(leagueRows, 'League Record')}
+            </div>
+          </div>
+        ) : (
+          renderStatColumn(
+            visibleTugRows,
+            statFilter === 'silverware'
+              ? 'Silverware & Value'
+              : statFilter === 'league'
+              ? 'League Record'
+              : 'Metric · Delta'
+          )
+        )}
       </div>
 
       {/* ===================================================================== */}
-      {/* 4. DIRECT CUP KNOCKOUT MATCHES & FINALS RECORD                        */}
+      {/* 3. DIRECT CUP KNOCKOUT MATCHES & FINALS RECORD                        */}
       {/* ===================================================================== */}
-      <div className="sw-panel p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="sw-panel p-3.5 sm:p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h3 className="font-display text-lg uppercase text-white tracking-wide flex items-center gap-2">
+            <h3 className="font-display text-lg uppercase text-white tracking-wide flex items-center gap-2 leading-tight">
               <Swords className="w-4 h-4 text-[#fbbf24]" />
               Direct Cup Knockout Ties &amp; Finals
             </h3>
-            <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
-              Every logged head-to-head tie across Leonida State Heist &amp; Sprunk Cup brackets and finals
+            <p className="text-[11px]" style={{ color: 'var(--sw-muted)' }}>
+              Logged head-to-head ties across Leonida State Heist &amp; Sprunk Cup brackets and finals
             </p>
           </div>
 
@@ -862,7 +889,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                 key={opt.id}
                 type="button"
                 onClick={() => setCupFilter(opt.id)}
-                className={`px-2.5 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap ${
+                className={`px-2.5 py-1 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0 ${
                   cupFilter === opt.id
                     ? 'bg-white text-[var(--sw-on-primary)]'
                     : 'text-white/75 hover:text-white'
@@ -876,7 +903,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
 
         {/* Summary Split */}
         {h2h.cupMeetings.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y border-white/10 font-mono-tech tabular-nums text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-2 border-y border-white/10 font-mono-tech tabular-nums text-xs">
             <div>
               <div className="text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
                 Overall Cup H2H
@@ -915,16 +942,13 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
         )}
 
         {filteredCupMeetings.length === 0 ? (
-          <div className="py-8 text-center space-y-1">
-            <p className="text-sm font-semibold text-white/90">
-              No Direct Cup Ties Recorded
-              {cupFilter !== 'all'
-                ? ` in ${cupFilter === 'ucl' ? 'Leonida State Heist' : 'Sprunk Cup'}`
-                : ''}
-            </p>
-            <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--sw-muted)' }}>
-              {h2h.clubA} and {h2h.clubB} have not met in any logged knockout bracket or cup final for this filter yet.
-            </p>
+          <div className="py-3 border-t border-white/[0.07] text-xs" style={{ color: 'var(--sw-muted)' }}>
+            No direct cup ties logged between{' '}
+            <span className="font-mono-tech text-white/85">{h2h.clubA}</span> and{' '}
+            <span className="font-mono-tech text-white/85">{h2h.clubB}</span>
+            {cupFilter !== 'all'
+              ? ` in ${cupFilter === 'ucl' ? 'Leonida State Heist' : 'Sprunk Cup'}`
+              : ''}.
           </div>
         ) : isMobile ? (
           <div className="divide-y divide-white/[0.08]">
@@ -1066,15 +1090,15 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       </div>
 
       {/* ===================================================================== */}
-      {/* 5. SHARED-SEASON LEAGUE BATTLE & DUAL TRAJECTORY OVERLAY              */}
+      {/* 4. SHARED-SEASON LEAGUE BATTLE & DUAL TRAJECTORY OVERLAY              */}
       {/* ===================================================================== */}
-      <div className="sw-panel p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="sw-panel p-3.5 sm:p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h3 className="font-display text-lg uppercase text-white tracking-wide">
+            <h3 className="font-display text-lg uppercase text-white tracking-wide leading-tight">
               Shared-Season League Battle &amp; Trajectory Overlay
             </h3>
-            <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
+            <p className="text-[11px]" style={{ color: 'var(--sw-muted)' }}>
               Shaded vertical columns indicate seasons where both clubs competed in the same division
             </p>
           </div>
@@ -1087,7 +1111,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
             <button
               type="button"
               onClick={() => setChartMode('rank')}
-              className={`px-2.5 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap ${
+              className={`px-2.5 py-1 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0 ${
                 chartMode === 'rank'
                   ? 'bg-white text-[var(--sw-on-primary)]'
                   : 'text-white/75 hover:text-white'
@@ -1098,7 +1122,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
             <button
               type="button"
               onClick={() => setChartMode('pts')}
-              className={`px-2.5 py-1.5 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap ${
+              className={`px-2.5 py-1 text-xs font-semibold rounded-[1px] transition-colors whitespace-nowrap shrink-0 ${
                 chartMode === 'pts'
                   ? 'bg-white text-[var(--sw-on-primary)]'
                   : 'text-white/75 hover:text-white'
@@ -1111,7 +1135,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
 
         {/* Shared-Season Summary KPIs */}
         {h2h.sharedSeasons.length > 0 && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 py-3 border-y border-white/10 font-mono-tech tabular-nums text-xs">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 py-2 border-y border-white/10 font-mono-tech tabular-nums text-xs">
             <div>
               <div className="text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
                 Finished Higher
