@@ -81,11 +81,11 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
 
   // 1:1 CSS pixel SVG plot geometry (prevents stretched/shrunken text across screen widths)
   const W = stageWidth;
-  const H = isMobile ? 310 : 410;
+  const H = isMobile ? 320 : 420;
   const padL = isMobile ? 48 : 64;
-  const padR = isMobile ? 16 : 28;
-  const padT = 26;
-  const padB = isMobile ? 42 : 46;
+  const padR = isMobile ? 22 : 30;
+  const padT = 30;
+  const padB = isMobile ? 44 : 48;
   const plotW = Math.max(160, W - padL - padR);
   const plotH = H - padT - padB;
 
@@ -134,19 +134,6 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
   const avgX = toX(data.avgPpg);
   const avgY = toY(data.avgGdPerMatch);
 
-  // Label top 7 clubs by PPG or trophies plus any searched/focused club
-  const autoLabeledSet = useMemo(() => {
-    const set = new Set<string>();
-    const byTrophy = [...data.points]
-      .sort((a, b) => b.majorTrophies - a.majorTrophies || b.ppg - a.ppg)
-      .slice(0, 5);
-    const byPpg = [...data.points]
-      .sort((a, b) => b.ppg - a.ppg)
-      .slice(0, 4);
-    for (const p of [...byTrophy, ...byPpg]) set.add(p.club);
-    return set;
-  }, [data.points]);
-
   const activePoint: DominanceScatterPoint | null = useMemo(() => {
     if (focusedClub) {
       const found = data.points.find((p) => p.club === focusedClub);
@@ -162,12 +149,6 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
       )[0] ?? null
     );
   }, [data.points, focusedClub, q]);
-
-  const getRadius = (trophies: number) => {
-    if (trophies <= 0) return 6.5;
-    const ratio = Math.sqrt(trophies / Math.max(1, data.maxTrophies));
-    return 8 + ratio * 15;
-  };
 
   return (
     <div className="space-y-4">
@@ -268,22 +249,22 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
                 Dominance Scatter · Points Per Game vs Goal Difference
               </h3>
               <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
-                Bubble size scales with major silverware · Dashed crosshairs mark division average (
-                {data.avgPpg.toFixed(2)} PPG · {data.avgGdPerMatch >= 0 ? '+' : ''}
+                Dashed crosshairs mark division average ({data.avgPpg.toFixed(2)} PPG ·{' '}
+                {data.avgGdPerMatch >= 0 ? '+' : ''}
                 {data.avgGdPerMatch.toFixed(2)} GD/G) · {data.points.length} clubs plotted
               </p>
             </div>
             <span className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
-              {isMobile ? 'Tap a bubble to inspect' : 'Hover to inspect · Click to open Dossier'}
+              {isMobile ? 'Tap a club to inspect' : 'Hover to inspect · Click to open Dossier'}
             </span>
           </div>
 
-          <div ref={stageRef} className="w-full overflow-hidden">
+          <div ref={stageRef} className="relative w-full select-none">
             <svg
               width={W}
               height={H}
               viewBox={`0 0 ${W} ${H}`}
-              className="block w-full h-auto select-none"
+              className="block w-full h-auto"
               role="img"
               aria-label="Dominance scatter plot of points per game versus goal difference per match"
             >
@@ -434,74 +415,72 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
                 GD / MATCH
               </text>
 
-              {/* Bubbles sorted largest first so small ones stay clickable on top */}
-              {[...data.points]
-                .sort((a, b) => b.majorTrophies - a.majorTrophies)
-                .map((pt) => {
-                  const cx = toX(pt.ppg);
-                  const cy = toY(pt.gdPerMatch);
-                  const r = getRadius(pt.majorTrophies);
-                  const isFocused = activePoint?.club === pt.club;
-                  const matchesSearch = !q || pt.club.toUpperCase().includes(q);
-                  const opacity = !matchesSearch ? 0.16 : isFocused ? 0.96 : 0.72;
-                  const showLabel =
-                    isFocused || (q && matchesSearch) || (!q && autoLabeledSet.has(pt.club));
-
-                  return (
-                    <g
-                      key={pt.club}
-                      className="cursor-pointer"
-                      onMouseEnter={() => setFocusedClub(pt.club)}
-                      onClick={() => {
-                        if (isMobile && focusedClub !== pt.club) {
-                          setFocusedClub(pt.club);
-                        } else {
-                          onInspectClub(pt.club);
-                        }
-                      }}
-                    >
-                      {isFocused && (
-                        <circle
-                          cx={cx}
-                          cy={cy}
-                          r={r + 5}
-                          fill="none"
-                          stroke="#ffffff"
-                          strokeWidth={1.5}
-                          strokeDasharray="3 2"
-                        />
-                      )}
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={r}
-                        fill={pt.color}
-                        fillOpacity={opacity * 0.78}
-                        stroke={isFocused ? '#ffffff' : pt.color}
-                        strokeWidth={isFocused ? 2 : 1.2}
-                      />
-                      {showLabel && (
-                        <text
-                          x={cx}
-                          y={cy - r - 6}
-                          textAnchor="middle"
-                          fill={isFocused ? '#ffffff' : 'rgba(255,255,255,0.92)'}
-                          fontSize={isFocused ? 11 : 10}
-                          fontWeight={isFocused ? 700 : 600}
-                          fontFamily="JetBrains Mono, monospace"
-                          paintOrder="stroke"
-                          stroke="rgba(18, 6, 28, 0.85)"
-                          strokeWidth={3}
-                          strokeLinejoin="round"
-                          style={{ pointerEvents: 'none' }}
-                        >
-                          {pt.club.length > 16 ? `${pt.club.slice(0, 14)}…` : pt.club}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
             </svg>
+
+            {/* Uniform-Size Club Logo Overlay */}
+            <div className="absolute inset-0 pointer-events-none">
+              {data.points.map((pt) => {
+                const cx = toX(pt.ppg);
+                const cy = toY(pt.gdPerMatch);
+                const matchesSearch = !q || pt.club.toUpperCase().includes(q);
+                const isFocused = activePoint?.club === pt.club;
+                const showFloatingLabel =
+                  matchesSearch && (isFocused || (Boolean(q) && matchesSearch));
+                const placeLabelBelow = cy < padT + 34;
+
+                return (
+                  <button
+                    key={pt.club}
+                    type="button"
+                    onMouseEnter={() => setFocusedClub(pt.club)}
+                    onFocus={() => setFocusedClub(pt.club)}
+                    onClick={() => {
+                      if (isMobile && focusedClub !== pt.club) {
+                        setFocusedClub(pt.club);
+                      } else {
+                        onInspectClub(pt.club);
+                      }
+                    }}
+                    title={`${pt.club} · ${pt.ppg.toFixed(2)} PPG · ${
+                      pt.gdPerMatch >= 0 ? '+' : ''
+                    }${pt.gdPerMatch.toFixed(2)} GD/G`}
+                    aria-label={`${pt.club}: ${pt.ppg.toFixed(2)} points per game, ${
+                      pt.gdPerMatch >= 0 ? '+' : ''
+                    }${pt.gdPerMatch.toFixed(2)} goal difference per match`}
+                    className={`absolute flex items-center justify-center rounded-[5px] transition-[transform,opacity] duration-150 ${
+                      matchesSearch ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+                    } ${
+                      isFocused
+                        ? 'z-30 ring-2 ring-white shadow-[0_0_12px_rgba(255,255,255,0.45)]'
+                        : matchesSearch
+                        ? 'z-10 hover:z-20'
+                        : 'z-0 opacity-15 grayscale'
+                    }`}
+                    style={{
+                      left: `${(cx / W) * 100}%`,
+                      top: `${(cy / H) * 100}%`,
+                      transform: `translate(-50%, -50%) scale(${
+                        isFocused ? (isMobile ? 1.08 : 1.16) : isMobile ? 0.88 : 1
+                      })`,
+                    }}
+                  >
+                    <ClubCrest name={pt.club} clubMeta={state.clubMeta} size={18} />
+                    {showFloatingLabel && (
+                      <span
+                        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded-[2px] font-mono-tech text-[10px] font-bold uppercase text-white border border-white/25 ${
+                          placeLabelBelow ? 'top-full mt-1' : 'bottom-full mb-1'
+                        }`}
+                        style={{
+                          backgroundColor: 'rgba(18, 6, 28, 0.92)',
+                        }}
+                      >
+                        {pt.club.length > 18 ? `${pt.club.slice(0, 16)}…` : pt.club}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Live Inspected Club Strip */}
