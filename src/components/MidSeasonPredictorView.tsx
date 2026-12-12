@@ -88,9 +88,6 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
 
       try {
         const result = await scanTableWithOcr(file, state.clubsData, setScanProgress);
-        if (result.detectedLeague) {
-          setLeague(result.detectedLeague);
-        }
         setMatchday(result.matchday || '');
 
         // Auto-apply unambiguous truncated/fuzzy club matches so clubs link directly to historical ratings

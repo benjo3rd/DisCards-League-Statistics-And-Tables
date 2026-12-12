@@ -91,7 +91,6 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
   const lastSlotKeyRef = useRef(activeKey);
   const rowsCountRef = useRef(rows.length);
   rowsCountRef.current = rows.length;
-  const [detectedLeagueHint, setDetectedLeagueHint] = useState<LeagueId | null>(null);
 
   const loadSlotFromArchive = useCallback(
     (targetLeague: LeagueId, targetSeason: number) => {
@@ -166,7 +165,6 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
       setStatusMessage(null);
       setHasUnsavedScan(false);
       hasUnsavedScanRef.current = false;
-      setDetectedLeagueHint(null);
       setPreviewUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return null;
@@ -184,20 +182,11 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
       });
       setScanError(null);
       setStatusMessage(null);
-      setDetectedLeagueHint(null);
       setScanning(true);
       setScanProgress('Preparing OCR scan...');
 
       try {
         const result = await scanTableWithOcr(file, state.clubsData, setScanProgress);
-
-        // Keep the user's selected division instead of silently overriding it.
-        // If OCR detects the other division, surface a one-click switch option in the banner.
-        const suggestedOtherLeague =
-          result.detectedLeague && result.detectedLeague !== league
-            ? result.detectedLeague
-            : null;
-        setDetectedLeagueHint(suggestedOtherLeague);
 
         if (result.matchday) {
           setMatchday(result.matchday);
@@ -374,7 +363,6 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
     setScanError(null);
     hasUnsavedScanRef.current = true;
     setHasUnsavedScan(true);
-    setDetectedLeagueHint(null);
     setRows(parsed);
     setShowPasteBox(false);
     setPasteText('');
@@ -410,7 +398,6 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
 
     hasUnsavedScanRef.current = false;
     setHasUnsavedScan(false);
-    setDetectedLeagueHint(null);
 
     onSaveFullTable(payload, {
       syncTop3,
@@ -469,10 +456,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
               <div className={isMobile ? 'grid grid-cols-2 gap-1.5' : 'flex gap-1.5'}>
                 <button
                   type="button"
-                  onClick={() => {
-                    setLeague('premier');
-                    setDetectedLeagueHint(null);
-                  }}
+                  onClick={() => setLeague('premier')}
                   className={
                     league === 'premier'
                       ? `sw-btn-primary ${isMobile ? 'px-2 py-2 text-[11px] min-h-[40px]' : 'px-3.5 py-2 text-xs'}`
@@ -483,10 +467,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setLeague('championship');
-                    setDetectedLeagueHint(null);
-                  }}
+                  onClick={() => setLeague('championship')}
                   className={
                     league === 'championship'
                       ? `sw-btn-primary ${isMobile ? 'px-2 py-2 text-[11px] min-h-[40px]' : 'px-3.5 py-2 text-xs'}`
@@ -541,7 +522,6 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                   onClick={() => {
                     hasUnsavedScanRef.current = false;
                     setHasUnsavedScan(false);
-                    setDetectedLeagueHint(null);
                     setStatusMessage(null);
                     loadSlotFromArchive(league, seasonIndex);
                   }}
@@ -583,7 +563,6 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                   onClick={() => {
                     hasUnsavedScanRef.current = false;
                     setHasUnsavedScan(false);
-                    setDetectedLeagueHint(null);
                     if (tbl.league === league && tbl.seasonIndex === seasonIndex) {
                       loadSlotFromArchive(tbl.league, tbl.seasonIndex);
                       setStatusMessage(null);
@@ -743,38 +722,15 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
 
         {statusMessage && (
           <div
-            className="px-3.5 py-2.5 rounded border text-xs font-mono-tech flex flex-wrap items-center justify-between gap-2.5"
+            className="px-3.5 py-2.5 rounded border text-xs font-mono-tech flex items-center gap-2"
             style={{
               borderColor: 'var(--sw-promo)',
               color: 'var(--sw-promo)',
               backgroundColor: 'rgba(20, 80, 40, 0.2)',
             }}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{statusMessage.text}</span>
-            </div>
-            {detectedLeagueHint && detectedLeagueHint !== league && (
-              <button
-                type="button"
-                onClick={() => {
-                  const target = detectedLeagueHint;
-                  setLeague(target);
-                  setDetectedLeagueHint(null);
-                  const targetLabel =
-                    target === 'premier'
-                      ? 'FIA Formula One World Championship'
-                      : 'FIA Formula Two Championship';
-                  setStatusMessage({
-                    type: 'ok',
-                    text: `Moved scanned table (${rows.length} constructors) to ${targetLabel} S${seasonIndex + 1}. Review verification below, then click Save Full Standings.`,
-                  });
-                }}
-                className="sw-btn px-2.5 py-1 text-[11px] shrink-0"
-              >
-                Switch target to {detectedLeagueHint === 'premier' ? 'F1 World Championship' : 'F2 Championship'}
-              </button>
-            )}
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{statusMessage.text}</span>
           </div>
         )}
       </div>
@@ -1465,7 +1421,6 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
           onConfirm={() => {
             hasUnsavedScanRef.current = false;
             setHasUnsavedScan(false);
-            setDetectedLeagueHint(null);
             onDeleteFullTable(activeKey);
             setDeleteModalOpen(false);
           }}
