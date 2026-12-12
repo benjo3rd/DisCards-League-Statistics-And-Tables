@@ -86,23 +86,50 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
     savedForSlot ? savedForSlot.rows.map((r) => ({ ...r })) : []
   );
 
-  const skipNextSyncRef = useRef(false);
+  const [hasUnsavedScan, setHasUnsavedScan] = useState(false);
+  const hasUnsavedScanRef = useRef(false);
+  const lastSlotKeyRef = useRef(activeKey);
+  const rowsCountRef = useRef(rows.length);
+  rowsCountRef.current = rows.length;
+  const [detectedLeagueHint, setDetectedLeagueHint] = useState<LeagueId | null>(null);
+
+  const loadSlotFromArchive = useCallback(
+    (targetLeague: LeagueId, targetSeason: number) => {
+      const existing = fullTablesMap[getTableKey(targetLeague, targetSeason)];
+      if (existing) {
+        setMatchday(existing.matchday || '');
+        setRows(existing.rows.map((r) => ({ ...r })));
+      } else {
+        setMatchday('');
+        setRows([]);
+      }
+    },
+    [fullTablesMap]
+  );
 
   useEffect(() => {
-    if (skipNextSyncRef.current) {
-      skipNextSyncRef.current = false;
+    const slotChanged = lastSlotKeyRef.current !== activeKey;
+    lastSlotKeyRef.current = activeKey;
+
+    if (hasUnsavedScanRef.current) {
+      if (slotChanged && rowsCountRef.current > 0) {
+        const targetLabel =
+          league === 'premier'
+            ? 'FIA Formula One World Championship'
+            : 'FIA Formula Two Championship';
+        setStatusMessage({
+          type: 'ok',
+          text: `Target set to ${targetLabel} S${seasonIndex + 1} (${rowsCountRef.current} scanned constructors ready to save).`,
+        });
+      }
       return;
     }
-    const existing = fullTablesMap[getTableKey(league, seasonIndex)];
-    if (existing) {
-      setMatchday(existing.matchday || '');
-      setRows(existing.rows.map((r) => ({ ...r })));
-    } else {
-      setMatchday('');
-      setRows([]);
+
+    loadSlotFromArchive(league, seasonIndex);
+    if (slotChanged) {
+      setStatusMessage(null);
     }
-    setStatusMessage(null);
-  }, [league, seasonIndex, fullTablesMap]);
+  }, [activeKey, league, seasonIndex, loadSlotFromArchive]);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -137,6 +164,9 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
       setSelectedFile(null);
       setScanError(null);
       setStatusMessage(null);
+      setHasUnsavedScan(false);
+      hasUnsavedScanRef.current = false;
+      setDetectedLeagueHint(null);
       setPreviewUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return null;
@@ -154,31 +184,37 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
       });
       setScanError(null);
       setStatusMessage(null);
+      setDetectedLeagueHint(null);
       setScanning(true);
       setScanProgress('Preparing OCR scan...');
 
       try {
         const result = await scanTableWithOcr(file, state.clubsData, setScanProgress);
 
-        if (result.detectedLeague && result.detectedLeague !== league) {
-          skipNextSyncRef.current = true;
-          setLeague(result.detectedLeague);
-        }
+        // Keep the user's selected division instead of silently overriding it.
+        // If OCR detects the other division, surface a one-click switch option in the banner.
+        const suggestedOtherLeague =
+          result.detectedLeague && result.detectedLeague !== league
+            ? result.detectedLeague
+            : null;
+        setDetectedLeagueHint(suggestedOtherLeague);
+
         if (result.matchday) {
           setMatchday(result.matchday);
         }
+        hasUnsavedScanRef.current = true;
+        setHasUnsavedScan(true);
         setRows(result.rows);
-        const divLabel =
-          result.detectedLeague === 'premier'
+
+        const targetLabel =
+          league === 'premier'
             ? 'FIA Formula One World Championship'
-            : result.detectedLeague === 'championship'
-            ? 'FIA Formula Two Championship'
-            : '';
+            : 'FIA Formula Two Championship';
         const secs =
           result.elapsedMs !== undefined ? ` in ${(result.elapsedMs / 1000).toFixed(1)}s` : '';
         setStatusMessage({
           type: 'ok',
-          text: `Scanned ${result.rows.length} constructors${divLabel ? ` (${divLabel})` : ''}${secs}. Review verification below, then click Save Full Standings.`,
+          text: `Scanned ${result.rows.length} constructors into ${targetLabel} S${seasonIndex + 1}${secs}. Review verification below, then click Save Full Standings.`,
         });
       } catch (err) {
         setScanError(err instanceof Error ? err.message : 'Scan failed');
@@ -187,7 +223,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
         setScanProgress('');
       }
     },
-    [canEdit, state.clubsData, league]
+    [canEdit, state.clubsData, league, seasonIndex]
   );
 
   useEffect(() => {
@@ -336,6 +372,9 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
       return;
     }
     setScanError(null);
+    hasUnsavedScanRef.current = true;
+    setHasUnsavedScan(true);
+    setDetectedLeagueHint(null);
     setRows(parsed);
     setShowPasteBox(false);
     setPasteText('');
@@ -368,6 +407,10 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
       rows: cleanedRows,
       updatedAt: new Date().toISOString(),
     };
+
+    hasUnsavedScanRef.current = false;
+    setHasUnsavedScan(false);
+    setDetectedLeagueHint(null);
 
     onSaveFullTable(payload, {
       syncTop3,
@@ -426,7 +469,10 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
               <div className={isMobile ? 'grid grid-cols-2 gap-1.5' : 'flex gap-1.5'}>
                 <button
                   type="button"
-                  onClick={() => setLeague('premier')}
+                  onClick={() => {
+                    setLeague('premier');
+                    setDetectedLeagueHint(null);
+                  }}
                   className={
                     league === 'premier'
                       ? `sw-btn-primary ${isMobile ? 'px-2 py-2 text-[11px] min-h-[40px]' : 'px-3.5 py-2 text-xs'}`
@@ -437,7 +483,10 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLeague('championship')}
+                  onClick={() => {
+                    setLeague('championship');
+                    setDetectedLeagueHint(null);
+                  }}
                   className={
                     league === 'championship'
                       ? `sw-btn-primary ${isMobile ? 'px-2 py-2 text-[11px] min-h-[40px]' : 'px-3.5 py-2 text-xs'}`
@@ -479,9 +528,29 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
               <span className="font-mono-tech text-xs px-2.5 py-1.5 rounded border border-[var(--sw-border-strong)]">
                 <span style={{ color: 'var(--sw-muted)' }}>Status: </span>
                 <span className="sw-num">
-                  {savedForSlot ? `Stored (${savedForSlot.rows.length} constructors)` : 'Unsaved'}
+                  {hasUnsavedScan
+                    ? `Unsaved scan (${rows.length} constructors)`
+                    : savedForSlot
+                    ? `Stored (${savedForSlot.rows.length} constructors)`
+                    : 'Unsaved'}
                 </span>
               </span>
+              {hasUnsavedScan && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    hasUnsavedScanRef.current = false;
+                    setHasUnsavedScan(false);
+                    setDetectedLeagueHint(null);
+                    setStatusMessage(null);
+                    loadSlotFromArchive(league, seasonIndex);
+                  }}
+                  className="sw-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Discard Scan
+                </button>
+              )}
               {savedForSlot && (
                 <button
                   type="button"
@@ -512,8 +581,16 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                   key={key}
                   type="button"
                   onClick={() => {
-                    setLeague(tbl.league);
-                    setSeasonIndex(tbl.seasonIndex);
+                    hasUnsavedScanRef.current = false;
+                    setHasUnsavedScan(false);
+                    setDetectedLeagueHint(null);
+                    if (tbl.league === league && tbl.seasonIndex === seasonIndex) {
+                      loadSlotFromArchive(tbl.league, tbl.seasonIndex);
+                      setStatusMessage(null);
+                    } else {
+                      setLeague(tbl.league);
+                      setSeasonIndex(tbl.seasonIndex);
+                    }
                   }}
                   className={
                     isCurrent
@@ -666,15 +743,38 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
 
         {statusMessage && (
           <div
-            className="px-3.5 py-2.5 rounded border text-xs font-mono-tech flex items-center gap-2"
+            className="px-3.5 py-2.5 rounded border text-xs font-mono-tech flex flex-wrap items-center justify-between gap-2.5"
             style={{
               borderColor: 'var(--sw-promo)',
               color: 'var(--sw-promo)',
               backgroundColor: 'rgba(20, 80, 40, 0.2)',
             }}
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{statusMessage.text}</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{statusMessage.text}</span>
+            </div>
+            {detectedLeagueHint && detectedLeagueHint !== league && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detectedLeagueHint;
+                  setLeague(target);
+                  setDetectedLeagueHint(null);
+                  const targetLabel =
+                    target === 'premier'
+                      ? 'FIA Formula One World Championship'
+                      : 'FIA Formula Two Championship';
+                  setStatusMessage({
+                    type: 'ok',
+                    text: `Moved scanned table (${rows.length} constructors) to ${targetLabel} S${seasonIndex + 1}. Review verification below, then click Save Full Standings.`,
+                  });
+                }}
+                className="sw-btn px-2.5 py-1 text-[11px] shrink-0"
+              >
+                Switch target to {detectedLeagueHint === 'premier' ? 'F1 World Championship' : 'F2 Championship'}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -1363,6 +1463,9 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
           confirmLabel="Delete Full Standings"
           destructive
           onConfirm={() => {
+            hasUnsavedScanRef.current = false;
+            setHasUnsavedScan(false);
+            setDetectedLeagueHint(null);
             onDeleteFullTable(activeKey);
             setDeleteModalOpen(false);
           }}

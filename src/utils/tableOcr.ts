@@ -644,20 +644,38 @@ function detectHeaderMetadata(headerText: string): {
   detectedLeague: 'premier' | 'championship' | null;
   matchday: string;
 } {
-  // Collapse tracked-out single letters (e.g. "M A T C H D A Y 1 7")
+  // Collapse tracked-out single letters (e.g. "M A T C H D A Y 1 7", "F O R M U L A  O N E")
   const upper = headerText.toUpperCase();
   const squashed = upper.replace(/(?<=\b[A-Z0-9])\s+(?=[A-Z0-9]\b)/g, '');
   const combined = `${upper}\n${squashed}`;
 
-  const detectedLeague: 'premier' | 'championship' | null =
-    /CHAMPIONSHIP|GELLHORN|REGIONAL/.test(combined)
-      ? 'championship'
-      : /PREMIER|\bPREM\b|VICE\s*CITY|ELITE/.test(combined)
-      ? 'premier'
-      : null;
+  // Check explicit tier-1 (Formula One / World Championship / Premier / Vice City Elite)
+  // and explicit tier-2 (Formula Two / F2 / Gellhorn / Regional) BEFORE bare "CHAMPIONSHIP",
+  // because top-tier titles like "FIA FORMULA ONE WORLD CHAMPIONSHIP" contain "CHAMPIONSHIP".
+  const isFormulaTwo =
+    /F[O0]RMU[L1I][A4]\s*(TW[O0]|2|II\b)|\bF2\b|FORMULA\s*TWO|FORMULA\s*2/.test(combined);
+  const isFormulaOne =
+    /F[O0]RMU[L1I][A4]\s*([O0]NE|1|I\b)|\bF1\b|FORMULA\s*ONE|FORMULA\s*1|W[O0]R[L1I]D\s*CHAMP[I1][O0]NSH[I1]P|GRAND\s*PRIX/.test(
+      combined
+    );
+  const isExplicitPremier =
+    /PREMIER|\bPREM\b|VICE\s*CITY|ELITE|TOP\s*FLIGHT|FIRST\s*DIVISION|DIVISION\s*(ONE|1)\b/.test(
+      combined
+    );
+  const isExplicitSecondTier =
+    /GELLHORN|REGIONAL|SECOND\s*DIVISION|DIVISION\s*(TWO|2)\b|TIER\s*2/.test(combined);
 
-  const mdMatch = combined.match(/MATCHDAY\s*(\d+)/i);
-  const matchday = mdMatch ? `MATCHDAY ${mdMatch[1]}` : '';
+  let detectedLeague: 'premier' | 'championship' | null = null;
+  if (isFormulaTwo && !isFormulaOne) {
+    detectedLeague = 'championship';
+  } else if (isFormulaOne || isExplicitPremier) {
+    detectedLeague = 'premier';
+  } else if (isExplicitSecondTier || /\bCHAMP[I1][O0]NSH[I1]P\b/.test(combined)) {
+    detectedLeague = 'championship';
+  }
+
+  const mdMatch = combined.match(/\b(MATCHDAY|ROUND)\s*(\d+)/i);
+  const matchday = mdMatch ? `${mdMatch[1].toUpperCase()} ${mdMatch[2]}` : '';
 
   return { detectedLeague, matchday };
 }
