@@ -22,6 +22,7 @@ import {
   MAX_PLOTTED_CLUBS,
   TRAJECTORY_SERIES_COLORS,
 } from './ClubTrajectoryStudio';
+import { F1LiveryBar, F1PosBadge } from './StarWarsHud';
 
 interface AllTimeTablesViewProps {
   state: AppState;
@@ -412,19 +413,18 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2 min-w-0">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <span
-                          className="font-mono-tech text-xs font-bold tabular-nums w-6 shrink-0"
-                          style={{ color: rank <= 3 ? 'var(--sw-primary)' : 'var(--sw-muted)' }}
-                        >
-                          {rank < 10 ? `0${rank}` : rank}
-                        </span>
+                        <F1PosBadge
+                          label={`P${rank}`}
+                          variant={rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : 'neutral'}
+                        />
                         <button
                           type="button"
                           onClick={() => onInspectClub(row.club)}
                           className="flex items-center gap-2 min-w-0 flex-1 text-left"
                         >
-                          <span className="w-9 h-9 shrink-0 inline-flex items-center justify-center">
-                            <ClubCrest name={row.club} clubMeta={state.clubMeta} size={26} />
+                          <F1LiveryBar clubName={row.club} clubMeta={state.clubMeta} height={24} />
+                          <span className="w-8 h-8 shrink-0 inline-flex items-center justify-center">
+                            <ClubCrest name={row.club} clubMeta={state.clubMeta} size={25} />
                           </span>
                           <span className="font-mono-tech text-sm font-bold uppercase text-white truncate">
                             {row.club}
@@ -538,12 +538,12 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
             </div>
           ) : (
             <div className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame-wide' : ''}`}>
+              <div aria-hidden="true" className="f1-kerb-strip-thin w-full" />
               {compactTables && (
                 <div
-                  className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
-                  style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                  className="f1-carbon-weave px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
                 >
-                  <span className="font-bold uppercase tracking-wider text-white truncate">
+                  <span className="font-f1-speed text-xs uppercase tracking-wider text-white truncate">
                     {division === 'premier'
                       ? 'FIA Formula One · All-Time'
                       : division === 'championship'
@@ -557,26 +557,23 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
               )}
               <div className="overflow-x-auto">
                 <table
-                  className={`w-full border-collapse font-mono-tech tabular-nums ${
+                  className={`f1-timing-table w-full border-collapse font-mono-tech tabular-nums ${
                     compactTables ? '' : 'min-w-[1060px]'
                   }`}
                 >
                 <thead>
-                  <tr
-                    className="border-b border-[var(--sw-border)]"
-                    style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
-                  >
+                  <tr className="f1-carbon-weave border-b border-[var(--sw-border)]">
                     <th
-                      className={`py-3 ${compactTables ? 'px-2 w-9' : 'px-3 w-[56px]'} text-left text-xs font-bold`}
+                      className={`py-3 ${compactTables ? 'px-2 w-12' : 'px-3 w-[64px]'} text-left text-xs font-bold`}
                       style={{ color: 'var(--sw-primary)' }}
                     >
-                      {compactTables ? '#' : 'POS'}
+                      POS
                     </th>
                     <th
                       className={`py-3 ${compactTables ? 'px-2' : 'px-3 min-w-[230px]'} text-left text-xs font-bold`}
                       style={{ color: 'var(--sw-bright)' }}
                     >
-                      <span className={compactTables ? '' : 'inline-block pl-[36px]'}>CONSTRUCTOR</span>
+                      <span className={compactTables ? '' : 'inline-block pl-[42px]'}>CONSTRUCTOR</span>
                     </th>
                     {!compactTables && (
                       <th
@@ -621,32 +618,37 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                     return (
                       <tr
                         key={row.club}
-                        className="border-b border-[var(--sw-dim)] last:border-b-0 hover:bg-[var(--sw-surface-hover)] transition-colors"
+                        className="border-b border-[var(--sw-dim)] last:border-b-0 transition-colors"
                       >
-                        <td
-                          className={`py-2.5 ${compactTables ? 'px-2 text-xs' : 'px-3 text-sm'} font-bold`}
-                          style={{ color: rank <= 3 ? 'var(--sw-primary)' : 'var(--sw-muted)' }}
-                        >
-                          {rank < 10 ? `0${rank}` : rank}
+                        <td className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'}`}>
+                          <F1PosBadge
+                            label={`P${rank}`}
+                            variant={rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : 'neutral'}
+                          />
                         </td>
                         <td className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'}`}>
                           <button
                             type="button"
                             onClick={() => onInspectClub(row.club)}
                             className={`group flex items-center ${
-                              compactTables ? 'gap-2 max-w-[180px]' : 'gap-2.5 max-w-[290px]'
+                              compactTables ? 'gap-2 max-w-[190px]' : 'gap-2 max-w-[300px]'
                             } text-left min-w-0`}
                             title={`Inspect ${row.club} Dossier (${meta.planet})`}
                           >
+                            <F1LiveryBar
+                              clubName={row.club}
+                              clubMeta={state.clubMeta}
+                              height={compactTables ? 18 : 24}
+                            />
                             <span
                               className={`${
-                                compactTables ? 'w-7 h-7' : 'w-9 h-9'
+                                compactTables ? 'w-6 h-6' : 'w-8 h-8'
                               } shrink-0 inline-flex items-center justify-center`}
                             >
                               <ClubCrest
                                 name={row.club}
                                 clubMeta={state.clubMeta}
-                                size={compactTables ? 20 : 26}
+                                size={compactTables ? 20 : 25}
                               />
                             </span>
                             <span

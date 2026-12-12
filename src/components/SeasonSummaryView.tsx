@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { AppState } from '../types';
 import { calcPts } from '../utils/storage';
 import { ClubCrest } from './ClubCrest';
+import { F1LiveryBar, F1PosBadge } from './StarWarsHud';
 
 export type SummaryDatasetKey =
   | 'premier'
@@ -68,17 +69,31 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
       { pos: posLabels[2], club: 15, mp: 16, w: 17, d: 18, l: 19, gd: 20 },
     ];
 
+    const posVariant = (sIdx: number): 'gold' | 'silver' | 'bronze' | 'promo' | 'drop' => {
+      if (dataset === 'relegation') return 'drop';
+      if (dataset === 'championship') return sIdx === 0 ? 'gold' : 'promo';
+      return sIdx === 0 ? 'gold' : sIdx === 1 ? 'silver' : 'bronze';
+    };
+
     return (
       <section className="sw-panel overflow-hidden flex flex-col">
+        {dataset === 'premier' ? (
+          <div className="f1-kerb-strip-thin" aria-hidden="true" />
+        ) : (
+          <div
+            className="h-[3px] w-full"
+            style={{ backgroundColor: accentColor }}
+            aria-hidden="true"
+          />
+        )}
         <div
-          className="px-3.5 py-2 border-b flex items-baseline justify-between gap-2"
+          className="f1-carbon-weave px-3.5 py-2 border-b flex items-baseline justify-between gap-2"
           style={{
-            backgroundColor: 'var(--sw-surface-elevated)',
             borderColor: 'var(--sw-border)',
           }}
         >
           <h3
-            className="font-display text-sm tracking-wider uppercase truncate"
+            className="font-f1-speed text-sm tracking-wider uppercase truncate"
             style={{ color: accentColor }}
           >
             {title}
@@ -107,12 +122,13 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                 return (
                   <div key={s.pos} className="px-3 py-2.5 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span
-                        className="w-10 shrink-0 text-[10px] font-bold uppercase"
-                        style={{ color: sIdx === 0 ? accentColor : 'var(--sw-muted)' }}
-                      >
-                        {s.pos}
-                      </span>
+                      <F1PosBadge
+                        label={dataset === 'relegation' ? `D${sIdx + 1}` : `P${sIdx + 1}`}
+                        variant={posVariant(sIdx)}
+                      />
+                      {clubName && (
+                        <F1LiveryBar clubName={clubName} clubMeta={state.clubMeta} height={18} />
+                      )}
                       <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
                         {clubName ? (
                           <ClubCrest name={clubName} clubMeta={state.clubMeta} size={19} />
@@ -207,10 +223,10 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
           </div>
         ) : (
         <div className="overflow-x-auto flex-1">
-          <table className="w-full border-collapse font-mono-tech tabular-nums min-w-[350px]">
+          <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums min-w-[350px]">
             <thead>
               <tr
-                className="border-b border-[var(--sw-border)] text-[10px]"
+                className="f1-carbon-weave border-b border-[var(--sw-border)] text-[10px]"
                 style={{ color: 'var(--sw-muted)' }}
               >
                 <th className="py-1.5 px-2 text-left w-10">POS</th>
@@ -228,14 +244,17 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                 const clubName = (row[s.club] ?? '').trim();
                 return (
                   <tr key={s.pos} className="hover:bg-[var(--sw-surface-hover)] transition-colors">
-                    <td
-                      className="py-1.5 px-2 text-[11px] font-bold whitespace-nowrap"
-                      style={{ color: sIdx === 0 ? accentColor : 'var(--sw-muted)' }}
-                    >
-                      {s.pos}
+                    <td className="py-1.5 px-2 text-[11px] font-bold whitespace-nowrap">
+                      <F1PosBadge
+                        label={dataset === 'relegation' ? `D${sIdx + 1}` : `P${sIdx + 1}`}
+                        variant={posVariant(sIdx)}
+                      />
                     </td>
                     <td className="py-1.5 px-1.5">
                       <div className="flex items-center gap-1.5 min-w-0">
+                        {clubName && (
+                          <F1LiveryBar clubName={clubName} clubMeta={state.clubMeta} height={18} />
+                        )}
                         <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
                           {clubName ? (
                             <ClubCrest
@@ -329,15 +348,15 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
 
     return (
       <section className="sw-panel overflow-hidden flex flex-col">
+        <div className="f1-checkered-strip" aria-hidden="true" />
         <div
-          className="px-3.5 py-2 border-b flex items-center justify-between gap-2"
+          className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
           style={{
-            backgroundColor: 'var(--sw-surface-elevated)',
             borderColor: 'var(--sw-border)',
           }}
         >
           <h3
-            className="font-display text-sm tracking-wider uppercase"
+            className="font-f1-speed text-sm tracking-wider uppercase"
             style={{ color: accentColor }}
           >
             {title}
@@ -388,6 +407,10 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
             {/* Winner Row */}
             <div className="px-3 py-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0 flex-1">
+                <F1PosBadge label="P1" variant="gold" />
+                {winnerName && (
+                  <F1LiveryBar clubName={winnerName} clubMeta={state.clubMeta} height={20} />
+                )}
                 <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
                   {winnerName ? <ClubCrest name={winnerName} clubMeta={state.clubMeta} size={22} /> : null}
                 </span>
@@ -436,6 +459,10 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
             {/* Runner-Up Row */}
             <div className="px-3 py-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0 flex-1">
+                <F1PosBadge label="P2" variant="silver" />
+                {runnerUpName && (
+                  <F1LiveryBar clubName={runnerUpName} clubMeta={state.clubMeta} height={20} />
+                )}
                 <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
                   {runnerUpName ? <ClubCrest name={runnerUpName} clubMeta={state.clubMeta} size={22} /> : null}
                 </span>
@@ -518,6 +545,9 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                   <ClubCrest name={row[1]} clubMeta={state.clubMeta} size={22} />
                 ) : null}
               </span>
+              {winnerName && (
+                <F1LiveryBar clubName={winnerName} clubMeta={state.clubMeta} height={20} />
+              )}
             </div>
             {canEdit ? (
               <input
@@ -559,6 +589,9 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
               </span>
             )}
             <div className="flex items-center justify-start gap-1.5 min-w-0">
+              {runnerUpName && (
+                <F1LiveryBar clubName={runnerUpName} clubMeta={state.clubMeta} height={20} />
+              )}
               <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
                 {runnerUpName ? (
                   <ClubCrest name={row[4]} clubMeta={state.clubMeta} size={22} />

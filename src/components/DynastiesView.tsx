@@ -8,6 +8,7 @@ import {
   type StreakCompetitionKey,
 } from '../utils/analytics';
 import { ClubCrest } from './ClubCrest';
+import { F1LiveryBar, F1PosBadge } from './StarWarsHud';
 import { TROPHY_SPECS, TrophyArtwork } from './TrophyArtwork';
 
 interface DynastiesViewProps {
@@ -80,14 +81,14 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
     <div className="space-y-3.5">
       {/* Unified 4-Column All-Time Streak Records Ribbon */}
       <section className="sw-panel overflow-hidden">
+        <div className="f1-kerb-strip" aria-hidden="true" />
         <div
-          className="px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2"
+          className="f1-carbon-weave px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2"
           style={{
-            backgroundColor: 'var(--sw-surface-elevated)',
             borderColor: 'var(--sw-border)',
           }}
         >
-          <h2 className="font-display text-sm tracking-wider uppercase text-white">
+          <h2 className="font-f1-speed text-sm tracking-wider uppercase text-white">
             All-Time Title Streak Records
           </h2>
           <span className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
@@ -139,6 +140,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                       onClick={() => onInspectClub(rec.club)}
                       className="group flex items-center gap-1.5 text-left min-w-0"
                     >
+                      <F1LiveryBar clubName={rec.club} clubMeta={state.clubMeta} height={16} />
                       <ClubCrest name={rec.club} clubMeta={state.clubMeta} size={17} className="shrink-0" />
                       <span className="font-mono-tech text-[11px] font-bold uppercase text-white/95 group-hover:underline truncate">
                         {rec.club}
@@ -158,15 +160,15 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
 
       {/* Doubles, Trebles & Quadruples Hall of Fame (Top 5 Default) */}
       <section className="sw-panel overflow-hidden">
+        <div className="f1-checkered-strip" aria-hidden="true" />
         <div
-          className="px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2"
+          className="f1-carbon-weave px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2"
           style={{
-            backgroundColor: 'var(--sw-surface-elevated)',
             borderColor: 'var(--sw-border)',
           }}
         >
           <div className="flex items-baseline gap-2 flex-wrap">
-            <h3 className="font-display text-sm tracking-wider uppercase text-white">
+            <h3 className="font-f1-speed text-sm tracking-wider uppercase text-white">
               Doubles &amp; Trebles Hall of Fame
             </h3>
             <span className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
@@ -254,6 +256,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                     onClick={() => onInspectClub(haul.club)}
                     className="group flex items-center gap-2 text-left min-w-0"
                   >
+                    <F1LiveryBar clubName={haul.club} clubMeta={state.clubMeta} height={22} />
                     <ClubCrest name={haul.club} clubMeta={state.clubMeta} size={22} className="shrink-0" />
                     <div className="min-w-0">
                       <div className="font-mono-tech text-xs font-bold uppercase text-white group-hover:underline truncate">
@@ -297,16 +300,16 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
       <div className={`grid grid-cols-1 ${isMobile ? '' : 'xl:grid-cols-2'} gap-3.5 items-start`}>
         {/* Left: Consecutive Title Streaks (2+) */}
         <section className="sw-panel overflow-hidden flex flex-col">
+          <div className="f1-kerb-strip-thin" aria-hidden="true" />
           <div
-            className="px-3.5 py-2 border-b flex flex-wrap items-center justify-between gap-2"
+            className="f1-carbon-weave px-3.5 py-2 border-b flex flex-wrap items-center justify-between gap-2"
             style={{
-              backgroundColor: 'var(--sw-surface-elevated)',
               borderColor: 'var(--sw-border)',
             }}
           >
             <div className="flex items-center gap-1.5">
               <Flame className="w-3.5 h-3.5 text-[#fbbf24] shrink-0" />
-              <h3 className="font-display text-sm tracking-wider uppercase text-white">
+              <h3 className="font-f1-speed text-sm tracking-wider uppercase text-white">
                 Title Streaks (2+)
               </h3>
               <span className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
@@ -405,9 +408,9 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+              <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                  <tr className="f1-carbon-weave border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
                     <th className="py-1.5 px-3 text-left">CONSTRUCTOR</th>
                     <th className="py-1.5 px-2 text-left">COMP</th>
                     <th className="py-1.5 px-2 text-center w-12">RUN</th>
@@ -435,6 +438,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                               onClick={() => onInspectClub(s.club)}
                               className="flex items-center gap-2 text-left hover:underline min-w-0"
                             >
+                              <F1LiveryBar clubName={s.club} clubMeta={state.clubMeta} height={18} />
                               <ClubCrest name={s.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
                               <span className="font-bold uppercase text-white truncate max-w-[165px]">
                                 {s.club}
@@ -473,15 +477,15 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
 
         {/* Right: Major Champion Trophy Droughts */}
         <section className="sw-panel overflow-hidden flex flex-col">
+          <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sw-danger)' }} aria-hidden="true" />
           <div
-            className="px-3.5 py-2 border-b flex items-center justify-between gap-2"
+            className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
             style={{
-              backgroundColor: 'var(--sw-surface-elevated)',
               borderColor: 'var(--sw-border)',
             }}
           >
             <div className="flex items-baseline gap-2 min-w-0">
-              <h3 className="font-display text-sm tracking-wider uppercase text-white truncate">
+              <h3 className="font-f1-speed text-sm tracking-wider uppercase text-white truncate">
                 Major Champion Droughts
               </h3>
               <span className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
@@ -546,9 +550,9 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+              <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                  <tr className="f1-carbon-weave border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
                     <th className="py-1.5 px-3 text-left">CONSTRUCTOR</th>
                     <th className="py-1.5 px-2 text-center w-14">MAJORS</th>
                     <th className="py-1.5 px-2 text-left">LAST TITLE</th>
@@ -574,6 +578,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                             onClick={() => onInspectClub(d.club)}
                             className="flex items-center gap-2 text-left hover:underline min-w-0"
                           >
+                            <F1LiveryBar clubName={d.club} clubMeta={state.clubMeta} height={18} />
                             <ClubCrest name={d.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
                             <span className="font-bold uppercase text-white truncate max-w-[165px]">
                               {d.club}
@@ -644,15 +649,15 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                     isFullSpan && data.eras.length > 1 ? 'lg:col-span-2' : ''
                   }`}
                 >
+                  <div className="f1-kerb-strip-thin" aria-hidden="true" />
                   <div
-                    className="px-4 py-2 border-b flex items-center justify-between gap-2"
+                    className="f1-carbon-weave px-4 py-2 border-b flex items-center justify-between gap-2"
                     style={{
-                      backgroundColor: 'var(--sw-surface-elevated)',
                       borderColor: 'var(--sw-border)',
                     }}
                   >
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <span className="font-display text-sm tracking-wider uppercase text-white">
+                      <span className="font-f1-speed text-sm tracking-wider uppercase text-white">
                         Era {era.eraIndex + 1}
                       </span>
                       <span className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
@@ -737,9 +742,11 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                                       onClick={() => onInspectClub(clubRow.club)}
                                       className="flex items-center gap-2 min-w-0 hover:underline text-left"
                                     >
-                                      <span className="w-4 text-[10px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
-                                        {idx + 1}.
-                                      </span>
+                                      <F1PosBadge
+                                        label={`P${idx + 1}`}
+                                        variant={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'neutral'}
+                                      />
+                                      <F1LiveryBar clubName={clubRow.club} clubMeta={state.clubMeta} height={15} />
                                       <ClubCrest
                                         name={clubRow.club}
                                         clubMeta={state.clubMeta}
@@ -815,9 +822,11 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                                       onClick={() => onInspectClub(clubRow.club)}
                                       className="flex items-center gap-1.5 min-w-0 hover:underline text-left"
                                     >
-                                      <span className="w-4 text-[10px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
-                                        {idx + 1}.
-                                      </span>
+                                      <F1PosBadge
+                                        label={`P${idx + 1}`}
+                                        variant={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'neutral'}
+                                      />
+                                      <F1LiveryBar clubName={clubRow.club} clubMeta={state.clubMeta} height={15} />
                                       <ClubCrest
                                         name={clubRow.club}
                                         clubMeta={state.clubMeta}
@@ -868,17 +877,17 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
       {(data.biggestClimbs.length > 0 || data.biggestDrops.length > 0) && (
         <div className={`grid grid-cols-1 ${isMobile ? '' : 'xl:grid-cols-2'} gap-3.5 items-start`}>
           <section className="sw-panel overflow-hidden flex flex-col">
+            <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sw-promo)' }} aria-hidden="true" />
             <div
-              className="px-3.5 py-2 border-b flex items-center justify-between gap-2"
+              className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
               style={{
-                backgroundColor: 'var(--sw-surface-elevated)',
                 borderColor: 'var(--sw-border)',
               }}
             >
               <div className="flex items-center gap-1.5 min-w-0">
                 <TrendingUp className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sw-promo)' }} />
                 <h3
-                  className="font-display text-sm tracking-wider uppercase truncate"
+                  className="font-f1-speed text-sm tracking-wider uppercase truncate"
                   style={{ color: 'var(--sw-promo)' }}
                 >
                   Biggest Climbs (F1)
@@ -909,6 +918,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                       onClick={() => onInspectClub(s.club)}
                       className="flex items-center gap-2 min-w-0 hover:underline text-left max-w-full"
                     >
+                      <F1LiveryBar clubName={s.club} clubMeta={state.clubMeta} height={18} />
                       <ClubCrest name={s.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
                       <span className="text-xs font-bold uppercase text-white truncate">{s.club}</span>
                     </button>
@@ -944,17 +954,17 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
           </section>
 
           <section className="sw-panel overflow-hidden flex flex-col">
+            <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sw-danger)' }} aria-hidden="true" />
             <div
-              className="px-3.5 py-2 border-b flex items-center justify-between gap-2"
+              className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
               style={{
-                backgroundColor: 'var(--sw-surface-elevated)',
                 borderColor: 'var(--sw-border)',
               }}
             >
               <div className="flex items-center gap-1.5 min-w-0">
                 <TrendingDown className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sw-danger)' }} />
                 <h3
-                  className="font-display text-sm tracking-wider uppercase truncate"
+                  className="font-f1-speed text-sm tracking-wider uppercase truncate"
                   style={{ color: 'var(--sw-danger)' }}
                 >
                   Steepest Drops (F1)
@@ -985,6 +995,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                       onClick={() => onInspectClub(s.club)}
                       className="flex items-center gap-2 min-w-0 hover:underline text-left max-w-full"
                     >
+                      <F1LiveryBar clubName={s.club} clubMeta={state.clubMeta} height={18} />
                       <ClubCrest name={s.club} clubMeta={state.clubMeta} size={19} className="shrink-0" />
                       <span className="text-xs font-bold uppercase text-white truncate">{s.club}</span>
                     </button>

@@ -11,7 +11,7 @@ import {
 } from '../utils/analytics';
 import { getClubMeta, getDistrictLabel } from '../utils/clubIdentity';
 import { ClubCrest } from './ClubCrest';
-import { WantedStars } from './StarWarsHud';
+import { F1LiveryBar, WantedStars } from './StarWarsHud';
 import { TROPHY_SPECS, TrophyArtwork } from './TrophyArtwork';
 
 type CabinetViewMode = 'season' | 'competition' | 'gallery';
@@ -184,14 +184,24 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
     <div className="space-y-3.5">
       {/* Unified Club Selector + Clickable 5-Column Silverware Filter Ribbon */}
       <div className="sw-panel overflow-hidden">
+        {activeMeta ? (
+          <div
+            className="h-[4px] w-full"
+            style={{
+              background: `linear-gradient(90deg, ${activeMeta.primaryColor} 0%, ${activeMeta.primaryColor} 70%, ${activeMeta.secondaryColor} 100%)`,
+            }}
+            aria-hidden="true"
+          />
+        ) : (
+          <div className="f1-kerb-strip-thin" aria-hidden="true" />
+        )}
         <div
-          className={
+          className={`f1-carbon-weave ${
             isMobile
               ? 'px-3 py-2.5 border-b flex flex-col gap-2.5'
               : 'px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3'
-          }
+          }`}
           style={{
-            backgroundColor: 'var(--sw-surface-elevated)',
             borderColor: 'var(--sw-border)',
           }}
         >
@@ -204,11 +214,18 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
           >
             <div className={isMobile ? 'flex items-center gap-2 min-w-0' : 'contents'}>
               {activeClub && (
-                <ClubCrest
-                  name={activeClub}
-                  clubMeta={state.clubMeta}
-                  size={isMobile ? 32 : 36}
-                />
+                <div className="inline-flex items-center gap-2 shrink-0">
+                  <F1LiveryBar
+                    clubName={activeClub}
+                    clubMeta={state.clubMeta}
+                    height={isMobile ? 28 : 34}
+                  />
+                  <ClubCrest
+                    name={activeClub}
+                    clubMeta={state.clubMeta}
+                    size={isMobile ? 32 : 36}
+                  />
+                </div>
               )}
 
               <div className={isMobile ? 'flex items-center gap-1.5 flex-1 min-w-0' : 'flex items-center gap-1.5'}>
@@ -470,12 +487,12 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
             const haulTag = getMultiTrophyTag(group.items.length);
             return (
               <section key={group.seasonIndex} className="sw-panel overflow-hidden">
+                <div className="f1-checkered-strip" aria-hidden="true" />
                 <div
-                  className="px-4 py-2 border-b border-white/12 flex flex-wrap items-center justify-between gap-2"
-                  style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                  className="f1-carbon-weave px-4 py-2 border-b border-white/12 flex flex-wrap items-center justify-between gap-2"
                 >
                   <div className="flex items-baseline gap-2.5">
-                    <h3 className="font-display text-base tracking-wider uppercase text-white">
+                    <h3 className="font-f1-speed text-base tracking-wider uppercase text-white">
                       Season {group.seasonIndex + 1}
                     </h3>
                     <span className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
@@ -533,13 +550,13 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
         <div className="space-y-3">
           {trophiesByCompetition.map(({ compId, spec, items }) => (
             <section key={compId} className="sw-panel overflow-hidden">
+              <div className="f1-checkered-strip" aria-hidden="true" />
               <div
-                className="px-4 py-2 border-b border-white/12 flex flex-wrap items-center justify-between gap-2"
-                style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                className="f1-carbon-weave px-4 py-2 border-b border-white/12 flex flex-wrap items-center justify-between gap-2"
               >
                 <div className="flex items-baseline gap-2.5">
                   <h3
-                    className="font-display text-base tracking-wider uppercase"
+                    className="font-f1-speed text-base tracking-wider uppercase"
                     style={{ color: spec.accentColor }}
                   >
                     {spec.label}
@@ -586,13 +603,13 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
       ) : (
         /* VIEW 3: GRAND CHRONOLOGICAL GALLERY */
         <section className="sw-panel overflow-hidden">
+          <div className="f1-checkered-strip" aria-hidden="true" />
           <div
-            className="px-4 py-2 border-b border-white/12 flex flex-wrap items-center justify-between gap-2"
-            style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+            className="f1-carbon-weave px-4 py-2 border-b border-white/12 flex flex-wrap items-center justify-between gap-2"
           >
             <div className="flex items-center gap-2 min-w-0">
               <Trophy className="w-3.5 h-3.5 text-white/80 shrink-0" />
-              <h3 className="font-display text-base tracking-wider uppercase text-white truncate">
+              <h3 className="font-f1-speed text-base tracking-wider uppercase text-white truncate">
                 {isMobile ? `All Silverware (${filteredTrophies.length})` : `Complete Chronological Silverware (${filteredTrophies.length})`}
               </h3>
             </div>

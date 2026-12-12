@@ -1,5 +1,6 @@
 import React from 'react';
-import type { StarWarsTheme } from '../types';
+import type { ClubMeta, StarWarsTheme } from '../types';
+import { getClubMeta } from '../utils/clubIdentity';
 
 interface FactionCrestProps {
   theme: StarWarsTheme;
@@ -7,10 +8,34 @@ interface FactionCrestProps {
 }
 
 /**
- * FIA Motorsport mood emblems rendered as crisp SVG icons:
- * - republic (Carbon Scarlet): Sweeping F1 Aero Wing
- * - holonet (Night Circuit): Floodlight Circuit Loop
- * - empire (Silverstone Slate): Checkered Finish Flag
+ * Official F1-style sweeping speed-mark aero emblem for the masthead & themes.
+ */
+export const F1SpeedMark: React.FC<{ className?: string }> = ({ className = 'w-9 h-4' }) => (
+  <svg
+    viewBox="0 0 92 26"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    {/* Sweeping upper aero ribbon */}
+    <path
+      d="M4 23L19.5 7.5C22.2 4.8 25.8 3 30 3H88L80.5 10.5H32.5C29.8 10.5 27.6 11.6 25.8 13.4L16.2 23H4Z"
+      fill="currentColor"
+    />
+    {/* Lower inner racing lane */}
+    <path
+      d="M20.5 23L29.2 14.3C30.4 13.1 32 12.5 34 12.5H75.5L68.5 19.5H36.5L33 23H20.5Z"
+      fill="currentColor"
+      opacity="0.88"
+    />
+    {/* Rear trailing wing slash */}
+    <path d="M62 23L77.5 7.5H89L73.5 23H62Z" fill="currentColor" />
+  </svg>
+);
+
+/**
+ * FIA Motorsport mood emblems rendered as crisp SVG icons.
  */
 export const FactionCrest: React.FC<FactionCrestProps> = ({ theme, className = 'w-6 h-6' }) => {
   if (theme === 'empire') {
@@ -71,44 +96,90 @@ export const FactionCrest: React.FC<FactionCrestProps> = ({ theme, className = '
   );
 };
 
+interface F1LiveryBarProps {
+  clubName: string;
+  clubMeta?: Record<string, ClubMeta>;
+  height?: number;
+  className?: string;
+}
+
+/**
+ * TV Broadcast Timing-Tower vertical constructor livery bar (3.5px team color accent).
+ */
+export const F1LiveryBar: React.FC<F1LiveryBarProps> = ({
+  clubName,
+  clubMeta,
+  height = 18,
+  className = '',
+}) => {
+  const clean = clubName.trim();
+  if (!clean || clean === '-' || clean === '---') {
+    return (
+      <span
+        aria-hidden="true"
+        className={`inline-block w-[3.5px] rounded-[1px] shrink-0 bg-white/15 ${className}`}
+        style={{ height }}
+      />
+    );
+  }
+  const meta = getClubMeta(clean, clubMeta);
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-block w-[3.5px] rounded-[1px] shrink-0 ${className}`}
+      style={{
+        height,
+        backgroundColor: meta.primaryColor,
+        boxShadow: `0 0 8px ${meta.primaryColor}45`,
+      }}
+    />
+  );
+};
+
+interface F1PosBadgeProps {
+  label: string;
+  variant?: 'gold' | 'silver' | 'bronze' | 'promo' | 'drop' | 'neutral';
+  className?: string;
+}
+
+/**
+ * Italic bold Formula 1 TV Timing-Tower position badge (P1, P2, P3, DROP, etc.).
+ */
+export const F1PosBadge: React.FC<F1PosBadgeProps> = ({
+  label,
+  variant = 'neutral',
+  className = '',
+}) => {
+  const variantClass =
+    variant === 'gold'
+      ? 'f1-pos-1'
+      : variant === 'silver'
+      ? 'f1-pos-2'
+      : variant === 'bronze'
+      ? 'f1-pos-3'
+      : variant === 'promo'
+      ? 'f1-pos-promo'
+      : variant === 'drop'
+      ? 'f1-pos-drop'
+      : '';
+  return <span className={`f1-pos-badge ${variantClass} ${className}`}>{label}</span>;
+};
+
 interface FactionLightBlocksProps {
   theme: StarWarsTheme;
   compact?: boolean;
 }
 
 /**
- * Crisp F1 broadcast accent rule (no fake telemetry).
+ * Angled FIA Kerb micro-rule accent.
  */
-export const FactionLightBlocks: React.FC<FactionLightBlocksProps> = ({
-  theme,
-  compact = false,
-}) => {
-  const gradient =
-    theme === 'holonet'
-      ? 'linear-gradient(90deg, #22d3ee 0%, #38bdf8 60%, #f59e0b 100%)'
-      : theme === 'empire'
-      ? 'linear-gradient(90deg, #10b981 0%, #34d399 60%, #f5c542 100%)'
-      : 'linear-gradient(90deg, #e10600 0%, #ff3b30 65%, #f5c542 100%)';
-
+export const FactionLightBlocks: React.FC<FactionLightBlocksProps> = ({ compact = false }) => {
   return (
-    <div aria-hidden="true" className="inline-flex items-center gap-1.5">
-      <span
-        style={{
-          width: compact ? 42 : 64,
-          height: compact ? 3 : 4,
-          borderRadius: 1,
-          background: gradient,
-        }}
-      />
-      <span
-        style={{
-          width: compact ? 8 : 10,
-          height: compact ? 3 : 4,
-          borderRadius: 1,
-          background: 'rgba(255,255,255,0.45)',
-        }}
-      />
-    </div>
+    <div
+      aria-hidden="true"
+      className="f1-kerb-strip-thin rounded-[1px]"
+      style={{ width: compact ? 52 : 84 }}
+    />
   );
 };
 
@@ -128,7 +199,7 @@ export const HoloProjectorPad: React.FC<HoloProjectorPadProps> = ({
   onClick,
 }) => {
   const shortLabel =
-    themeId === 'republic' ? 'Carbon' : themeId === 'holonet' ? 'Night' : 'Slate';
+    themeId === 'republic' ? 'F1 Red' : themeId === 'holonet' ? 'Night' : 'Silverstone';
 
   return (
     <button
@@ -139,8 +210,8 @@ export const HoloProjectorPad: React.FC<HoloProjectorPadProps> = ({
       aria-pressed={active}
       className="group relative flex flex-col items-center justify-center py-2 px-1.5 flex-1 rounded-[2px] border transition-colors duration-150 focus-visible:outline-none"
       style={{
-        borderColor: active ? accentColor : 'rgba(255,255,255,0.1)',
-        backgroundColor: active ? `${accentColor}1c` : 'rgba(255,255,255,0.03)',
+        borderColor: active ? accentColor : 'rgba(255,255,255,0.12)',
+        backgroundColor: active ? `${accentColor}22` : 'rgba(255,255,255,0.03)',
       }}
     >
       <span
@@ -171,7 +242,6 @@ interface WantedStarsProps {
 
 /**
  * FIA 6-Star Championship Prestige Rating indicator.
- * Lit stars gleam Championship Gold with crisp dark contour; unlit stars stay subdued carbon.
  */
 export const WantedStars: React.FC<WantedStarsProps> = ({
   stars,
@@ -220,9 +290,6 @@ interface SeasonArcGaugeProps {
   compact?: boolean;
 }
 
-/**
- * Minimal F1 Circuit Sector Progress Ring displaying real logged seasons (0-100) and constructors count.
- */
 export const SeasonArcGauge: React.FC<SeasonArcGaugeProps> = ({
   loggedSeasons,
   totalSeasons = 100,
@@ -319,32 +386,39 @@ interface HolonetTitleCartridgeProps {
 }
 
 /**
- * F1 Broadcast Section Header:
- * Crisp Titillium Web display headline with quiet right-aligned championship context
- * and subtle FIA scarlet-to-titanium bottom divider.
+ * Authentic Formula 1 Broadcast Page Header:
+ * Iconic F1.com top-right angled crimson corner bracket, italic black Titillium Web
+ * display headline, red-and-white kerb accent micro-strip, and right-aligned FIA tier tag.
  */
 export const HolonetTitleCartridge: React.FC<HolonetTitleCartridgeProps> = ({
   section,
   title,
 }) => {
   return (
-    <div className="w-full pb-2.5 border-b border-white/12 flex flex-wrap items-baseline justify-between gap-3 relative">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <span
-          aria-hidden="true"
-          className="w-1.5 h-5 rounded-[1px] shrink-0"
-          style={{ backgroundColor: 'var(--sw-primary)' }}
-        />
-        <h1 className="font-display text-xl sm:text-2xl tracking-[0.03em] leading-none text-white uppercase">
+    <div className="f1-frame-corner pt-3 pr-4 pb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1.5">
+      <div className="min-w-0 space-y-1">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="f1-kerb-strip-thin w-10 rounded-[1px] shrink-0"
+          />
+          <span
+            className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.08em]"
+            style={{ color: 'var(--sw-muted)' }}
+          >
+            {section}
+          </span>
+        </div>
+        <h1 className="font-f1-speed text-2xl sm:text-[28px] leading-[1.08] text-white uppercase tracking-[0.02em]">
           {title}
         </h1>
       </div>
-      <span
-        className="text-xs font-medium tracking-wide"
-        style={{ color: 'var(--sw-muted)' }}
-      >
-        {section}
-      </span>
+
+      {/* Subtle Checkered Finish Micro-Accent on Right Edge */}
+      <div
+        aria-hidden="true"
+        className="hidden sm:block f1-checkered-corner w-16 h-4 opacity-50 shrink-0 rounded-[1px]"
+      />
     </div>
   );
 };

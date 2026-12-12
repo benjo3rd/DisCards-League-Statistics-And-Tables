@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { AppState } from '../types';
 import { computeMiscStats } from '../utils/analytics';
 import { ClubCrest } from './ClubCrest';
+import { F1LiveryBar, F1PosBadge } from './StarWarsHud';
 
 interface MiscStatsViewProps {
   state: AppState;
@@ -99,14 +100,14 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
     <div className="space-y-3.5">
       {/* Unified Single-Season Statistical Records Ribbon */}
       <div className="sw-panel overflow-hidden">
+        <div className="f1-kerb-strip-thin" aria-hidden="true" />
         <div
-          className="px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2"
+          className="f1-carbon-weave px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2"
           style={{
-            backgroundColor: 'var(--sw-surface-elevated)',
             borderColor: 'var(--sw-border)',
           }}
         >
-          <h2 className="font-display text-sm tracking-wider uppercase text-white">
+          <h2 className="font-f1-speed text-sm tracking-wider uppercase text-white">
             All-Time Single-Season Records
           </h2>
           <span className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
@@ -139,6 +140,7 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                   className="group mt-1.5 flex items-center gap-1.5 min-w-0 text-left"
                   title={`${rec.team} (${rec.szn})`}
                 >
+                  <F1LiveryBar clubName={rec.team} clubMeta={state.clubMeta} height={14} />
                   <ClubCrest name={rec.team} clubMeta={state.clubMeta} size={15} className="shrink-0" />
                   <span className="font-mono-tech text-[11px] font-semibold uppercase text-white/90 group-hover:underline truncate">
                     {rec.team}
@@ -164,16 +166,16 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
       <div className={`grid grid-cols-1 ${isMobile ? '' : 'xl:grid-cols-3'} gap-3.5 items-start`}>
         {/* 1. Relegation Infamy */}
         <section className="sw-panel overflow-hidden">
+          <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sw-danger)' }} aria-hidden="true" />
           <div
-            className="px-3.5 py-2 border-b flex items-center justify-between gap-2"
+            className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
             style={{
-              backgroundColor: 'var(--sw-surface-elevated)',
               borderColor: 'var(--sw-border)',
             }}
           >
             <div className="flex items-baseline gap-2 min-w-0">
               <h3
-                className="font-display text-sm tracking-wider uppercase truncate"
+                className="font-f1-speed text-sm tracking-wider uppercase truncate"
                 style={{ color: 'var(--sw-danger)' }}
               >
                 Drop Zone Record
@@ -208,12 +210,8 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                     className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left active:bg-[var(--sw-surface-hover)]"
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span
-                        className="text-[11px] font-bold w-5 shrink-0"
-                        style={{ color: i === 0 ? 'var(--sw-danger)' : 'var(--sw-muted)' }}
-                      >
-                        {i + 1 < 10 ? `0${i + 1}` : i + 1}
-                      </span>
+                      <F1PosBadge label={`D${i + 1}`} variant={i === 0 ? 'drop' : 'neutral'} />
+                      <F1LiveryBar clubName={c.name} clubMeta={state.clubMeta} height={18} />
                       <ClubCrest name={c.name} clubMeta={state.clubMeta} size={22} className="shrink-0" />
                       <span
                         className="text-xs font-bold uppercase truncate"
@@ -238,10 +236,10 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+              <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                    <th className="py-1.5 px-2.5 text-left w-8">#</th>
+                  <tr className="f1-carbon-weave border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    <th className="py-1.5 px-2.5 text-left w-10">#</th>
                     <th className="py-1.5 px-2 text-left">CONSTRUCTOR</th>
                     <th className="py-1.5 px-2 text-right w-12" title="Total Drop Zone Finishes">
                       DROP
@@ -269,14 +267,12 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                         onClick={() => onInspectClub(c.name)}
                         className="hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors"
                       >
-                        <td
-                          className="py-2 px-2.5 text-[11px]"
-                          style={{ color: i === 0 ? 'var(--sw-danger)' : 'var(--sw-muted)' }}
-                        >
-                          {i + 1 < 10 ? `0${i + 1}` : i + 1}
+                        <td className="py-2 px-2.5 text-[11px]">
+                          <F1PosBadge label={`D${i + 1}`} variant={i === 0 ? 'drop' : 'neutral'} />
                         </td>
                         <td className="py-2 px-2 max-w-[180px]">
                           <div className="flex items-center gap-2 min-w-0">
+                            <F1LiveryBar clubName={c.name} clubMeta={state.clubMeta} height={18} />
                             <ClubCrest name={c.name} clubMeta={state.clubMeta} size={19} className="shrink-0" />
                             <span
                               className="font-bold uppercase truncate"
@@ -304,16 +300,16 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
 
         {/* 2. Promotion Masters */}
         <section className="sw-panel overflow-hidden">
+          <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sw-promo)' }} aria-hidden="true" />
           <div
-            className="px-3.5 py-2 border-b flex items-center justify-between gap-2"
+            className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
             style={{
-              backgroundColor: 'var(--sw-surface-elevated)',
               borderColor: 'var(--sw-border)',
             }}
           >
             <div className="flex items-baseline gap-2 min-w-0">
               <h3
-                className="font-display text-sm tracking-wider uppercase truncate"
+                className="font-f1-speed text-sm tracking-wider uppercase truncate"
                 style={{ color: 'var(--sw-promo)' }}
               >
                 Promotion Masters
@@ -348,12 +344,8 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                     className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left active:bg-[var(--sw-surface-hover)]"
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span
-                        className="text-[11px] font-bold w-5 shrink-0"
-                        style={{ color: i === 0 ? 'var(--sw-promo)' : 'var(--sw-muted)' }}
-                      >
-                        {i + 1 < 10 ? `0${i + 1}` : i + 1}
-                      </span>
+                      <F1PosBadge label={`P${i + 1}`} variant={i === 0 ? 'promo' : 'neutral'} />
+                      <F1LiveryBar clubName={c.name} clubMeta={state.clubMeta} height={18} />
                       <ClubCrest name={c.name} clubMeta={state.clubMeta} size={22} className="shrink-0" />
                       <span
                         className="text-xs font-bold uppercase truncate"
@@ -375,10 +367,10 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+              <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                    <th className="py-1.5 px-2.5 text-left w-8">#</th>
+                  <tr className="f1-carbon-weave border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    <th className="py-1.5 px-2.5 text-left w-10">#</th>
                     <th className="py-1.5 px-2 text-left">CONSTRUCTOR</th>
                     <th className="py-1.5 px-2 text-right w-12" title="FIA Formula Two 1st Place Titles">
                       1ST
@@ -406,14 +398,12 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                         onClick={() => onInspectClub(c.name)}
                         className="hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors"
                       >
-                        <td
-                          className="py-2 px-2.5 text-[11px]"
-                          style={{ color: i === 0 ? 'var(--sw-promo)' : 'var(--sw-muted)' }}
-                        >
-                          {i + 1 < 10 ? `0${i + 1}` : i + 1}
+                        <td className="py-2 px-2.5 text-[11px]">
+                          <F1PosBadge label={`P${i + 1}`} variant={i === 0 ? 'promo' : 'neutral'} />
                         </td>
                         <td className="py-2 px-2 max-w-[180px]">
                           <div className="flex items-center gap-2 min-w-0">
+                            <F1LiveryBar clubName={c.name} clubMeta={state.clubMeta} height={18} />
                             <ClubCrest name={c.name} clubMeta={state.clubMeta} size={19} className="shrink-0" />
                             <span
                               className="font-bold uppercase truncate"
@@ -441,15 +431,15 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
 
         {/* 3. Silverware Heartbreak */}
         <section className="sw-panel overflow-hidden">
+          <div className="f1-checkered-strip" aria-hidden="true" />
           <div
-            className="px-3.5 py-2 border-b flex items-center justify-between gap-2"
+            className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
             style={{
-              backgroundColor: 'var(--sw-surface-elevated)',
               borderColor: 'var(--sw-border)',
             }}
           >
             <div className="flex items-baseline gap-2 min-w-0">
-              <h3 className="font-display text-sm tracking-wider uppercase truncate text-white">
+              <h3 className="font-f1-speed text-sm tracking-wider uppercase truncate text-white">
                 Podium Heartbreak
               </h3>
               <span className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
@@ -482,12 +472,8 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                     className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left active:bg-[var(--sw-surface-hover)]"
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span
-                        className="text-[11px] font-bold w-5 shrink-0"
-                        style={{ color: i === 0 ? '#fbbf24' : 'var(--sw-muted)' }}
-                      >
-                        {i + 1 < 10 ? `0${i + 1}` : i + 1}
-                      </span>
+                      <F1PosBadge label={`P${i + 1}`} variant={i === 0 ? 'gold' : 'silver'} />
+                      <F1LiveryBar clubName={c.name} clubMeta={state.clubMeta} height={18} />
                       <ClubCrest name={c.name} clubMeta={state.clubMeta} size={22} className="shrink-0" />
                       <div className="min-w-0">
                         <div
@@ -513,10 +499,10 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+              <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                    <th className="py-1.5 px-2.5 text-left w-8">#</th>
+                  <tr className="f1-carbon-weave border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
+                    <th className="py-1.5 px-2.5 text-left w-10">#</th>
                     <th className="py-1.5 px-2 text-left">CONSTRUCTOR</th>
                     <th className="py-1.5 px-1.5 text-right w-10" title="FIA World Drivers' Championship Trophy 2nd">
                       WDC
@@ -546,14 +532,12 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                         onClick={() => onInspectClub(c.name)}
                         className="hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors"
                       >
-                        <td
-                          className="py-2 px-2.5 text-[11px]"
-                          style={{ color: i === 0 ? '#fbbf24' : 'var(--sw-muted)' }}
-                        >
-                          {i + 1 < 10 ? `0${i + 1}` : i + 1}
+                        <td className="py-2 px-2.5 text-[11px]">
+                          <F1PosBadge label={`P${i + 1}`} variant={i === 0 ? 'gold' : 'silver'} />
                         </td>
                         <td className="py-2 px-2 max-w-[160px]">
                           <div className="flex items-center gap-2 min-w-0">
+                            <F1LiveryBar clubName={c.name} clubMeta={state.clubMeta} height={18} />
                             <ClubCrest name={c.name} clubMeta={state.clubMeta} size={19} className="shrink-0" />
                             <span
                               className="font-bold uppercase truncate"

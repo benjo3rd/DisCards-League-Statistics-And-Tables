@@ -699,21 +699,6 @@ export default function App() {
     [appState.clubsData]
   );
 
-  const handleUpdateRoster = useCallback((clubName: string, kickerIdx: number, value: string) => {
-    if (!canEditRef.current) return;
-    setAppState((prev) => {
-      const currentRoster = [...(prev.clubPlayers[clubName] || ['', '', '', '', ''])];
-      currentRoster[kickerIdx] = value;
-      return {
-        ...prev,
-        clubPlayers: {
-          ...prev.clubPlayers,
-          [clubName]: currentRoster,
-        },
-      };
-    });
-  }, []);
-
   const handleUpdateClubMeta = useCallback((clubName: string, meta: ClubMeta) => {
     if (!canEditRef.current) return;
     const clean = clubName.trim().toUpperCase();
@@ -1255,14 +1240,12 @@ export default function App() {
             {appState.activeTab === 'clubs' && (
               <ClubsDatabaseView
                 clubsData={appState.clubsData}
-                clubPlayers={appState.clubPlayers}
                 clubMeta={appState.clubMeta}
                 canEdit={canEdit}
                 isMobile={isMobileUI}
                 onInspectClub={handleInspectClub}
                 onAddClub={handleAddClub}
                 onRenameClub={handleRenameClubCascade}
-                onUpdateRoster={handleUpdateRoster}
                 onUpdateClubMeta={handleUpdateClubMeta}
                 onRemoveClub={handleRemoveClub}
               />
@@ -1270,11 +1253,12 @@ export default function App() {
           </div>
         </main>
 
-        {/* Minimal GTA 6 Menu Footer */}
+        {/* Official FIA Broadcast Footer */}
         <footer
-          className="w-full border-t border-[var(--sw-border)] text-xs backdrop-blur-sm"
+          className="w-full text-xs backdrop-blur-sm"
           style={{ backgroundColor: 'var(--sw-footer-bg)' }}
         >
+          <div aria-hidden="true" className="f1-kerb-strip-thin w-full opacity-80" />
           <div
             className={
               isMobileUI

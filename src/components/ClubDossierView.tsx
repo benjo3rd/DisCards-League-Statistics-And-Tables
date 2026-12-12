@@ -9,7 +9,7 @@ import {
 } from '../utils/analytics';
 import { getClubMeta, getDistrictLabel } from '../utils/clubIdentity';
 import { ClubCrest } from './ClubCrest';
-import { WantedStars } from './StarWarsHud';
+import { F1LiveryBar, WantedStars } from './StarWarsHud';
 import { TROPHY_SPECS, TrophyArtwork } from './TrophyArtwork';
 
 interface ClubDossierViewProps {
@@ -58,10 +58,6 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
     return computeClubHistory(state, selectedClub);
   }, [state, selectedClub]);
 
-  const roster = useMemo(
-    () => (selectedClub ? (state.clubPlayers[selectedClub] || []).filter((p) => p.trim() !== '') : []),
-    [selectedClub, state.clubPlayers]
-  );
   const selectedMeta = selectedClub ? getClubMeta(selectedClub, state.clubMeta) : null;
 
   const filteredTimeline = useMemo(() => {
@@ -121,15 +117,25 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
     <div className="space-y-3.5">
       {/* Unified Club Header & Key Metrics Strip */}
       <div className="sw-panel overflow-hidden">
+        {selectedMeta ? (
+          <div
+            aria-hidden="true"
+            className="h-[4px] w-full"
+            style={{
+              background: `linear-gradient(90deg, ${selectedMeta.primaryColor} 0%, ${selectedMeta.primaryColor} 65%, ${selectedMeta.secondaryColor} 100%)`,
+            }}
+          />
+        ) : (
+          <div aria-hidden="true" className="f1-kerb-strip-thin w-full" />
+        )}
         {/* Top Selector & Identity Bar */}
         <div
           className={
             isMobile
-              ? 'px-3 py-2.5 flex flex-col gap-2.5 border-b'
-              : 'px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b'
+              ? 'f1-carbon-weave px-3 py-2.5 flex flex-col gap-2.5 border-b'
+              : 'f1-carbon-weave px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b'
           }
           style={{
-            backgroundColor: 'var(--sw-surface-elevated)',
             borderColor: 'var(--sw-border)',
           }}
         >
@@ -142,11 +148,14 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
           >
             <div className={isMobile ? 'flex items-center gap-2 min-w-0' : 'contents'}>
               {selectedClub && (
-                <ClubCrest
-                  name={selectedClub}
-                  clubMeta={state.clubMeta}
-                  size={isMobile ? 32 : 36}
-                />
+                <div className="inline-flex items-center gap-2 shrink-0">
+                  <F1LiveryBar clubName={selectedClub} clubMeta={state.clubMeta} height={32} />
+                  <ClubCrest
+                    name={selectedClub}
+                    clubMeta={state.clubMeta}
+                    size={isMobile ? 32 : 36}
+                  />
+                </div>
               )}
 
               <div className={isMobile ? 'flex items-center gap-1.5 flex-1 min-w-0' : 'flex items-center gap-1.5'}>
@@ -194,15 +203,17 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                 className="flex items-center gap-1.5 text-[11px] font-mono-tech flex-wrap"
                 style={{ color: 'var(--sw-muted)' }}
               >
-                <span>{selectedMeta.planet}</span>
+                <span
+                  className="w-2.5 h-2.5 rounded-[1px] inline-block shrink-0"
+                  style={{ backgroundColor: selectedMeta.primaryColor }}
+                />
+                <span
+                  className="w-2.5 h-2.5 rounded-[1px] inline-block shrink-0"
+                  style={{ backgroundColor: selectedMeta.secondaryColor }}
+                />
+                <span className="text-white/90">{selectedMeta.planet}</span>
                 <span aria-hidden="true">·</span>
                 <span>{getDistrictLabel(selectedMeta.sector)}</span>
-                {roster.length > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-white/90 break-words">{roster.join(', ')}</span>
-                  </>
-                )}
               </div>
             )}
           </div>
@@ -354,14 +365,16 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
         <>
           {/* Compact Honours Breakdown & Trophy Shelf */}
           <div className="sw-panel overflow-hidden">
+            {history.totalTrophies > 0 && (
+              <div aria-hidden="true" className="f1-checkered-strip w-full" />
+            )}
             <div
-              className="px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2"
+              className="f1-carbon-weave px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2"
               style={{
-                backgroundColor: 'var(--sw-surface-elevated)',
                 borderColor: 'var(--sw-border)',
               }}
             >
-              <h3 className="font-display text-sm tracking-wider uppercase text-white">
+              <h3 className="font-f1-speed text-sm tracking-wider uppercase text-white">
                 Honours &amp; Silverware
               </h3>
               <button

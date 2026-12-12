@@ -6,125 +6,146 @@
 }
 
 /* ==========================================================================
-   FIA MOTORSPORT ARCHIVES — F1 BROADCAST CARBON & SCARLET DESIGN SYSTEM
-   - 60% Matte Carbon & Asphalt Canvas (#0B0C10 -> #12141B)
-   - 30% Smoked Pit-Wall Panels (#151821 / #1B1F2B) with 1px titanium hairlines
-   - 10% FIA Racing Scarlet (#E10600) primary accent + Championship Gold (#F5C542)
-   - Titillium Web broadcast display headers + Plus Jakarta Sans body + JetBrains Mono tabular figures
+   FIA MOTORSPORT ARCHIVES — OFFICIAL F1 BROADCAST DARK DESIGN SYSTEM
+   - 60% Deep Asphalt & Carbon Fiber Weave Canvas (#101017 -> #15151E)
+   - 30% Pit-Wall Matte Carbon Panels (#171722 / #1E1E2B) + 1px Titanium Hairlines
+   - 10% FIA Racing Red (#E10600) Masthead, Angled Corner-Cuts, Kerb & Checkered Trims
+   - Titillium Web (Bold/Black/Italic) + Plus Jakarta Sans + JetBrains Mono Tabular Timing
    ========================================================================== */
 
 :root,
 [data-theme="republic"] {
-  /* Carbon Scarlet (Default F1 Broadcast Timing Tower) */
+  /* F1 Broadcast Dark (Official FIA Racing Red + Matte Carbon) */
   --sw-primary: #e10600;
-  --sw-primary-2: #ff4d45;
+  --sw-primary-2: #ff2a1f;
   --sw-holo: #f5c542;
-  --sw-holo-glow: rgba(225, 6, 0, 0.24);
+  --sw-holo-glow: rgba(225, 6, 0, 0.28);
   --sw-bright: #f8fafc;
   --sw-num: #ffffff;
   --sw-secondary: #cbd5e1;
-  --sw-muted: #949db0;
-  --sw-dim: rgba(255, 255, 255, 0.06);
-  --sw-border: rgba(255, 255, 255, 0.11);
-  --sw-border-strong: rgba(255, 255, 255, 0.22);
-  --sw-surface: rgba(20, 22, 30, 0.84);
-  --sw-surface-solid: #151821;
-  --sw-surface-elevated: rgba(26, 30, 41, 0.94);
-  --sw-surface-hover: rgba(255, 255, 255, 0.06);
-  --sw-bg: #0c0d12;
-  --sw-bg-deep: #08090d;
-  --sw-glow: rgba(225, 6, 0, 0.22);
-  --sw-glow-soft: rgba(225, 6, 0, 0.1);
-  --sw-danger: #ff453a;
+  --sw-muted: #939bb0;
+  --sw-dim: rgba(255, 255, 255, 0.07);
+  --sw-border: rgba(255, 255, 255, 0.12);
+  --sw-border-strong: rgba(255, 255, 255, 0.24);
+  --sw-surface: rgba(22, 22, 31, 0.92);
+  --sw-surface-solid: #16161f;
+  --sw-surface-elevated: #1e1e2a;
+  --sw-surface-hover: rgba(255, 255, 255, 0.065);
+  --sw-bg: #101017;
+  --sw-bg-deep: #0a0a0f;
+  --sw-glow: rgba(225, 6, 0, 0.24);
+  --sw-glow-soft: rgba(225, 6, 0, 0.12);
+  --sw-danger: #ff3b30;
   --sw-promo: #00d285;
-  --sw-on-primary: #0b0c10;
+  --sw-on-primary: #101017;
   --sw-on-accent: #ffffff;
-  --sw-edge-hi: rgba(255, 255, 255, 0.06);
-  --sw-header-bg: rgba(12, 13, 18, 0.92);
-  --sw-subbar-bg: rgba(16, 18, 25, 0.84);
-  --sw-footer-bg: rgba(10, 11, 16, 0.88);
+  --sw-edge-hi: rgba(255, 255, 255, 0.08);
+  --sw-header-bg: #e10600;
+  --sw-subbar-bg: #15151e;
+  --sw-footer-bg: #0c0c12;
+  --f1-masthead-bg: #e10600;
+  --f1-masthead-bg-end: #b80500;
+  --f1-masthead-fg: #ffffff;
+  --f1-kerb-a: #e10600;
+  --f1-kerb-b: #f4f4f6;
   --sw-px: 0px;
   --sw-py: 0px;
 }
 
 [data-theme="holonet"] {
-  /* Night Circuit (Marina Bay / Yas Marina Floodlight Obsidian & Telemetry Cyan) */
-  --sw-primary: #22d3ee;
-  --sw-primary-2: #67e8f9;
+  /* Night Race Floodlight (Marina Bay / Yas Marina Cyan + Floodlit Carbon) */
+  --sw-primary: #06b6d4;
+  --sw-primary-2: #22d3ee;
   --sw-holo: #f59e0b;
-  --sw-holo-glow: rgba(34, 211, 238, 0.22);
+  --sw-holo-glow: rgba(6, 182, 212, 0.24);
   --sw-bright: #f8fafc;
   --sw-num: #ffffff;
   --sw-secondary: #bae6fd;
-  --sw-muted: #8fa3bd;
-  --sw-dim: rgba(255, 255, 255, 0.06);
+  --sw-muted: #8ea3be;
+  --sw-dim: rgba(255, 255, 255, 0.07);
   --sw-border: rgba(148, 163, 184, 0.16);
   --sw-border-strong: rgba(148, 163, 184, 0.3);
-  --sw-surface: rgba(15, 21, 34, 0.84);
-  --sw-surface-solid: #101726;
-  --sw-surface-elevated: rgba(20, 29, 46, 0.94);
+  --sw-surface: rgba(15, 22, 36, 0.92);
+  --sw-surface-solid: #101828;
+  --sw-surface-elevated: #172236;
   --sw-surface-hover: rgba(34, 211, 238, 0.08);
-  --sw-bg: #080c14;
-  --sw-bg-deep: #05080f;
-  --sw-glow: rgba(34, 211, 238, 0.2);
-  --sw-glow-soft: rgba(34, 211, 238, 0.09);
+  --sw-bg: #090e18;
+  --sw-bg-deep: #050810;
+  --sw-glow: rgba(34, 211, 238, 0.22);
+  --sw-glow-soft: rgba(34, 211, 238, 0.1);
   --sw-danger: #ff4d5e;
   --sw-promo: #10e094;
   --sw-on-primary: #071019;
-  --sw-on-accent: #071019;
-  --sw-edge-hi: rgba(255, 255, 255, 0.06);
-  --sw-header-bg: rgba(8, 12, 20, 0.92);
-  --sw-subbar-bg: rgba(12, 18, 30, 0.84);
-  --sw-footer-bg: rgba(7, 10, 18, 0.88);
+  --sw-on-accent: #ffffff;
+  --sw-edge-hi: rgba(255, 255, 255, 0.08);
+  --sw-header-bg: #0e7490;
+  --sw-subbar-bg: #0d1524;
+  --sw-footer-bg: #070b14;
+  --f1-masthead-bg: #0e7490;
+  --f1-masthead-bg-end: #08556b;
+  --f1-masthead-fg: #ffffff;
+  --f1-kerb-a: #06b6d4;
+  --f1-kerb-b: #f4f4f6;
 }
 
 [data-theme="empire"] {
-  /* Silverstone Slate (Graphite Asphalt & British Racing Emerald + Gold) */
-  --sw-primary: #10b981;
-  --sw-primary-2: #34d399;
+  /* Silverstone Emerald (British Racing Green + Graphite Asphalt) */
+  --sw-primary: #059669;
+  --sw-primary-2: #10b981;
   --sw-holo: #f5c542;
-  --sw-holo-glow: rgba(16, 185, 129, 0.22);
+  --sw-holo-glow: rgba(16, 185, 129, 0.24);
   --sw-bright: #f8fafc;
   --sw-num: #ffffff;
   --sw-secondary: #d1fae5;
-  --sw-muted: #98a29e;
-  --sw-dim: rgba(255, 255, 255, 0.06);
-  --sw-border: rgba(255, 255, 255, 0.11);
-  --sw-border-strong: rgba(255, 255, 255, 0.23);
-  --sw-surface: rgba(21, 25, 24, 0.86);
-  --sw-surface-solid: #161b1a;
-  --sw-surface-elevated: rgba(27, 33, 31, 0.95);
-  --sw-surface-hover: rgba(255, 255, 255, 0.06);
-  --sw-bg: #0d100f;
-  --sw-bg-deep: #080a09;
+  --sw-muted: #96a49f;
+  --sw-dim: rgba(255, 255, 255, 0.07);
+  --sw-border: rgba(255, 255, 255, 0.12);
+  --sw-border-strong: rgba(255, 255, 255, 0.24);
+  --sw-surface: rgba(20, 25, 24, 0.92);
+  --sw-surface-solid: #151a19;
+  --sw-surface-elevated: #1c2422;
+  --sw-surface-hover: rgba(255, 255, 255, 0.065);
+  --sw-bg: #0d1110;
+  --sw-bg-deep: #080b0a;
   --sw-glow: rgba(16, 185, 129, 0.2);
   --sw-glow-soft: rgba(16, 185, 129, 0.09);
   --sw-danger: #ff4d5a;
   --sw-promo: #34d399;
   --sw-on-primary: #07140f;
-  --sw-on-accent: #07140f;
-  --sw-edge-hi: rgba(255, 255, 255, 0.06);
-  --sw-header-bg: rgba(13, 16, 15, 0.93);
-  --sw-subbar-bg: rgba(18, 22, 21, 0.85);
-  --sw-footer-bg: rgba(10, 13, 12, 0.9);
+  --sw-on-accent: #ffffff;
+  --sw-edge-hi: rgba(255, 255, 255, 0.08);
+  --sw-header-bg: #047857;
+  --sw-subbar-bg: #131917;
+  --sw-footer-bg: #090d0c;
+  --f1-masthead-bg: #047857;
+  --f1-masthead-bg-end: #035c43;
+  --f1-masthead-fg: #ffffff;
+  --f1-kerb-a: #10b981;
+  --f1-kerb-b: #f4f4f6;
 }
 
 @layer base {
   html,
   body {
     background-color: var(--sw-bg);
-    /* Matte Carbon-Fiber Broadcast Canvas with Subtle Racing Red Rim Sheen */
+    /* Authentic Carbon-Fiber Cross-Weave Asphalt Canvas */
     background-image:
       repeating-linear-gradient(
         135deg,
-        rgba(255, 255, 255, 0.014) 0px,
-        rgba(255, 255, 255, 0.014) 2px,
+        rgba(255, 255, 255, 0.018) 0px,
+        rgba(255, 255, 255, 0.018) 2px,
         transparent 2px,
-        transparent 8px
+        transparent 7px
       ),
-      radial-gradient(ellipse 68% 52% at 86% 0%, rgba(225, 6, 0, 0.14), transparent 64%),
-      radial-gradient(ellipse 60% 55% at 10% 100%, rgba(255, 255, 255, 0.03), transparent 65%),
-      linear-gradient(180deg, #0e1017 0%, #0b0c10 55%, #08090d 100%);
+      repeating-linear-gradient(
+        45deg,
+        rgba(0, 0, 0, 0.22) 0px,
+        rgba(0, 0, 0, 0.22) 2px,
+        transparent 2px,
+        transparent 7px
+      ),
+      radial-gradient(ellipse 64% 44% at 88% 0%, rgba(225, 6, 0, 0.14), transparent 62%),
+      linear-gradient(180deg, #14141d 0%, #101017 50%, #0b0b10 100%);
     background-attachment: fixed;
     color: var(--sw-bright);
     font-family: "Plus Jakarta Sans", sans-serif;
@@ -140,34 +161,46 @@
     font-family: inherit;
   }
 
-  /* Night Circuit */
+  /* Night Race Floodlight */
   [data-theme="holonet"] body {
     background-image:
       repeating-linear-gradient(
         135deg,
-        rgba(255, 255, 255, 0.013) 0px,
-        rgba(255, 255, 255, 0.013) 2px,
+        rgba(255, 255, 255, 0.016) 0px,
+        rgba(255, 255, 255, 0.016) 2px,
         transparent 2px,
-        transparent 8px
+        transparent 7px
       ),
-      radial-gradient(ellipse 68% 52% at 86% 0%, rgba(34, 211, 238, 0.13), transparent 64%),
-      radial-gradient(ellipse 60% 55% at 12% 100%, rgba(245, 158, 11, 0.06), transparent 65%),
-      linear-gradient(180deg, #0b111e 0%, #080c14 55%, #05080f 100%);
+      repeating-linear-gradient(
+        45deg,
+        rgba(0, 0, 0, 0.22) 0px,
+        rgba(0, 0, 0, 0.22) 2px,
+        transparent 2px,
+        transparent 7px
+      ),
+      radial-gradient(ellipse 64% 44% at 88% 0%, rgba(6, 182, 212, 0.14), transparent 62%),
+      linear-gradient(180deg, #0d1526 0%, #090e18 55%, #050810 100%);
   }
 
-  /* Silverstone Slate */
+  /* Silverstone Emerald */
   [data-theme="empire"] body {
     background-image:
       repeating-linear-gradient(
         135deg,
-        rgba(255, 255, 255, 0.014) 0px,
-        rgba(255, 255, 255, 0.014) 2px,
+        rgba(255, 255, 255, 0.016) 0px,
+        rgba(255, 255, 255, 0.016) 2px,
         transparent 2px,
-        transparent 8px
+        transparent 7px
       ),
-      radial-gradient(ellipse 68% 52% at 86% 0%, rgba(16, 185, 129, 0.13), transparent 64%),
-      radial-gradient(ellipse 60% 55% at 12% 100%, rgba(245, 197, 66, 0.05), transparent 65%),
-      linear-gradient(180deg, #121715 0%, #0d100f 55%, #080a09 100%);
+      repeating-linear-gradient(
+        45deg,
+        rgba(0, 0, 0, 0.22) 0px,
+        rgba(0, 0, 0, 0.22) 2px,
+        transparent 2px,
+        transparent 7px
+      ),
+      radial-gradient(ellipse 64% 44% at 88% 0%, rgba(16, 185, 129, 0.13), transparent 62%),
+      linear-gradient(180deg, #131917 0%, #0d1110 55%, #080b0a 100%);
   }
 
   * {
@@ -180,7 +213,9 @@
   }
 }
 
-/* Typography — Authentic F1 Broadcast Display + Clean Body + Tabular Timing */
+/* ==========================================================================
+   F1 BROADCAST TYPOGRAPHY (2+1 Rule: Titillium Web + Plus Jakarta + JetBrains Mono)
+   ========================================================================== */
 .font-display {
   font-family: "Titillium Web", sans-serif;
   font-weight: 700;
@@ -188,10 +223,19 @@
   text-wrap: balance;
 }
 
+.font-f1-speed {
+  font-family: "Titillium Web", sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+}
+
 .font-script {
   font-family: "Titillium Web", sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -209,7 +253,7 @@
 }
 
 .sw-text-glow {
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
 }
 
 .sw-num {
@@ -219,7 +263,6 @@
   font-weight: 600;
 }
 
-/* Crisp Motorsport Valuation / Payout Display */
 .sw-cash {
   color: #ffffff;
   font-family: "Titillium Web", "JetBrains Mono", sans-serif;
@@ -229,30 +272,91 @@
 }
 
 /* ==========================================================================
-   TRANSITIONS (Compositor-only: transform & opacity)
+   SIGNATURE F1 TEXTURES, KERB STRIPES & CHECKERED FINISH ACCENTS
    ========================================================================== */
-@keyframes vc-mood-flash {
-  0% {
-    opacity: 0.2;
-  }
-  100% {
-    opacity: 0;
-  }
+.f1-carbon-weave {
+  background-color: var(--sw-surface-elevated);
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.035) 0px,
+      rgba(255, 255, 255, 0.035) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.25) 0px,
+      rgba(0, 0, 0, 0.25) 2px,
+      transparent 2px,
+      transparent 6px
+    );
 }
 
-.sw-bridge-pulse {
-  animation: vc-mood-flash 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* FIA Red-and-White Circuit Kerb Stripe Band */
+.f1-kerb-strip {
+  height: 5px;
+  width: 100%;
+  background: repeating-linear-gradient(
+    -55deg,
+    var(--f1-kerb-a) 0px,
+    var(--f1-kerb-a) 14px,
+    var(--f1-kerb-b) 14px,
+    var(--f1-kerb-b) 28px
+  );
+}
+
+.f1-kerb-strip-thin {
+  height: 3px;
+  width: 100%;
+  background: repeating-linear-gradient(
+    -55deg,
+    var(--f1-kerb-a) 0px,
+    var(--f1-kerb-a) 10px,
+    var(--f1-kerb-b) 10px,
+    var(--f1-kerb-b) 20px
+  );
+}
+
+/* Crisp Checkered Flag Finish Strip for Champions & Podiums */
+.f1-checkered-strip {
+  height: 8px;
+  width: 100%;
+  background-color: rgba(255, 255, 255, 0.06);
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.24) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.24) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.24) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.24) 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+
+.f1-checkered-corner {
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.22) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.22) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.22) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.22) 75%);
+  background-size: 10px 10px;
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+}
+
+/* Official F1 Masthead Bar Gradient */
+.f1-masthead-bar {
+  background: linear-gradient(90deg, var(--f1-masthead-bg) 0%, var(--f1-masthead-bg) 68%, var(--f1-masthead-bg-end) 100%);
+  color: var(--f1-masthead-fg);
 }
 
 /* ==========================================================================
-   F1 PIT-WALL CARBON SURFACES (Single-Elevation, Crisp 1px Hairlines)
+   F1 ANGLED CORNER-CUT PANELS & BROADCAST FRAMES
    ========================================================================== */
 .sw-panel {
   position: relative;
   background: var(--sw-surface);
   border: 1px solid var(--sw-border);
-  backdrop-filter: blur(10px);
-  border-radius: 3px;
+  border-top: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 2px 10px 2px 2px;
 }
 
 .sw-panel-elevated {
@@ -260,15 +364,105 @@
   overflow: hidden;
   background: var(--sw-surface-elevated);
   border: 1px solid var(--sw-border-strong);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
-  backdrop-filter: blur(14px);
-  border-radius: 3px;
+  border-top: 2px solid var(--sw-primary);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.56);
+  border-radius: 2px 12px 2px 2px;
+}
+
+/* True 45° Chamfered Top-Right Cutout Frame (use on hero/podium/overflow-hidden blocks) */
+.f1-panel-cut {
+  position: relative;
+  background: var(--sw-surface);
+  border: 1px solid var(--sw-border);
+  border-top: 2px solid var(--sw-primary);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+
+/* Signature F1.com Top-Right Racing Corner Bracket (for Page Titles & Hero Blocks) */
+.f1-frame-corner {
+  position: relative;
+  border-top: 3px solid var(--sw-primary);
+  border-right: 3px solid var(--sw-primary);
+  border-top-right-radius: 14px;
+}
+
+/* Broadcast TV Timing-Tower Table Rows & Position Badges */
+.f1-timing-table thead tr {
+  background-color: #13131c;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 2px,
+    transparent 2px,
+    transparent 6px
+  );
+  border-bottom: 2px solid rgba(255, 255, 255, 0.16);
+}
+
+.f1-timing-table tbody tr:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.022);
+}
+
+.f1-timing-table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.065);
+}
+
+.f1-pos-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 2px 5px 2px 2px;
+  font-family: "Titillium Web", sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 11.5px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.09);
+  color: #e2e8f0;
+}
+
+.f1-pos-1 {
+  background: #f5c542;
+  color: #101017;
+}
+
+.f1-pos-2 {
+  background: #e2e8f0;
+  color: #101017;
+}
+
+.f1-pos-3 {
+  background: #d97706;
+  color: #101017;
+}
+
+.f1-pos-promo {
+  background: var(--sw-promo);
+  color: #061c14;
+}
+
+.f1-pos-drop {
+  background: var(--sw-danger);
+  color: #ffffff;
+}
+
+.f1-livery-bar {
+  display: inline-block;
+  width: 3.5px;
+  height: 18px;
+  border-radius: 1px;
+  flex-shrink: 0;
 }
 
 .sw-holo-stage {
   position: relative;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 2px 10px 2px 2px;
 }
 
 .sw-title-cartridge {
@@ -278,15 +472,30 @@
 }
 
 /* ==========================================================================
+   TRANSITIONS (Compositor-only: transform & opacity)
+   ========================================================================== */
+@keyframes vc-mood-flash {
+  0% {
+    opacity: 0.22;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.sw-bridge-pulse {
+  animation: vc-mood-flash 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ==========================================================================
    F1 BROADCAST BUTTONS & CONTROLS
-   Sharp 2px architectural corners, FIA scarlet primary accent, titanium borders
    ========================================================================== */
 .sw-btn {
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 2px 6px 2px 2px;
   color: #f8fafc;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.055);
   font-weight: 600;
   transition:
     color 130ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -297,8 +506,8 @@
 
 .sw-btn:hover:not(:disabled) {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.42);
 }
 
 .sw-btn:active:not(:disabled) {
@@ -309,7 +518,7 @@
 .sw-btn-primary {
   position: relative;
   border: 1px solid var(--sw-primary);
-  border-radius: 2px;
+  border-radius: 2px 6px 2px 2px;
   color: #ffffff;
   background: var(--sw-primary);
   font-weight: 700;
@@ -319,13 +528,8 @@
     transform 100ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-theme="holonet"] .sw-btn-primary,
-[data-theme="empire"] .sw-btn-primary {
-  color: var(--sw-on-primary);
-}
-
 .sw-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.1);
+  filter: brightness(1.12);
 }
 
 .sw-btn-primary:active:not(:disabled) {
@@ -335,8 +539,8 @@
 /* Sector Green Confirm CTA */
 .sw-btn-confirm {
   position: relative;
-  border: 1px solid rgba(0, 210, 133, 0.72);
-  border-radius: 2px;
+  border: 1px solid rgba(0, 210, 133, 0.75);
+  border-radius: 2px 6px 2px 2px;
   color: #061c14;
   background: var(--sw-promo);
   font-weight: 700;
@@ -350,8 +554,8 @@
 /* Red Flag / Danger CTA */
 .sw-btn-danger {
   position: relative;
-  border: 1px solid rgba(255, 69, 58, 0.6);
-  border-radius: 2px;
+  border: 1px solid rgba(255, 59, 48, 0.65);
+  border-radius: 2px 6px 2px 2px;
   color: #ffffff;
   background: #c9181c;
   font-weight: 700;
@@ -368,10 +572,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 2px 5px 2px 2px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
     color: #f8fafc;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.06);
     transition:
       color 130ms ease,
       border-color 130ms ease,
@@ -380,16 +584,97 @@
   }
 
   .sw-circle-btn:hover:not(:disabled) {
-    border-color: var(--sw-primary);
-    background: var(--sw-primary);
-    color: #ffffff;
+    border-color: #ffffff;
+    background: #ffffff;
+    color: #101017;
   }
 }
 
 /* ==========================================================================
-   F1 BROADCAST NAVIGATION TABS
-   Crisp Titillium Web category switches with FIA Scarlet active block
+   OFFICIAL F1 MASTHEAD TABS & MATTE CARBON SUB-BAR TABS
    ========================================================================== */
+.f1-masthead-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 18px;
+  font-family: "Titillium Web", sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.f1-masthead-tab-idle {
+  color: rgba(255, 255, 255, 0.84);
+  background: transparent;
+}
+
+.f1-masthead-tab-idle:hover {
+  color: #ffffff;
+  background: rgba(16, 16, 23, 0.24);
+}
+
+.f1-masthead-tab-active {
+  color: #ffffff;
+  background: #15151e;
+}
+
+/* Sub-View Bar Tabs on Matte Carbon */
+.vc-subtab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 2px 5px 2px 2px;
+  font-family: "Titillium Web", sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.vc-subtab-idle {
+  color: rgba(248, 250, 252, 0.66);
+  background: transparent;
+}
+
+.vc-subtab-idle:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.vc-subtab-active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.vc-subtab-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--sw-primary);
+}
+
+/* Legacy Nav Helpers (kept for compatibility across subviews) */
 .vc-pause-tab {
   position: relative;
   display: inline-flex;
@@ -397,7 +682,7 @@
   justify-content: center;
   gap: 6px;
   padding: 6px 16px;
-  border-radius: 2px;
+  border-radius: 2px 5px 2px 2px;
   font-family: "Titillium Web", sans-serif;
   font-weight: 700;
   font-size: 13.5px;
@@ -406,9 +691,7 @@
   line-height: 1.15;
   white-space: nowrap;
   flex-shrink: 0;
-  transition:
-    color 120ms ease,
-    background-color 120ms ease;
+  transition: color 120ms ease, background-color 120ms ease;
 }
 
 .vc-pause-tab-idle {
@@ -426,49 +709,9 @@
   background: var(--sw-primary);
 }
 
-[data-theme="holonet"] .vc-pause-tab-active,
-[data-theme="empire"] .vc-pause-tab-active {
-  color: var(--sw-on-primary);
-}
-
-/* Contextual Sub-View Strip */
-.vc-subtab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 2px;
-  font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition:
-    color 120ms ease,
-    background-color 120ms ease,
-    border-color 120ms ease;
-}
-
-.vc-subtab-idle {
-  color: rgba(248, 250, 252, 0.68);
-  background: transparent;
-}
-
-.vc-subtab-idle:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.vc-subtab-active {
-  color: #0b0c10;
-  background: #f8fafc;
-  font-weight: 700;
-}
-
 .sw-nav-item {
   position: relative;
-  border-radius: 2px;
+  border-radius: 2px 5px 2px 2px;
   transition: color 120ms ease, background 120ms ease;
 }
 
@@ -488,11 +731,6 @@
   font-weight: 700;
 }
 
-[data-theme="holonet"] .sw-nav-item-active,
-[data-theme="empire"] .sw-nav-item-active {
-  color: var(--sw-on-primary);
-}
-
 .gta-menu-row {
   position: relative;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -500,7 +738,7 @@
 }
 
 .gta-menu-row:hover {
-  background-color: rgba(255, 255, 255, 0.045);
+  background-color: rgba(255, 255, 255, 0.05);
 }
 
 /* Modal Header Tag */
@@ -510,7 +748,7 @@
   align-items: center;
   gap: 8px;
   padding: 5px 16px;
-  border-radius: 2px 2px 0 0;
+  border-radius: 2px 8px 0 0;
   border: 1px solid var(--sw-border-strong);
   border-top: 2px solid var(--sw-primary);
   background: var(--sw-surface-elevated);
@@ -518,20 +756,20 @@
 
 /* Inputs & Editable Timing Cells */
 .sw-input {
-  background-color: rgba(11, 13, 19, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(12, 12, 18, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: #ffffff;
-  border-radius: 2px;
+  border-radius: 2px 5px 2px 2px;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .sw-input:hover {
-  border-color: rgba(255, 255, 255, 0.32);
+  border-color: rgba(255, 255, 255, 0.36);
 }
 
 .sw-input:focus {
   border-color: var(--sw-primary);
-  background-color: rgba(11, 13, 19, 0.96);
+  background-color: rgba(10, 10, 16, 0.98);
   outline: none;
 }
 
@@ -557,12 +795,12 @@ select.sw-input option {
 
 .sw-cell-input:hover {
   background-color: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.18);
 }
 
 .sw-cell-input:focus {
   background-color: #ffffff;
-  color: #0b0c10 !important;
+  color: #101017 !important;
   font-weight: 700;
   outline: none;
   border-color: var(--sw-primary);
@@ -601,7 +839,7 @@ select.sw-input option {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.24);
   border-radius: 999px;
 }
 
@@ -625,7 +863,7 @@ select.sw-input option {
   width: 14px;
   height: 14px;
   border-radius: 2px;
-  border: 1px solid rgba(11, 12, 16, 0.7);
+  border: 1px solid rgba(10, 10, 16, 0.75);
   background: var(--sw-primary);
   cursor: pointer;
 }
@@ -634,7 +872,7 @@ select.sw-input option {
   width: 14px;
   height: 14px;
   border-radius: 2px;
-  border: 1px solid rgba(11, 12, 16, 0.7);
+  border: 1px solid rgba(10, 10, 16, 0.75);
   background: var(--sw-primary);
   cursor: pointer;
 }
@@ -683,5 +921,5 @@ select.sw-input option {
 }
 
 [data-mobile-ui="true"] .sw-panel {
-  border-radius: 4px;
+  border-radius: 2px 8px 2px 2px;
 }

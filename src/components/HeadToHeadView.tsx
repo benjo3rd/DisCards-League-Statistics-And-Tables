@@ -20,7 +20,7 @@ import {
   getAvailableH2HClubs,
 } from '../utils/h2hAnalytics';
 import { ClubCrest } from './ClubCrest';
-import { WantedStars } from './StarWarsHud';
+import { F1LiveryBar, WantedStars } from './StarWarsHud';
 
 interface HeadToHeadViewProps {
   state: AppState;
@@ -554,10 +554,19 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {/* ===================================================================== */}
       {/* 1. UNIFIED MATCHUP COMMAND BAR & 3-PILLAR VERDICT STRIP               */}
       {/* ===================================================================== */}
-      <div className="sw-panel p-3.5 sm:p-4 space-y-3">
+      <div className="sw-panel overflow-hidden">
+        <div
+          className="h-[4px] w-full"
+          style={{
+            background: `linear-gradient(90deg, ${metaA.primaryColor} 0%, ${metaA.primaryColor} 49.5%, rgba(255,255,255,0.4) 50%, ${metaB.primaryColor} 50.5%, ${metaB.primaryColor} 100%)`,
+          }}
+          aria-hidden="true"
+        />
+        <div className="p-3.5 sm:p-4 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-center">
           {/* Club A Selector + Crest + Compact Identity */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <F1LiveryBar clubName={h2h.clubA} clubMeta={state.clubMeta} height={38} />
             <button
               type="button"
               onClick={() => onInspectClub(h2h.clubA)}
@@ -628,10 +637,11 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
 
           {/* Constructor B Selector + Crest + Compact Identity */}
           <div
-            className={`flex items-center gap-3 min-w-0 ${
+            className={`flex items-center gap-2.5 min-w-0 ${
               isMobile ? '' : 'md:flex-row-reverse'
             }`}
           >
+            <F1LiveryBar clubName={h2h.clubB} clubMeta={state.clubMeta} height={38} />
             <button
               type="button"
               onClick={() => onInspectClub(h2h.clubB)}
@@ -795,15 +805,18 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
             })}
           </div>
         )}
+        </div>
       </div>
 
       {/* ===================================================================== */}
       {/* 2. TROPHY, VALUATION & CHAMPIONSHIP COMPARISON                        */}
       {/* ===================================================================== */}
-      <div className="sw-panel p-3.5 sm:p-4 space-y-3">
+      <div className="sw-panel overflow-hidden">
+        <div className="f1-kerb-strip-thin" aria-hidden="true" />
+        <div className="p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h3 className="font-display text-lg uppercase text-white tracking-wide leading-tight">
+            <h3 className="font-f1-speed text-lg uppercase text-white tracking-wide leading-tight">
               Trophy, Valuation &amp; Championship Comparison
             </h3>
             <p className="text-[11px]" style={{ color: 'var(--sw-muted)' }}>
@@ -856,15 +869,18 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
               : 'Metric · Delta'
           )
         )}
+        </div>
       </div>
 
       {/* ===================================================================== */}
       {/* 3. DIRECT TROPHY KNOCKOUT TIES & FINALS RECORD                        */}
       {/* ===================================================================== */}
-      <div className="sw-panel p-3.5 sm:p-4 space-y-3">
+      <div className="sw-panel overflow-hidden">
+        <div className="f1-checkered-strip" aria-hidden="true" />
+        <div className="p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h3 className="font-display text-lg uppercase text-white tracking-wide flex items-center gap-2 leading-tight">
+            <h3 className="font-f1-speed text-lg uppercase text-white tracking-wide flex items-center gap-2 leading-tight">
               <Swords className="w-4 h-4 text-[#f5c542]" />
               Direct Trophy Knockout Ties &amp; Finals
             </h3>
@@ -1001,10 +1017,10 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
+            <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums text-xs">
               <thead>
                 <tr
-                  className="border-b border-white/10 font-mono-tech text-[10px] uppercase"
+                  className="f1-carbon-weave border-b border-white/10 font-mono-tech text-[10px] uppercase"
                   style={{ color: 'var(--sw-muted)' }}
                 >
                   <th className="py-2 pr-3 text-left">Season</th>
@@ -1087,15 +1103,18 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
             </table>
           </div>
         )}
+        </div>
       </div>
 
       {/* ===================================================================== */}
       {/* 4. SHARED-SEASON LEAGUE BATTLE & DUAL TRAJECTORY OVERLAY              */}
       {/* ===================================================================== */}
-      <div className="sw-panel p-3.5 sm:p-4 space-y-3">
+      <div className="sw-panel overflow-hidden">
+        <div className="f1-kerb-strip-thin" aria-hidden="true" />
+        <div className="p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h3 className="font-display text-lg uppercase text-white tracking-wide leading-tight">
+            <h3 className="font-f1-speed text-lg uppercase text-white tracking-wide leading-tight">
               Shared-Season Championship Battle &amp; Trajectory Overlay
             </h3>
             <p className="text-[11px]" style={{ color: 'var(--sw-muted)' }}>
@@ -1605,6 +1624,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
             )}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

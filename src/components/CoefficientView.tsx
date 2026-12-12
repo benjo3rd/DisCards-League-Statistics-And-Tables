@@ -7,7 +7,7 @@ import {
   getWantedStars,
 } from '../utils/analytics';
 import { ClubCrest } from './ClubCrest';
-import { WantedStars } from './StarWarsHud';
+import { F1LiveryBar, F1PosBadge, WantedStars } from './StarWarsHud';
 
 interface CoefficientViewProps {
   state: AppState;
@@ -78,7 +78,6 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
         ) : (
           <div className="space-y-2">
             {mobileRows.map((team, i) => {
-              const posLabel = i + 1 < 10 ? `0${i + 1}` : String(i + 1);
               const pct = Math.max(4, Math.round((team.coefficient / maxCoef) * 100));
               const stars = getWantedStars(team.coefficient);
               const honors: string[] = [];
@@ -94,19 +93,20 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
                   key={team.name}
                   type="button"
                   onClick={() => onInspectClub(team.name)}
-                  className="sw-panel w-full text-left p-3 space-y-2 transition-colors active:bg-[var(--sw-surface-hover)]"
+                  className="sw-panel w-full text-left overflow-hidden transition-colors active:bg-[var(--sw-surface-hover)]"
                   style={i === 0 ? { backgroundColor: 'var(--sw-glow-soft)' } : undefined}
                 >
+                  {i === 0 && <div aria-hidden="true" className="f1-kerb-strip-thin w-full" />}
+                  <div className="p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span
-                        className="font-mono-tech text-xs font-bold tabular-nums w-6 shrink-0"
-                        style={{ color: i < 3 ? 'var(--sw-primary)' : 'var(--sw-muted)' }}
-                      >
-                        {posLabel}
-                      </span>
+                      <F1PosBadge
+                        label={`P${i + 1}`}
+                        variant={i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : 'neutral'}
+                      />
+                      <F1LiveryBar clubName={team.name} clubMeta={state.clubMeta} height={24} />
                       <span className="w-7 h-7 shrink-0 inline-flex items-center justify-center">
-                        <ClubCrest name={team.name} clubMeta={state.clubMeta} size={26} />
+                        <ClubCrest name={team.name} clubMeta={state.clubMeta} size={25} />
                       </span>
                       <span
                         className="font-mono-tech text-sm font-bold uppercase truncate"
@@ -137,6 +137,7 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
                       {honors.length > 0 ? honors.join(' · ') : 'Runner-up payout'}
                     </div>
                   </div>
+                  </div>
                 </button>
               );
             })}
@@ -145,12 +146,12 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
       ) : (
         /* Money Gained Rankings Table */
         <div className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame-wide' : ''}`}>
+          <div aria-hidden="true" className="f1-kerb-strip-thin w-full" />
           {compactTables && (
             <div
-              className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
-              style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+              className="f1-carbon-weave px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
             >
-              <span className="font-bold uppercase tracking-wider text-white">
+              <span className="font-f1-speed text-xs uppercase tracking-wider text-white">
                 FIA Motorsport · Constructor Valuation
               </span>
               <span style={{ color: 'var(--sw-muted)' }}>
@@ -160,18 +161,18 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
           )}
           <div className="overflow-x-auto">
             <table
-              className={`w-full border-collapse font-mono-tech tabular-nums ${
+              className={`f1-timing-table w-full border-collapse font-mono-tech tabular-nums ${
                 compactTables ? '' : 'min-w-[1040px]'
               }`}
             >
             <thead>
               {compactTables ? (
                 <tr
-                  className="border-b border-[var(--sw-border-strong)] text-[11px] font-bold"
-                  style={{ backgroundColor: 'var(--sw-surface-elevated)', color: 'var(--sw-muted)' }}
+                  className="f1-carbon-weave border-b border-[var(--sw-border-strong)] text-[11px] font-bold"
+                  style={{ color: 'var(--sw-muted)' }}
                 >
-                  <th className="py-2 px-2 text-left w-9" style={{ color: 'var(--sw-primary)' }}>
-                    #
+                  <th className="py-2 px-2 text-left w-12" style={{ color: 'var(--sw-primary)' }}>
+                    POS
                   </th>
                   <th className="py-2 px-2 text-left" style={{ color: 'var(--sw-bright)' }}>
                     CONSTRUCTOR
@@ -190,14 +191,13 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
               ) : (
                 <>
                   <tr
-                    className="border-b border-[var(--sw-border)]"
-                    style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                    className="f1-carbon-weave border-b border-[var(--sw-border)]"
                   >
-                    <th rowSpan={2} className="py-3 px-3 text-left align-bottom w-[58px] text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
+                    <th rowSpan={2} className="py-3 px-3 text-left align-bottom w-[64px] text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
                       POS
                     </th>
                     <th rowSpan={2} className="py-3 px-3 text-left align-bottom min-w-[230px] text-xs font-bold" style={{ color: 'var(--sw-bright)' }}>
-                      <span className="inline-block pl-[34px]">CONSTRUCTOR</span>
+                      <span className="inline-block pl-[40px]">CONSTRUCTOR</span>
                     </th>
                     <th
                       colSpan={4}
@@ -323,14 +323,22 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
                   <tr
                     key={team.name}
                     onClick={() => onInspectClub(team.name)}
-                    className="border-b border-[var(--sw-dim)] last:border-b-0 hover:bg-[var(--sw-surface-hover)] cursor-pointer transition-colors group"
+                    className="border-b border-[var(--sw-dim)] last:border-b-0 cursor-pointer transition-colors group"
                     style={i === 0 ? { backgroundColor: 'var(--sw-glow-soft)' } : undefined}
                   >
-                    <td className={`${compactTables ? 'py-2 px-2 text-xs font-bold' : 'py-3 px-3 text-base'} sw-num`}>
-                      {posLabel}
+                    <td className={`${compactTables ? 'py-2 px-2' : 'py-3 px-3'}`}>
+                      <F1PosBadge
+                        label={`P${i + 1}`}
+                        variant={i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : 'neutral'}
+                      />
                     </td>
                     <td className={`${compactTables ? 'py-2 px-2 text-xs' : 'py-3 px-3 text-sm'} font-bold`}>
-                      <div className={`flex items-center ${compactTables ? 'gap-2 max-w-[190px]' : 'gap-2.5'}`}>
+                      <div className={`flex items-center ${compactTables ? 'gap-2 max-w-[195px]' : 'gap-2'}`}>
+                        <F1LiveryBar
+                          clubName={team.name}
+                          clubMeta={state.clubMeta}
+                          height={compactTables ? 18 : 24}
+                        />
                         <span
                           className={`${
                             compactTables ? 'w-5 h-5' : 'w-8 h-8'

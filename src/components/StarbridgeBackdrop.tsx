@@ -7,8 +7,8 @@ interface StarbridgeBackdropProps {
 }
 
 /**
- * Subtle pit-wall broadcast spotlight sheen over the matte carbon canvas.
- * Calm, low-contrast, and respects prefers-reduced-motion.
+ * Subtle Formula One floodlight & carbon broadcast sheen over the deep asphalt canvas.
+ * Calm, high-contrast, and respects prefers-reduced-motion.
  */
 export const DeepSpaceStarfieldCanvas: React.FC<StarbridgeBackdropProps> = ({
   theme,
@@ -67,18 +67,18 @@ export const DeepSpaceStarfieldCanvas: React.FC<StarbridgeBackdropProps> = ({
       document.documentElement.style.setProperty('--sw-px', `${(smoothPx * 4).toFixed(2)}px`);
       document.documentElement.style.setProperty('--sw-py', `${(smoothPy * 3).toFixed(2)}px`);
 
-      const cx = width * 0.84 + smoothPx * 16;
-      const cy = height * 0.1 + smoothPy * 10;
-      const radius = Math.max(width, height) * 0.54;
+      const cx = width * 0.85 + smoothPx * 18;
+      const cy = height * 0.08 + smoothPy * 10;
+      const radius = Math.max(width, height) * 0.52;
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
       if (t === 'holonet') {
-        grad.addColorStop(0, 'rgba(34, 211, 238, 0.09)');
-        grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        grad.addColorStop(0, 'rgba(6, 182, 212, 0.11)');
+        grad.addColorStop(1, 'rgba(6, 182, 212, 0)');
       } else if (t === 'empire') {
-        grad.addColorStop(0, 'rgba(16, 185, 129, 0.09)');
+        grad.addColorStop(0, 'rgba(16, 185, 129, 0.11)');
         grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
       } else {
-        grad.addColorStop(0, 'rgba(225, 6, 0, 0.11)');
+        grad.addColorStop(0, 'rgba(225, 6, 0, 0.13)');
         grad.addColorStop(1, 'rgba(225, 6, 0, 0)');
       }
       ctx.fillStyle = grad;
@@ -121,19 +121,20 @@ export const DeepSpaceStarfieldCanvas: React.FC<StarbridgeBackdropProps> = ({
 };
 
 /**
- * Architectural F1 sweeping apex kerbing & checkered sector contour
- * anchored discreetly in the lower-right corner of the carbon backdrop.
+ * Architectural Formula 1 apex kerbing curve (alternating scarlet & white blocks)
+ * + checkered start/finish grid contour anchored cleanly in the lower-right corner.
  */
 export const StarbridgeViewportBezel: React.FC<{ theme: StarWarsTheme }> = ({ theme }) => {
-  const accent =
+  const kerbAccent =
     theme === 'holonet'
-      ? 'rgba(34, 211, 238, 0.14)'
+      ? 'rgba(6, 182, 212, 0.22)'
       : theme === 'empire'
-      ? 'rgba(16, 185, 129, 0.14)'
-      : 'rgba(225, 6, 0, 0.18)';
+      ? 'rgba(16, 185, 129, 0.22)'
+      : 'rgba(225, 6, 0, 0.26)';
 
-  const strokeSoft = 'rgba(255, 255, 255, 0.05)';
-  const strokeMid = 'rgba(255, 255, 255, 0.08)';
+  const kerbWhite = 'rgba(255, 255, 255, 0.12)';
+  const trackBand = 'rgba(255, 255, 255, 0.032)';
+  const racingLine = 'rgba(255, 255, 255, 0.085)';
 
   return (
     <div
@@ -145,52 +146,61 @@ export const StarbridgeViewportBezel: React.FC<{ theme: StarWarsTheme }> = ({ th
       }}
     >
       <svg
-        className="hidden sm:block fixed -bottom-2 -right-2 w-[480px] lg:w-[620px] h-auto select-none"
-        viewBox="0 0 620 340"
+        className="hidden sm:block fixed -bottom-2 -right-2 w-[520px] lg:w-[680px] h-auto select-none"
+        viewBox="0 0 680 360"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* Outer sweeping circuit corner */}
+        {/* Wide sweeping asphalt corner */}
         <path
-          d="M120 340 C165 210 295 110 470 72 L620 42"
-          stroke={strokeSoft}
-          strokeWidth="44"
+          d="M110 360 C165 215 310 112 515 72 L680 40"
+          stroke={trackBand}
+          strokeWidth="58"
           strokeLinecap="round"
         />
-        {/* Racing line centerline */}
+        {/* Crisp dashed racing line */}
         <path
-          d="M168 340 C215 224 334 134 495 98 L620 72"
-          stroke={strokeMid}
+          d="M162 360 C218 232 355 138 542 100 L680 72"
+          stroke={racingLine}
           strokeWidth="2"
-          strokeDasharray="10 10"
+          strokeDasharray="12 12"
         />
-        {/* Apex scarlet / accent kerbing */}
+        {/* Red & White Alternating Apex Kerbing */}
         <path
-          d="M224 340 C268 242 372 162 522 128 L620 106"
-          stroke={accent}
-          strokeWidth="6"
-          strokeDasharray="18 14"
+          d="M224 360 C276 252 396 168 572 132 L680 110"
+          stroke={kerbWhite}
+          strokeWidth="7"
+          strokeDasharray="18 18"
         />
-        {/* Inner carbon apex boundary */}
         <path
-          d="M270 340 C312 260 404 192 544 162 L620 146"
-          stroke={strokeSoft}
+          d="M224 360 C276 252 396 168 572 132 L680 110"
+          stroke={kerbAccent}
+          strokeWidth="7"
+          strokeDasharray="18 18"
+          strokeDashoffset="18"
+        />
+        {/* Inner boundary line */}
+        <path
+          d="M276 360 C324 270 432 198 596 166 L680 150"
+          stroke="rgba(255, 255, 255, 0.05)"
           strokeWidth="1.5"
         />
-        {/* Subtle checkered finish grid accent in far lower-right */}
-        <g fill="rgba(255, 255, 255, 0.045)">
-          <rect x="524" y="268" width="16" height="16" />
-          <rect x="556" y="268" width="16" height="16" />
-          <rect x="588" y="268" width="16" height="16" />
-          <rect x="540" y="284" width="16" height="16" />
-          <rect x="572" y="284" width="16" height="16" />
-          <rect x="604" y="284" width="16" height="16" />
-          <rect x="524" y="300" width="16" height="16" />
-          <rect x="556" y="300" width="16" height="16" />
-          <rect x="588" y="300" width="16" height="16" />
-          <rect x="540" y="316" width="16" height="16" />
-          <rect x="572" y="316" width="16" height="16" />
-          <rect x="604" y="316" width="16" height="16" />
+        {/* Checkered Start/Finish Corner Matrix */}
+        <g fill="rgba(255, 255, 255, 0.06)">
+          <rect x="568" y="280" width="16" height="16" />
+          <rect x="600" y="280" width="16" height="16" />
+          <rect x="632" y="280" width="16" height="16" />
+          <rect x="664" y="280" width="16" height="16" />
+          <rect x="584" y="296" width="16" height="16" />
+          <rect x="616" y="296" width="16" height="16" />
+          <rect x="648" y="296" width="16" height="16" />
+          <rect x="568" y="312" width="16" height="16" />
+          <rect x="600" y="312" width="16" height="16" />
+          <rect x="632" y="312" width="16" height="16" />
+          <rect x="664" y="312" width="16" height="16" />
+          <rect x="584" y="328" width="16" height="16" />
+          <rect x="616" y="328" width="16" height="16" />
+          <rect x="648" y="328" width="16" height="16" />
         </g>
       </svg>
     </div>

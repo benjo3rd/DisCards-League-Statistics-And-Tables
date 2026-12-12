@@ -28,6 +28,7 @@ import {
 } from '../utils/tableOcr';
 import { ClubCrest } from './ClubCrest';
 import { ConfirmModal } from './ConfirmModal';
+import { F1LiveryBar, F1PosBadge } from './StarWarsHud';
 
 export interface SaveFullTableOptions {
   syncTop3: boolean;
@@ -796,12 +797,16 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
             )}
 
             <div className={`sw-panel overflow-hidden ${compactTables && !isMobile ? 'compact-table-frame' : ''}`}>
+              <div
+                aria-hidden="true"
+                className={league === 'premier' ? 'f1-kerb-strip w-full' : 'h-[4px] w-full'}
+                style={league !== 'premier' ? { backgroundColor: 'var(--sw-promo)' } : undefined}
+              />
               {(compactTables || !canEdit || isMobile) && (
                 <div
-                  className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
-                  style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                  className="f1-carbon-weave px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2 font-mono-tech text-[11px]"
                 >
-                  <span className="font-bold uppercase tracking-wider text-white truncate">
+                  <span className="font-f1-speed text-xs uppercase tracking-wider text-white truncate">
                     {isMobile ? (league === 'premier' ? 'F1 World' : 'F2 Champ') : leagueName} · S{seasonIndex + 1}
                   </span>
                   <span style={{ color: 'var(--sw-muted)' }} className="shrink-0">
@@ -812,13 +817,12 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
 
               {isMobile && !canEdit ? (
                 /* Zero-Scroll Fitted Mobile Standings Table */
-                <table className="w-full table-fixed border-collapse font-mono-tech text-xs tabular-nums">
+                <table className="f1-timing-table w-full table-fixed border-collapse font-mono-tech text-xs tabular-nums">
                   <thead>
                     <tr
-                      className="border-b border-[var(--sw-border-strong)] text-[10px]"
-                      style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                      className="f1-carbon-weave border-b border-[var(--sw-border-strong)] text-[10px]"
                     >
-                      <th className="py-2 px-1 w-8 text-center" style={{ color: 'var(--sw-primary)' }}>#</th>
+                      <th className="py-2 px-1 w-10 text-center" style={{ color: 'var(--sw-primary)' }}>POS</th>
                       <th className="py-2 px-1.5 text-left" style={{ color: 'var(--sw-bright)' }}>CONSTRUCTOR</th>
                       <th className="py-2 px-1 w-8 text-center" style={{ color: 'var(--sw-muted)' }}>P</th>
                       <th className="py-2 px-1 w-10 text-center" style={{ color: 'var(--sw-muted)' }}>GD</th>
@@ -852,6 +856,18 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                           : 'var(--sw-muted)'
                         : 'var(--sw-num)';
 
+                      const badgeVariant = isRelZone
+                        ? 'drop'
+                        : isPromoZone
+                        ? 'promo'
+                        : isTop3Prem
+                        ? idx === 0
+                          ? 'gold'
+                          : idx === 1
+                          ? 'silver'
+                          : 'bronze'
+                        : 'neutral';
+
                       return (
                         <tr
                           key={idx}
@@ -866,7 +882,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                           }}
                         >
                           <td className="py-2 px-1 text-center font-bold align-middle" style={{ color: posColor }}>
-                            {String(row.pos).padStart(2, '0')}
+                            <F1PosBadge label={`P${row.pos}`} variant={badgeVariant} />
                           </td>
                           <td className="py-2 px-1.5 align-middle">
                             <button
@@ -874,8 +890,9 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                               onClick={() =>
                                 row.club.trim() && onInspectClub(row.club.trim().toUpperCase())
                               }
-                              className="flex items-center gap-2 text-left w-full min-w-0"
+                              className="flex items-center gap-1.5 text-left w-full min-w-0"
                             >
+                              <F1LiveryBar clubName={row.club} clubMeta={state.clubMeta} height={22} />
                               <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
                                 {row.club.trim() ? (
                                   <ClubCrest name={row.club} clubMeta={state.clubMeta} size={19} />
@@ -993,17 +1010,16 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                 </div>
               ) : (
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse font-mono-tech text-xs tabular-nums">
+                <table className="f1-timing-table w-full border-collapse font-mono-tech text-xs tabular-nums">
                   <thead>
                     <tr
-                      className="border-b border-[var(--sw-border-strong)] text-left"
-                      style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                      className="f1-carbon-weave border-b border-[var(--sw-border-strong)] text-left"
                     >
                       <th
-                        className={`py-2.5 ${compactTables ? 'px-2 w-9' : 'px-3 w-12'} text-center`}
+                        className={`py-2.5 ${compactTables ? 'px-2 w-12' : 'px-3 w-14'} text-center`}
                         style={{ color: 'var(--sw-primary)' }}
                       >
-                        {compactTables ? '#' : 'POS'}
+                        POS
                       </th>
                       <th
                         className={`py-2.5 ${compactTables ? 'px-2' : 'px-3 min-w-[200px]'}`}
@@ -1055,10 +1071,21 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                             : 'var(--sw-muted)'
                           : 'var(--sw-num)';
 
+                        const badgeVariant = isRelZone
+                          ? 'drop'
+                          : isPromoZone
+                          ? 'promo'
+                          : isTop3Prem
+                          ? idx === 0
+                            ? 'gold'
+                            : idx === 1
+                            ? 'silver'
+                            : 'bronze'
+                          : 'neutral';
+
                         return (
                           <tr
                             key={idx}
-                            className="hover:bg-[var(--sw-surface-hover)]"
                             style={{
                               backgroundColor: canEdit && !v.mathOk
                                 ? 'rgba(248, 113, 113, 0.14)'
@@ -1072,7 +1099,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                             }}
                           >
                             <td className={`${compactTables ? 'py-1.5 px-2' : 'py-2.5 px-3'} text-center font-bold`} style={{ color: posColor }}>
-                              {String(row.pos).padStart(2, '0')}
+                              <F1PosBadge label={`P${row.pos}`} variant={badgeVariant} />
                             </td>
                             <td className={compactTables ? 'py-1.5 px-2' : 'py-2.5 px-3'}>
                               <button
@@ -1080,8 +1107,13 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                                 onClick={() =>
                                   row.club.trim() && onInspectClub(row.club.trim().toUpperCase())
                                 }
-                                className="group flex items-center gap-2.5 text-left min-w-0"
+                                className="group flex items-center gap-2 text-left min-w-0"
                               >
+                                <F1LiveryBar
+                                  clubName={row.club}
+                                  clubMeta={state.clubMeta}
+                                  height={compactTables ? 18 : 22}
+                                />
                                 <span className={`${compactTables ? 'w-5 h-5' : 'w-6 h-6'} shrink-0 inline-flex items-center justify-center`}>
                                   {row.club.trim() ? (
                                     <ClubCrest name={row.club} clubMeta={state.clubMeta} size={compactTables ? 20 : 24} />
@@ -1141,9 +1173,10 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
 
                           <td className="py-1.5 px-1.5">
                             <div className="flex items-center gap-2">
-                              <span className="w-8 h-8 shrink-0 inline-flex items-center justify-center">
+                              <F1LiveryBar clubName={row.club} clubMeta={state.clubMeta} height={22} />
+                              <span className="w-7 h-7 shrink-0 inline-flex items-center justify-center">
                                 {row.club.trim() ? (
-                                  <ClubCrest name={row.club} clubMeta={state.clubMeta} size={24} />
+                                  <ClubCrest name={row.club} clubMeta={state.clubMeta} size={23} />
                                 ) : null}
                               </span>
                               <input

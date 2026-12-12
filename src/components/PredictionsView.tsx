@@ -25,6 +25,7 @@ import { ClubCrest } from './ClubCrest';
 import { GroupStagePredictorView } from './GroupStagePredictorView';
 import { KnockoutsPredictorView } from './KnockoutsPredictorView';
 import { MidSeasonPredictorView } from './MidSeasonPredictorView';
+import { F1LiveryBar, F1PosBadge } from './StarWarsHud';
 import { TrophyArtwork } from './TrophyArtwork';
 
 interface PredictionsViewProps {
@@ -425,9 +426,9 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
         {/* Full Combined-Field Cup Odds Table */}
         <section className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame' : ''}`}>
+          <div className="f1-checkered-strip" aria-hidden="true" />
           <div
-            className={`${compactTables ? 'px-3 py-2' : 'px-5 py-3'} border-b border-white/12 flex flex-wrap items-center justify-between gap-2.5`}
-            style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+            className={`f1-carbon-weave ${compactTables ? 'px-3 py-2' : 'px-5 py-3'} border-b border-white/12 flex flex-wrap items-center justify-between gap-2.5`}
           >
             <div className="flex items-center gap-3 flex-wrap">
               <div
@@ -527,19 +528,11 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                     >
                       <div className="flex items-center justify-between gap-2 min-w-0">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span
-                            className="text-xs font-bold w-5 shrink-0"
-                            style={{
-                              color:
-                                overallRank === 1
-                                  ? accent
-                                  : overallRank <= 4
-                                  ? '#ffffff'
-                                  : 'var(--sw-muted)',
-                            }}
-                          >
-                            {String(overallRank).padStart(2, '0')}
-                          </span>
+                          <F1PosBadge
+                            label={`P${overallRank}`}
+                            variant={overallRank === 1 ? 'gold' : overallRank === 2 ? 'silver' : overallRank === 3 ? 'bronze' : 'neutral'}
+                          />
+                          <F1LiveryBar clubName={row.club} clubMeta={state.clubMeta} height={18} />
                           <ClubCrest
                             name={row.club}
                             clubMeta={state.clubMeta}
@@ -609,10 +602,10 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             </div>
           ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse font-mono-tech tabular-nums">
+            <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums">
               <thead>
                 <tr
-                  className="border-b border-white/15 text-[11px]"
+                  className="f1-carbon-weave border-b border-white/15 text-[11px]"
                   style={{ color: 'var(--sw-muted)' }}
                 >
                   <th className={`py-2.5 ${compactTables ? 'px-2.5 w-9' : 'px-4 w-14'} text-left`}>
@@ -673,18 +666,11 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                         key={row.club}
                         className="border-b border-[var(--sw-dim)] last:border-b-0 hover:bg-[var(--sw-surface-hover)] transition-colors"
                       >
-                        <td
-                          className={`py-2.5 ${compactTables ? 'px-2.5' : 'px-4'} text-xs font-bold`}
-                          style={{
-                            color:
-                              overallRank === 1
-                                ? accent
-                                : overallRank <= 4
-                                ? '#ffffff'
-                                : 'var(--sw-muted)',
-                          }}
-                        >
-                          {String(overallRank).padStart(2, '0')}
+                        <td className={`py-2.5 ${compactTables ? 'px-2.5' : 'px-4'} text-xs font-bold`}>
+                          <F1PosBadge
+                            label={`P${overallRank}`}
+                            variant={overallRank === 1 ? 'gold' : overallRank === 2 ? 'silver' : overallRank === 3 ? 'bronze' : 'neutral'}
+                          />
                         </td>
                         <td className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'}`}>
                           <button
@@ -692,6 +678,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             onClick={() => onInspectClub(row.club)}
                             className="group flex items-center gap-2 text-left min-w-0"
                           >
+                            <F1LiveryBar clubName={row.club} clubMeta={state.clubMeta} height={18} />
                             <ClubCrest
                               name={row.club}
                               clubMeta={state.clubMeta}
@@ -1632,19 +1619,21 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
       {/* 3-Column Symmetrical Pre-Season Favorites Hero Strip (Expected Table & Cup views) */}
       {(viewMode === 'league' || viewMode === 'heist' || viewMode === 'sprunk') && (
       <div className={`grid grid-cols-1 ${isMobile ? '' : 'md:grid-cols-3'} gap-4 items-stretch`}>
-        {/* Card 1: Vice City Elite Favorite */}
+        {/* Card 1: FIA Formula One Favorite */}
         <button
           type="button"
           onClick={() => {
             setViewMode('league');
             setLeagueTab('premier');
           }}
-          className={`sw-panel p-4 text-left flex flex-col justify-between gap-3 transition-colors hover:bg-[var(--sw-surface-hover)] ${
-            viewMode === 'league' && leagueTab === 'premier' ? 'ring-1 ring-white/40' : ''
+          className={`sw-panel overflow-hidden text-left flex flex-col justify-between transition-colors hover:bg-[var(--sw-surface-hover)] ${
+            viewMode === 'league' && leagueTab === 'premier' ? 'ring-1 ring-[#E10600]/80' : ''
           }`}
         >
+          <div className="f1-kerb-strip-thin" aria-hidden="true" />
+          <div className="p-4 flex-1 flex flex-col justify-between gap-3 w-full">
           <div className="flex items-baseline justify-between gap-2 w-full">
-            <span className="font-display text-xs tracking-wider uppercase text-white">
+            <span className="font-f1-speed text-xs tracking-wider uppercase text-white">
               {forecast.targetSeasonLabel} F1 World Favorite
             </span>
             {eliteFav && (
@@ -1657,7 +1646,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
           {eliteFav ? (
             <>
               <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <F1LiveryBar clubName={eliteFav.club} clubMeta={state.clubMeta} height={36} />
                   <ClubCrest
                     name={eliteFav.club}
                     clubMeta={state.clubMeta}
@@ -1699,18 +1689,21 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               No F1 constructors available
             </div>
           )}
+          </div>
         </button>
 
         {/* Card 2: FIA WDC Trophy Favorite */}
         <button
           type="button"
           onClick={() => setViewMode('heist')}
-          className={`sw-panel p-4 text-left flex flex-col justify-between gap-3 transition-colors hover:bg-[var(--sw-surface-hover)] ${
-            viewMode === 'heist' ? 'ring-1 ring-[#fbbf24]/50' : ''
+          className={`sw-panel overflow-hidden text-left flex flex-col justify-between transition-colors hover:bg-[var(--sw-surface-hover)] ${
+            viewMode === 'heist' ? 'ring-1 ring-[#fbbf24]/60' : ''
           }`}
         >
+          <div className="f1-checkered-strip" aria-hidden="true" />
+          <div className="p-4 flex-1 flex flex-col justify-between gap-3 w-full">
           <div className="flex items-baseline justify-between gap-2 w-full">
-            <span className="font-display text-xs tracking-wider uppercase text-[#fbbf24]">
+            <span className="font-f1-speed text-xs tracking-wider uppercase text-[#fbbf24]">
               {forecast.targetSeasonLabel} WDC Trophy Favorite
             </span>
             {heistFav && (
@@ -1723,7 +1716,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
           {heistFav ? (
             <>
               <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <F1LiveryBar clubName={heistFav.club} clubMeta={state.clubMeta} height={36} />
                   <ClubCrest
                     name={heistFav.club}
                     clubMeta={state.clubMeta}
@@ -1765,19 +1759,22 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               No trophy entrants available
             </div>
           )}
+          </div>
         </button>
 
         {/* Card 3: 24 Hours of Le Mans Favorite */}
         <button
           type="button"
           onClick={() => setViewMode('sprunk')}
-          className={`sw-panel p-4 text-left flex flex-col justify-between gap-3 transition-colors hover:bg-[var(--sw-surface-hover)] ${
-            viewMode === 'sprunk' ? 'ring-1 ring-[var(--sw-promo)]/50' : ''
+          className={`sw-panel overflow-hidden text-left flex flex-col justify-between transition-colors hover:bg-[var(--sw-surface-hover)] ${
+            viewMode === 'sprunk' ? 'ring-1 ring-[var(--sw-promo)]/60' : ''
           }`}
         >
+          <div className="f1-checkered-strip" aria-hidden="true" />
+          <div className="p-4 flex-1 flex flex-col justify-between gap-3 w-full">
           <div className="flex items-baseline justify-between gap-2 w-full">
             <span
-              className="font-display text-xs tracking-wider uppercase"
+              className="font-f1-speed text-xs tracking-wider uppercase"
               style={{ color: 'var(--sw-promo)' }}
             >
               {forecast.targetSeasonLabel} 24h Le Mans Favorite
@@ -1795,7 +1792,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
           {sprunkFav ? (
             <>
               <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <F1LiveryBar clubName={sprunkFav.club} clubMeta={state.clubMeta} height={36} />
                   <ClubCrest
                     name={sprunkFav.club}
                     clubMeta={state.clubMeta}
@@ -1837,6 +1835,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               No trophy entrants available
             </div>
           )}
+          </div>
         </button>
       </div>
       )}
@@ -1844,9 +1843,9 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
       {/* Main Content Area */}
       {viewMode === 'league' ? (
         <section className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame' : ''}`}>
+          <div className="f1-kerb-strip-thin" aria-hidden="true" />
           <div
-            className="px-5 py-3 border-b border-white/12 flex flex-wrap items-center justify-between gap-3"
-            style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+            className="f1-carbon-weave px-5 py-3 border-b border-white/12 flex flex-wrap items-center justify-between gap-3"
           >
             <div className="flex items-center gap-3 flex-wrap">
               <div
@@ -1926,20 +1925,11 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                       >
                         <div className="flex items-center justify-between gap-2 min-w-0">
                           <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <span
-                              className="text-xs font-bold w-5 shrink-0"
-                              style={{
-                                color: isTitleSlot
-                                  ? '#fbbf24'
-                                  : isTop3Slot
-                                  ? 'var(--sw-promo)'
-                                  : isRelSlot
-                                  ? 'var(--sw-danger)'
-                                  : 'var(--sw-muted)',
-                              }}
-                            >
-                              {String(row.expectedPos).padStart(2, '0')}
-                            </span>
+                            <F1PosBadge
+                              label={`P${row.expectedPos}`}
+                              variant={isTitleSlot ? 'gold' : isTop3Slot ? 'promo' : isRelSlot ? 'drop' : 'neutral'}
+                            />
+                            <F1LiveryBar clubName={row.club} clubMeta={state.clubMeta} height={18} />
                             <ClubCrest
                               name={row.club}
                               clubMeta={state.clubMeta}
@@ -2100,10 +2090,10 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             </div>
           ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse font-mono-tech tabular-nums">
+            <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums">
               <thead>
                 <tr
-                  className="border-b border-white/15 text-[11px]"
+                  className="f1-carbon-weave border-b border-white/15 text-[11px]"
                   style={{ color: 'var(--sw-muted)' }}
                 >
                   <th className={`py-2.5 ${compactTables ? 'px-2 w-10' : 'px-4 w-16'} text-left`}>
@@ -2201,31 +2191,23 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                           }`}
                         >
                           <td className={`py-2.5 ${compactTables ? 'px-2' : 'px-4'} text-xs font-bold whitespace-nowrap`}>
-                            <span className="inline-flex items-center gap-1">
+                            <span className="inline-flex items-center gap-1.5">
                               {!compactTables &&
                                 (isExpanded ? (
                                   <ChevronDown className="w-3.5 h-3.5 text-white/60" />
                                 ) : (
                                   <ChevronRight className="w-3.5 h-3.5 text-white/35" />
                                 ))}
-                              <span
-                                style={{
-                                  color: isTitleSlot
-                                    ? '#fbbf24'
-                                    : isTop3Slot
-                                    ? 'var(--sw-promo)'
-                                    : isRelSlot
-                                    ? 'var(--sw-danger)'
-                                    : 'var(--sw-muted)',
-                                }}
-                              >
-                                {String(row.expectedPos).padStart(2, '0')}
-                              </span>
+                              <F1PosBadge
+                                label={`P${row.expectedPos}`}
+                                variant={isTitleSlot ? 'gold' : isTop3Slot ? 'promo' : isRelSlot ? 'drop' : 'neutral'}
+                              />
                             </span>
                           </td>
 
                           <td className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'}`}>
                             <div className="flex items-center gap-2 min-w-0">
+                              <F1LiveryBar clubName={row.club} clubMeta={state.clubMeta} height={18} />
                               <ClubCrest
                                 name={row.club}
                                 clubMeta={state.clubMeta}
@@ -2815,9 +2797,9 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
               {/* Combined 1-N Power Ladder */}
               <section className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame' : ''}`}>
+                <div className="f1-kerb-strip-thin" aria-hidden="true" />
                 <div
-                  className="px-5 py-3 border-b border-white/12 flex flex-wrap items-center justify-between gap-3"
-                  style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                  className="f1-carbon-weave px-5 py-3 border-b border-white/12 flex flex-wrap items-center justify-between gap-3"
                 >
                   <div
                     className="inline-flex items-center bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15"
@@ -2899,19 +2881,11 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                           >
                             <div className="flex items-center justify-between gap-2 min-w-0">
                               <div className="flex items-center gap-2 min-w-0 flex-1">
-                                <span
-                                  className="text-xs font-bold w-5 shrink-0"
-                                  style={{
-                                    color:
-                                      row.overallRank === 1
-                                        ? '#fbbf24'
-                                        : row.overallRank <= 5
-                                        ? '#ffffff'
-                                        : 'var(--sw-muted)',
-                                  }}
-                                >
-                                  {String(row.overallRank).padStart(2, '0')}
-                                </span>
+                                <F1PosBadge
+                                  label={`P${row.overallRank}`}
+                                  variant={row.overallRank === 1 ? 'gold' : row.overallRank === 2 ? 'silver' : row.overallRank === 3 ? 'bronze' : 'neutral'}
+                                />
+                                <F1LiveryBar clubName={row.club} clubMeta={state.clubMeta} height={18} />
                                 <ClubCrest
                                   name={row.club}
                                   clubMeta={state.clubMeta}
@@ -2987,10 +2961,10 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   </div>
                 ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full border-collapse font-mono-tech tabular-nums">
+                  <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums">
                     <thead>
                       <tr
-                        className="border-b border-white/15 text-[11px]"
+                        className="f1-carbon-weave border-b border-white/15 text-[11px]"
                         style={{ color: 'var(--sw-muted)' }}
                       >
                         <th className={`py-2.5 ${compactTables ? 'px-2.5 w-9' : 'px-4 w-14'} text-left`}>
@@ -3047,18 +3021,11 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                               key={row.club}
                               className="border-b border-[var(--sw-dim)] last:border-b-0 hover:bg-[var(--sw-surface-hover)] transition-colors"
                             >
-                              <td
-                                className={`py-2.5 ${compactTables ? 'px-2.5' : 'px-4'} text-xs font-bold`}
-                                style={{
-                                  color:
-                                    row.overallRank === 1
-                                      ? '#fbbf24'
-                                      : row.overallRank <= 5
-                                      ? '#ffffff'
-                                      : 'var(--sw-muted)',
-                                }}
-                              >
-                                {String(row.overallRank).padStart(2, '0')}
+                              <td className={`py-2.5 ${compactTables ? 'px-2.5' : 'px-4'} text-xs font-bold`}>
+                                <F1PosBadge
+                                  label={`P${row.overallRank}`}
+                                  variant={row.overallRank === 1 ? 'gold' : row.overallRank === 2 ? 'silver' : row.overallRank === 3 ? 'bronze' : 'neutral'}
+                                />
                               </td>
                               <td className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'}`}>
                                 <button
@@ -3066,6 +3033,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                   onClick={() => onInspectClub(row.club)}
                                   className="group flex items-center gap-2 text-left min-w-0"
                                 >
+                                  <F1LiveryBar clubName={row.club} clubMeta={state.clubMeta} height={18} />
                                   <ClubCrest
                                     name={row.club}
                                     clubMeta={state.clubMeta}
@@ -3458,6 +3426,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
                   {/* Full Comparison Table with Center-Zero Diverging Bar */}
                   <section className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame' : ''}`}>
+                    <div className="f1-kerb-strip-thin" aria-hidden="true" />
                     {isMobile ? (
                       <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
                         {filteredOverUnderRows.length === 0 ? (
@@ -3542,10 +3511,10 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                       </div>
                     ) : (
                     <div className="overflow-x-auto">
-                      <table className="w-full border-collapse font-mono-tech tabular-nums">
+                      <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums">
                         <thead>
                           <tr
-                            className="border-b border-white/15 text-[11px]"
+                            className="f1-carbon-weave border-b border-white/15 text-[11px]"
                             style={{ color: 'var(--sw-muted)' }}
                           >
                             <th className={`py-2.5 ${compactTables ? 'px-2.5 w-9' : 'px-4 w-14'} text-left`}>
@@ -3610,11 +3579,11 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                   key={row.club}
                                   className="border-b border-[var(--sw-dim)] last:border-b-0 hover:bg-[var(--sw-surface-hover)] transition-colors"
                                 >
-                                  <td
-                                    className={`py-2.5 ${compactTables ? 'px-2.5' : 'px-4'} text-xs font-bold`}
-                                    style={{ color: 'var(--sw-muted)' }}
-                                  >
-                                    {String(rank).padStart(2, '0')}
+                                  <td className={`py-2.5 ${compactTables ? 'px-2.5' : 'px-4'} text-xs font-bold`}>
+                                    <F1PosBadge
+                                      label={`P${rank}`}
+                                      variant={isPos && rank <= 3 ? 'promo' : isNeg ? 'drop' : 'neutral'}
+                                    />
                                   </td>
                                   <td className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'}`}>
                                     <button
@@ -3622,6 +3591,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                       onClick={() => onInspectClub(row.club)}
                                       className="group flex items-center gap-2 text-left min-w-0"
                                     >
+                                      <F1LiveryBar clubName={row.club} clubMeta={state.clubMeta} height={18} />
                                       <ClubCrest
                                         name={row.club}
                                         clubMeta={state.clubMeta}

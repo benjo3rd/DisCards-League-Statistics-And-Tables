@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, GitBranch, Search, Trophy, X } from 'lucide-
 import type { AppState, ClubMeta, CupSeasonArchive } from '../types';
 import { ClubCrest } from './ClubCrest';
 import { CupTournamentPanel, type SaveCupTournamentOptions } from './CupTournamentPanel';
+import { F1LiveryBar, F1PosBadge } from './StarWarsHud';
 
 interface CupTableViewProps {
   mode: 'ucl' | 'cup';
@@ -243,9 +244,9 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
 
               return (
                 <article key={seasonIdx} className="sw-panel overflow-hidden font-mono-tech tabular-nums">
+                  <div aria-hidden="true" className="f1-checkered-strip w-full" />
                   <div
-                    className="px-3 py-1.5 border-b border-[var(--sw-border)] flex items-center justify-between gap-2"
-                    style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                    className="f1-carbon-weave px-3 py-1.5 border-b border-[var(--sw-border)] flex items-center justify-between gap-2"
                   >
                     {canEdit ? (
                       <input
@@ -256,7 +257,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                         style={{ color: 'var(--sw-primary)' }}
                       />
                     ) : (
-                      <span className="text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
+                      <span className="font-f1-speed text-xs uppercase tracking-wider" style={{ color: 'var(--sw-primary)' }}>
                         {row[0] || `S${seasonIdx + 1}`} Final
                       </span>
                     )}
@@ -301,6 +302,8 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                       style={{ backgroundColor: winnerName ? 'rgba(255,255,255,0.04)' : undefined }}
                     >
                       <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <F1PosBadge label="P1" variant="gold" />
+                        <F1LiveryBar clubName={winnerName} clubMeta={clubMeta} height={22} />
                         <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
                           {winnerName ? <ClubCrest name={winnerName} clubMeta={clubMeta} size={22} /> : null}
                         </span>
@@ -358,6 +361,8 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                     {/* Runner-Up Row */}
                     <div className="px-3 py-2.5 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <F1PosBadge label="P2" variant="silver" />
+                        <F1LiveryBar clubName={runnerName} clubMeta={clubMeta} height={22} />
                         <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
                           {runnerName ? <ClubCrest name={runnerName} clubMeta={clubMeta} size={22} /> : null}
                         </span>
@@ -420,18 +425,19 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
       ) : (
       /* Cup Finals Scoreboard Table (Desktop) */
       <div className="sw-panel overflow-hidden">
+        <div aria-hidden="true" className="f1-checkered-strip w-full" />
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse font-mono-tech tabular-nums min-w-[780px]">
+          <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums min-w-[780px]">
             <thead>
-              <tr
-                className="border-b border-[var(--sw-border)]"
-                style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
-              >
+              <tr className="f1-carbon-weave border-b border-[var(--sw-border)]">
                 <th className="py-3 px-4 text-left w-[86px] text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
                   SZN
                 </th>
                 <th className="py-3 px-3 text-right text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
-                  <span className="inline-block pr-[42px]">{winnerHeader}</span>
+                  <span className="inline-flex items-center gap-2 pr-[42px]">
+                    <span>{winnerHeader}</span>
+                    <F1PosBadge label="P1" variant="gold" />
+                  </span>
                 </th>
                 <th className="py-3 px-2 text-center w-[62px] text-xs font-bold" style={{ color: 'var(--sw-num)' }}>
                   SCORE
@@ -450,7 +456,10 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                   PEN
                 </th>
                 <th className="py-3 px-3 text-left text-xs font-bold" style={{ color: 'var(--sw-bright)' }}>
-                  <span className="inline-block pl-[42px]">RUNNER-UP</span>
+                  <span className="inline-flex items-center gap-2 pl-[42px]">
+                    <F1PosBadge label="P2" variant="silver" />
+                    <span>RUNNER-UP</span>
+                  </span>
                 </th>
               </tr>
             </thead>
@@ -530,15 +539,16 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                               —
                             </span>
                           )}
-                          <span className="w-8 h-8 shrink-0 inline-flex items-center justify-center">
+                          <span className="w-7 h-7 shrink-0 inline-flex items-center justify-center">
                             {winnerName ? (
                               <ClubCrest
                                 name={winnerName}
                                 clubMeta={clubMeta}
-                                size={24}
+                                size={23}
                               />
                             ) : null}
                           </span>
+                          <F1LiveryBar clubName={winnerName} clubMeta={clubMeta} height={22} />
                         </div>
                       </td>
 
@@ -641,12 +651,13 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
 
                       <td className="py-2.5 px-3">
                         <div className="flex items-center justify-start gap-2 min-w-0">
-                          <span className="w-8 h-8 shrink-0 inline-flex items-center justify-center">
+                          <F1LiveryBar clubName={runnerName} clubMeta={clubMeta} height={22} />
+                          <span className="w-7 h-7 shrink-0 inline-flex items-center justify-center">
                             {runnerName ? (
                               <ClubCrest
                                 name={runnerName}
                                 clubMeta={clubMeta}
-                                size={24}
+                                size={23}
                               />
                             ) : null}
                           </span>

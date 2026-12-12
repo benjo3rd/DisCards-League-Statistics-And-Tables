@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import type { ClubMeta, LeagueTableMode } from '../types';
 import { calcPts } from '../utils/storage';
 import { ClubCrest } from './ClubCrest';
+import { F1LiveryBar, F1PosBadge } from './StarWarsHud';
 
 interface LeagueTableViewProps {
   mode: LeagueTableMode;
@@ -193,7 +194,13 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
               const row = data[seasonIdx] || [`S${seasonIdx + 1}`, ...Array(21).fill('')];
               const blocks = [
                 {
-                  rank: mode === 'relegation' ? 'DROP 1' : '1ST',
+                  rank: mode === 'relegation' ? 'D1' : 'P1',
+                  variant: (mode === 'relegation' ? 'drop' : mode === 'championship' ? 'promo' : 'gold') as
+                    | 'gold'
+                    | 'silver'
+                    | 'bronze'
+                    | 'promo'
+                    | 'drop',
                   club: 1,
                   mp: 2,
                   w: 3,
@@ -203,7 +210,13 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                   pts: 7,
                 },
                 {
-                  rank: mode === 'relegation' ? 'DROP 2' : '2ND',
+                  rank: mode === 'relegation' ? 'D2' : 'P2',
+                  variant: (mode === 'relegation' ? 'drop' : mode === 'championship' ? 'promo' : 'silver') as
+                    | 'gold'
+                    | 'silver'
+                    | 'bronze'
+                    | 'promo'
+                    | 'drop',
                   club: 8,
                   mp: 9,
                   w: 10,
@@ -213,7 +226,13 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                   pts: 14,
                 },
                 {
-                  rank: mode === 'relegation' ? 'LAST' : '3RD',
+                  rank: mode === 'relegation' ? 'D3' : 'P3',
+                  variant: (mode === 'relegation' ? 'drop' : mode === 'championship' ? 'promo' : 'bronze') as
+                    | 'gold'
+                    | 'silver'
+                    | 'bronze'
+                    | 'promo'
+                    | 'drop',
                   club: 15,
                   mp: 16,
                   w: 17,
@@ -227,8 +246,12 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
               return (
                 <article key={seasonIdx} className="sw-panel overflow-hidden">
                   <div
-                    className="px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2"
-                    style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                    aria-hidden="true"
+                    className={mode === 'premier' ? 'f1-kerb-strip-thin w-full' : 'h-[3px] w-full'}
+                    style={mode !== 'premier' ? { backgroundColor: accentColor } : undefined}
+                  />
+                  <div
+                    className="f1-carbon-weave px-3 py-2 border-b border-[var(--sw-border)] flex items-center justify-between gap-2"
                   >
                     {canEdit ? (
                       <input
@@ -241,7 +264,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                       />
                     ) : (
                       <span
-                        className="font-display text-sm tracking-wider uppercase"
+                        className="font-f1-speed text-sm tracking-wider uppercase"
                         style={{ color: accentColor }}
                       >
                         Season {seasonIdx + 1} · {row[0] || `S${seasonIdx + 1}`}
@@ -274,12 +297,8 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                             className="px-3 py-2.5 flex items-center justify-between gap-2.5 font-mono-tech tabular-nums"
                           >
                             <div className="flex items-center gap-2 min-w-0 flex-1">
-                              <span
-                                className="w-10 shrink-0 text-[10px] font-bold uppercase"
-                                style={{ color: bIdx === 0 ? accentColor : 'var(--sw-muted)' }}
-                              >
-                                {b.rank}
-                              </span>
+                              <F1PosBadge label={b.rank} variant={b.variant} />
+                              <F1LiveryBar clubName={clubName} clubMeta={clubMeta} height={22} />
                               <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
                                 {clubName ? (
                                   <ClubCrest name={clubName} clubMeta={clubMeta} size={22} />
@@ -349,12 +368,8 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                       return (
                         <div key={b.club} className="px-3 py-2.5 space-y-2 font-mono-tech tabular-nums">
                           <div className="flex items-center gap-2">
-                            <span
-                              className="w-10 shrink-0 text-[10px] font-bold uppercase"
-                              style={{ color: bIdx === 0 ? accentColor : 'var(--sw-muted)' }}
-                            >
-                              {b.rank}
-                            </span>
+                            <F1PosBadge label={b.rank} variant={b.variant} />
+                            <F1LiveryBar clubName={clubName} clubMeta={clubMeta} height={22} />
                             <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
                               {clubName ? (
                                 <ClubCrest name={clubName} clubMeta={clubMeta} size={22} />
@@ -413,14 +428,18 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
           )}
         </div>
       ) : (
-      /* 22-Column High-Contrast Scoreboard Grid (Desktop) */
+      /* 22-Column High-Contrast F1 Broadcast Timing-Tower Grid (Desktop) */
       <div className="sw-panel overflow-hidden">
+        <div
+          aria-hidden="true"
+          className={mode === 'premier' ? 'f1-kerb-strip w-full' : 'h-[4px] w-full'}
+          style={mode !== 'premier' ? { backgroundColor: accentColor } : undefined}
+        />
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed border-collapse font-mono-tech tabular-nums min-w-[1440px]">
+          <table className="f1-timing-table w-full table-fixed border-collapse font-mono-tech tabular-nums min-w-[1440px]">
             <thead>
               <tr
-                className="border-b border-[var(--sw-border)]"
-                style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
+                className="f1-carbon-weave border-b border-[var(--sw-border)]"
               >
                 <th
                   className="py-3 px-3 text-left w-[62px] text-xs font-bold border-r border-[var(--sw-border)]"
@@ -428,13 +447,29 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                 >
                   SZN
                 </th>
-                {meta.headers.map((title, groupIdx) => (
+                {meta.headers.map((title, groupIdx) => {
+                  const badgeLabel =
+                    mode === 'relegation' ? `D${groupIdx + 1}` : `P${groupIdx + 1}`;
+                  const badgeVariant =
+                    mode === 'relegation'
+                      ? 'drop'
+                      : mode === 'championship'
+                      ? 'promo'
+                      : groupIdx === 0
+                      ? 'gold'
+                      : groupIdx === 1
+                      ? 'silver'
+                      : 'bronze';
+                  return (
                   <React.Fragment key={title}>
                     <th
                       className="py-3 px-3 text-left text-[11px] font-bold tracking-wider"
                       style={{ color: groupIdx === 0 ? accentColor : 'var(--sw-bright)' }}
                     >
-                      <span className="inline-block pl-[36px]">{title}</span>
+                      <span className="inline-flex items-center gap-2">
+                        <F1PosBadge label={badgeLabel} variant={badgeVariant} />
+                        <span>{title}</span>
+                      </span>
                     </th>
                     <th className="py-3 px-1 text-center w-[40px] text-[11px] font-bold" style={{ color: 'var(--sw-muted)' }}>
                       MP
@@ -460,7 +495,8 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                       PTS
                     </th>
                   </React.Fragment>
-                ))}
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -515,12 +551,13 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                           <React.Fragment key={b.club}>
                             <td className="py-2 px-3">
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className="w-8 h-8 shrink-0 inline-flex items-center justify-center">
+                                <F1LiveryBar clubName={clubName} clubMeta={clubMeta} height={22} />
+                                <span className="w-7 h-7 shrink-0 inline-flex items-center justify-center">
                                   {clubName ? (
                                     <ClubCrest
                                       name={row[b.club]}
                                       clubMeta={clubMeta}
-                                      size={24}
+                                      size={23}
                                     />
                                   ) : null}
                                 </span>
