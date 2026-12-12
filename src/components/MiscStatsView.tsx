@@ -168,7 +168,7 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
         <section className="sw-panel overflow-hidden">
           <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sw-danger)' }} aria-hidden="true" />
           <div
-            className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
+            className="f1-carbon-weave px-3.5 py-2 min-h-[40px] border-b flex items-center justify-between gap-2"
             style={{
               borderColor: 'var(--sw-border)',
             }}
@@ -302,7 +302,7 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
         <section className="sw-panel overflow-hidden">
           <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sw-promo)' }} aria-hidden="true" />
           <div
-            className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
+            className="f1-carbon-weave px-3.5 py-2 min-h-[40px] border-b flex items-center justify-between gap-2"
             style={{
               borderColor: 'var(--sw-border)',
             }}
@@ -431,9 +431,9 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
 
         {/* 3. Silverware Heartbreak */}
         <section className="sw-panel overflow-hidden">
-          <div className="f1-checkered-strip" aria-hidden="true" />
+          <div className="h-[3px] w-full" style={{ backgroundColor: '#f5c542' }} aria-hidden="true" />
           <div
-            className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
+            className="f1-carbon-weave px-3.5 py-2 min-h-[40px] border-b flex items-center justify-between gap-2"
             style={{
               borderColor: 'var(--sw-border)',
             }}

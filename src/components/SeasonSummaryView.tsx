@@ -87,7 +87,7 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
           />
         )}
         <div
-          className="f1-carbon-weave px-3.5 py-2 border-b flex items-baseline justify-between gap-2"
+          className="f1-carbon-weave px-3.5 py-2 min-h-[38px] border-b flex items-center justify-between gap-2"
           style={{
             borderColor: 'var(--sw-border)',
           }}
@@ -223,20 +223,30 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
           </div>
         ) : (
         <div className="overflow-x-auto flex-1">
-          <table className="f1-timing-table w-full border-collapse font-mono-tech tabular-nums min-w-[350px]">
+          <table className="f1-timing-table table-fixed w-full border-collapse font-mono-tech tabular-nums min-w-[350px]">
+            <colgroup>
+              <col className="w-[44px]" />
+              <col />
+              <col className="w-[30px]" />
+              <col className="w-[26px]" />
+              <col className="w-[26px]" />
+              <col className="w-[26px]" />
+              <col className="w-[38px]" />
+              <col className="w-[40px]" />
+            </colgroup>
             <thead>
               <tr
                 className="f1-carbon-weave border-b border-[var(--sw-border)] text-[10px]"
                 style={{ color: 'var(--sw-muted)' }}
               >
-                <th className="py-1.5 px-2 text-left w-10">POS</th>
+                <th className="py-1.5 px-2 text-left">POS</th>
                 <th className="py-1.5 px-1.5 text-left">CONSTRUCTOR</th>
-                <th className="py-1.5 px-0.5 text-center w-8">MP</th>
-                <th className="py-1.5 px-0.5 text-center w-7">W</th>
-                <th className="py-1.5 px-0.5 text-center w-7">D</th>
-                <th className="py-1.5 px-0.5 text-center w-7">L</th>
-                <th className="py-1.5 px-0.5 text-center w-9">GD</th>
-                <th className="py-1.5 px-2 text-right w-10 text-white">PTS</th>
+                <th className="py-1.5 px-0.5 text-center">MP</th>
+                <th className="py-1.5 px-0.5 text-center">W</th>
+                <th className="py-1.5 px-0.5 text-center">D</th>
+                <th className="py-1.5 px-0.5 text-center">L</th>
+                <th className="py-1.5 px-0.5 text-center">GD</th>
+                <th className="py-1.5 px-2 text-right text-white">PTS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sw-dim)]">
@@ -252,8 +262,10 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                     </td>
                     <td className="py-1.5 px-1.5">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        {clubName && (
+                        {clubName ? (
                           <F1LiveryBar clubName={clubName} clubMeta={state.clubMeta} height={18} />
+                        ) : (
+                          <span aria-hidden="true" className="w-[3px] h-[18px] shrink-0" />
                         )}
                         <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
                           {clubName ? (
@@ -350,13 +362,13 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
       <section className="sw-panel overflow-hidden flex flex-col">
         <div className="f1-checkered-strip" aria-hidden="true" />
         <div
-          className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
+          className="f1-carbon-weave px-3.5 py-2 min-h-[42px] border-b flex items-center justify-between gap-2"
           style={{
             borderColor: 'var(--sw-border)',
           }}
         >
           <h3
-            className="font-f1-speed text-sm tracking-wider uppercase"
+            className="font-f1-speed text-sm tracking-wider uppercase truncate"
             style={{ color: accentColor }}
           >
             {title}
@@ -545,8 +557,10 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                   <ClubCrest name={row[1]} clubMeta={state.clubMeta} size={22} />
                 ) : null}
               </span>
-              {winnerName && (
+              {winnerName ? (
                 <F1LiveryBar clubName={winnerName} clubMeta={state.clubMeta} height={20} />
+              ) : (
+                <span aria-hidden="true" className="w-[3px] h-[20px] shrink-0" />
               )}
             </div>
             {canEdit ? (
@@ -589,8 +603,10 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
               </span>
             )}
             <div className="flex items-center justify-start gap-1.5 min-w-0">
-              {runnerUpName && (
+              {runnerUpName ? (
                 <F1LiveryBar clubName={runnerUpName} clubMeta={state.clubMeta} height={20} />
+              ) : (
+                <span aria-hidden="true" className="w-[3px] h-[20px] shrink-0" />
               )}
               <span className="w-6 h-6 shrink-0 inline-flex items-center justify-center">
                 {runnerUpName ? (

@@ -387,31 +387,32 @@ interface HolonetTitleCartridgeProps {
 
 /**
  * Authentic Formula 1 Broadcast Page Header:
- * Iconic F1.com top-right angled crimson corner bracket, italic black Titillium Web
- * display headline, red-and-white kerb accent micro-strip, and right-aligned FIA tier tag.
+ * Clean left FIA vertical crimson speed bar, single-line section eyebrow,
+ * bold italic Titillium Web display headline, and subtle checkered finish accent.
  */
 export const HolonetTitleCartridge: React.FC<HolonetTitleCartridgeProps> = ({
   section,
   title,
 }) => {
   return (
-    <div className="f1-frame-corner pt-3 pr-4 pb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1.5">
-      <div className="min-w-0 space-y-1">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="f1-kerb-strip-thin w-10 rounded-[1px] shrink-0"
-          />
-          <span
-            className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.08em]"
+    <div className="border-b border-white/10 pb-3 flex items-end justify-between gap-4">
+      <div className="flex items-stretch gap-3 min-w-0">
+        <span
+          aria-hidden="true"
+          className="w-1 rounded-[1px] shrink-0"
+          style={{ backgroundColor: 'var(--sw-primary)' }}
+        />
+        <div className="min-w-0 space-y-0.5">
+          <div
+            className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.08em] whitespace-nowrap truncate"
             style={{ color: 'var(--sw-muted)' }}
           >
             {section}
-          </span>
+          </div>
+          <h1 className="font-f1-speed text-2xl sm:text-[28px] leading-[1.08] text-white uppercase tracking-[0.02em]">
+            {title}
+          </h1>
         </div>
-        <h1 className="font-f1-speed text-2xl sm:text-[28px] leading-[1.08] text-white uppercase tracking-[0.02em]">
-          {title}
-        </h1>
       </div>
 
       {/* Subtle Checkered Finish Micro-Accent on Right Edge */}

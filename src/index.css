@@ -229,6 +229,7 @@
   font-style: italic;
   letter-spacing: 0.02em;
   text-wrap: balance;
+  padding-right: 0.22em;
 }
 
 .font-script {
@@ -237,6 +238,7 @@
   font-style: italic;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+  padding-right: 0.22em;
 }
 
 .font-body {
@@ -293,43 +295,42 @@
     );
 }
 
-/* FIA Red-and-White Circuit Kerb Stripe Band */
-.f1-kerb-strip {
-  height: 5px;
-  width: 100%;
-  background: repeating-linear-gradient(
-    -55deg,
-    var(--f1-kerb-a) 0px,
-    var(--f1-kerb-a) 14px,
-    var(--f1-kerb-b) 14px,
-    var(--f1-kerb-b) 28px
-  );
-}
+/* FIA Red-and-White Circuit Kerb Stripe Band & Checkered Finish Strip */
+@layer components {
+  .f1-kerb-strip {
+    height: 6px;
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--f1-kerb-a) 0px,
+      var(--f1-kerb-a) 14px,
+      var(--f1-kerb-b) 14px,
+      var(--f1-kerb-b) 28px
+    );
+  }
 
-.f1-kerb-strip-thin {
-  height: 3px;
-  width: 100%;
-  background: repeating-linear-gradient(
-    -55deg,
-    var(--f1-kerb-a) 0px,
-    var(--f1-kerb-a) 10px,
-    var(--f1-kerb-b) 10px,
-    var(--f1-kerb-b) 20px
-  );
-}
+  .f1-kerb-strip-thin {
+    height: 3px;
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--f1-kerb-a) 0px,
+      var(--f1-kerb-a) 10px,
+      var(--f1-kerb-b) 10px,
+      var(--f1-kerb-b) 20px
+    );
+  }
 
-/* Crisp Checkered Flag Finish Strip for Champions & Podiums */
-.f1-checkered-strip {
-  height: 8px;
-  width: 100%;
-  background-color: rgba(255, 255, 255, 0.06);
-  background-image:
-    linear-gradient(45deg, rgba(255, 255, 255, 0.24) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(255, 255, 255, 0.24) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.24) 75%),
-    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.24) 75%);
-  background-size: 8px 8px;
-  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+  /* Crisp Checkered Flag Finish Strip for Champions & Podiums */
+  .f1-checkered-strip {
+    height: 6px;
+    background-color: rgba(255, 255, 255, 0.06);
+    background-image:
+      linear-gradient(45deg, rgba(255, 255, 255, 0.24) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(255, 255, 255, 0.24) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.24) 75%),
+      linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.24) 75%);
+    background-size: 6px 6px;
+    background-position: 0 0, 0 3px, 3px -3px, -3px 0;
+  }
 }
 
 .f1-checkered-corner {
@@ -413,7 +414,7 @@
   justify-content: center;
   min-width: 28px;
   height: 22px;
-  padding: 0 5px;
+  padding: 0 6px 0 5px;
   border-radius: 2px 5px 2px 2px;
   font-family: "Titillium Web", sans-serif;
   font-weight: 900;

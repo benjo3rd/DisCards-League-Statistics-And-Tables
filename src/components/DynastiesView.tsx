@@ -302,7 +302,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
         <section className="sw-panel overflow-hidden flex flex-col">
           <div className="f1-kerb-strip-thin" aria-hidden="true" />
           <div
-            className="f1-carbon-weave px-3.5 py-2 border-b flex flex-wrap items-center justify-between gap-2"
+            className="f1-carbon-weave px-3.5 py-2 min-h-[42px] border-b flex flex-wrap items-center justify-between gap-2"
             style={{
               borderColor: 'var(--sw-border)',
             }}
@@ -479,7 +479,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
         <section className="sw-panel overflow-hidden flex flex-col">
           <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sw-danger)' }} aria-hidden="true" />
           <div
-            className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
+            className="f1-carbon-weave px-3.5 py-2 min-h-[42px] border-b flex items-center justify-between gap-2"
             style={{
               borderColor: 'var(--sw-border)',
             }}
@@ -879,7 +879,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
           <section className="sw-panel overflow-hidden flex flex-col">
             <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sw-promo)' }} aria-hidden="true" />
             <div
-              className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
+              className="f1-carbon-weave px-3.5 py-2 min-h-[42px] border-b flex items-center justify-between gap-2"
               style={{
                 borderColor: 'var(--sw-border)',
               }}
@@ -956,7 +956,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
           <section className="sw-panel overflow-hidden flex flex-col">
             <div className="h-[3px] w-full" style={{ backgroundColor: 'var(--sw-danger)' }} aria-hidden="true" />
             <div
-              className="f1-carbon-weave px-3.5 py-2 border-b flex items-center justify-between gap-2"
+              className="f1-carbon-weave px-3.5 py-2 min-h-[42px] border-b flex items-center justify-between gap-2"
               style={{
                 borderColor: 'var(--sw-border)',
               }}

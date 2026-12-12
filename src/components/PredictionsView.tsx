@@ -1630,7 +1630,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             viewMode === 'league' && leagueTab === 'premier' ? 'ring-1 ring-[#E10600]/80' : ''
           }`}
         >
-          <div className="f1-kerb-strip-thin" aria-hidden="true" />
+          <div className="f1-kerb-strip" aria-hidden="true" />
           <div className="p-4 flex-1 flex flex-col justify-between gap-3 w-full">
           <div className="flex items-baseline justify-between gap-2 w-full">
             <span className="font-f1-speed text-xs tracking-wider uppercase text-white">
