@@ -45,45 +45,45 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   {
     category: 'league',
-    label: 'Leagues',
+    label: 'Championships',
     icon: Crown,
     items: [
-      { tab: 'premier', label: 'Vice City Elite', icon: Crown },
-      { tab: 'relegation', label: 'Elite Relegation', icon: TrendingDown },
-      { tab: 'championship', label: 'Port Gellhorn Reg.', icon: Medal },
-      { tab: 'fulltables', label: 'Full Tables / OCR', icon: ScanLine },
+      { tab: 'premier', label: 'F1 Championship', icon: Crown },
+      { tab: 'relegation', label: 'F1 Drop Zone', icon: TrendingDown },
+      { tab: 'championship', label: 'F2 Championship', icon: Medal },
+      { tab: 'fulltables', label: 'Full Standings / OCR', icon: ScanLine },
     ],
   },
   {
     category: 'cups',
-    label: 'Cups',
+    label: 'Trophies',
     icon: Trophy,
     items: [
-      { tab: 'ucl', label: 'Leonida State Heist', icon: Trophy },
-      { tab: 'cup', label: 'Sprunk Cup', icon: Award },
+      { tab: 'ucl', label: 'WDC Trophy', icon: Trophy },
+      { tab: 'cup', label: '24h of Le Mans', icon: Award },
     ],
   },
   {
     category: 'stats',
-    label: 'Analytics',
+    label: 'Telemetry',
     icon: BarChart3,
     items: [
-      { tab: 'summary', label: 'Season Summary', icon: FileSpreadsheet },
-      { tab: 'misc', label: 'Records & Infamy', icon: Database },
-      { tab: 'coefficient', label: 'Net Worth', icon: DollarSign },
-      { tab: 'history', label: 'Club Dossier', icon: History },
-      { tab: 'cabinet', label: 'Trophy Cabinet', icon: Trophy },
+      { tab: 'summary', label: 'Season Review', icon: FileSpreadsheet },
+      { tab: 'misc', label: 'All-Time Records', icon: Database },
+      { tab: 'coefficient', label: 'Valuation', icon: DollarSign },
+      { tab: 'history', label: 'Constructor Dossier', icon: History },
+      { tab: 'cabinet', label: 'Trophy Room', icon: Trophy },
       { tab: 'alltime', label: 'All-Time & Graphs', icon: TableProperties },
       { tab: 'h2h', label: 'Head-to-Head', icon: Swords },
       { tab: 'dynasties', label: 'Dynasties & Eras', icon: Flame },
-      { tab: 'predictions', label: 'Pre-Season Odds', icon: Target },
+      { tab: 'predictions', label: 'Season Odds', icon: Target },
     ],
   },
   {
     category: 'clubs',
-    label: 'Clubs',
+    label: 'Paddock',
     icon: Users,
-    items: [{ tab: 'clubs', label: 'Master Clubs', icon: Users }],
+    items: [{ tab: 'clubs', label: 'Constructors', icon: Users }],
   },
 ];
 
@@ -112,9 +112,9 @@ interface SidebarProps {
 }
 
 const MOOD_OPTIONS: { id: StarWarsTheme; label: string; dot: string }[] = [
-  { id: 'republic', label: 'Vice Plum', dot: '#9a448b' },
-  { id: 'holonet', label: 'Ocean Night', dot: '#484298' },
-  { id: 'empire', label: 'Sunset Dusk', dot: '#a84862' },
+  { id: 'republic', label: 'Carbon Scarlet', dot: '#e10600' },
+  { id: 'holonet', label: 'Night Circuit', dot: '#22d3ee' },
+  { id: 'empire', label: 'Silverstone Slate', dot: '#10b981' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -184,7 +184,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   if (isMobileUI) {
     const ActiveIcon = activeSubItem.icon;
     const activeSubLabel =
-      !canEdit && activeSubItem.tab === 'fulltables' ? 'Full Tables' : activeSubItem.label;
+      !canEdit && activeSubItem.tab === 'fulltables' ? 'Full Standings' : activeSubItem.label;
     const shellWidthClass = isNarrowViewport ? 'w-full' : 'max-w-[480px] mx-auto';
 
     return (
@@ -200,8 +200,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => onSelectTab('league', 'premier')}
               className="text-left min-w-0 flex items-center min-h-[44px]"
             >
-              <span className="font-display text-xl tracking-[0.05em] leading-none text-white uppercase truncate">
-                VICE CITY ARCHIVES
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <span aria-hidden="true" className="w-[3px] h-5 shrink-0" style={{ backgroundColor: 'var(--sw-primary)' }} />
+                <span className="font-display text-lg tracking-[0.06em] leading-none text-white uppercase truncate">
+                  FIA MOTORSPORT ARCHIVES
+                </span>
               </span>
             </button>
 
@@ -379,7 +382,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-0 left-3 right-3 h-[2px] bg-white"
+                      className="absolute top-0 left-3 right-3 h-[2px]"
+                      style={{ backgroundColor: 'var(--sw-primary)' }}
                     />
                   )}
                   <Icon className="w-5 h-5 shrink-0" />
@@ -594,7 +598,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {typeof window !== 'undefined' && window.location.protocol !== 'file:' ? (
                       <a
                         href="/galactic-league-archives.html"
-                        download="vice-city-league-archives.html"
+                        download="fia-motorsport-archives.html"
                         onClick={() => setSheetOpen(false)}
                         className="min-h-[44px] sw-btn-primary inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs"
                       >
@@ -650,10 +654,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('league', 'premier')}
-            className="text-left group flex items-baseline shrink-0"
+            className="text-left group flex items-center gap-2.5 shrink-0"
           >
-            <span className="font-display text-2xl sm:text-[28px] tracking-[0.05em] leading-none text-white uppercase whitespace-nowrap">
-              VICE CITY ARCHIVES
+            <span aria-hidden="true" className="w-[4px] h-6 shrink-0" style={{ backgroundColor: 'var(--sw-primary)' }} />
+            <span className="font-display text-2xl sm:text-[26px] tracking-[0.06em] leading-none text-white uppercase whitespace-nowrap">
+              FIA MOTORSPORT ARCHIVES
             </span>
           </button>
 
@@ -789,7 +794,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               (typeof window !== 'undefined' && window.location.protocol !== 'file:' ? (
                 <a
                   href="/galactic-league-archives.html"
-                  download="vice-city-league-archives.html"
+                  download="fia-motorsport-archives.html"
                   className="sw-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5 shrink-0" />
@@ -895,7 +900,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               const Icon = item.icon;
               const isActive = effectiveActiveTab === item.tab;
               const label =
-                !canEdit && item.tab === 'fulltables' ? 'Full Tables' : item.label;
+                !canEdit && item.tab === 'fulltables' ? 'Full Standings' : item.label;
               return (
                 <button
                   key={item.tab}

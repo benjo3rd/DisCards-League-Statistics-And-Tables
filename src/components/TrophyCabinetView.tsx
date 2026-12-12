@@ -216,14 +216,14 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
                   type="button"
                   onClick={() => handleStepClub(-1)}
                   disabled={sortedClubs.length <= 1}
-                  aria-label="Previous club"
+                  aria-label="Previous constructor"
                   className="sw-btn p-1.5 shrink-0 disabled:opacity-35"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
                 <select
                   id="cabinet-club-select"
-                  aria-label="Select club trophy cabinet"
+                  aria-label="Select constructor trophy room"
                   value={activeClub}
                   onChange={(e) => onSelectClub(e.target.value)}
                   className={
@@ -233,7 +233,7 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
                   }
                 >
                   {sortedClubs.length === 0 ? (
-                    <option value="">-- No Clubs Logged Yet --</option>
+                    <option value="">-- No Constructors Logged Yet --</option>
                   ) : (
                     sortedClubs.map((club) => {
                       const count = trophyCountByClub[club] || 0;
@@ -249,7 +249,7 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
                   type="button"
                   onClick={() => handleStepClub(1)}
                   disabled={sortedClubs.length <= 1}
-                  aria-label="Next club"
+                  aria-label="Next constructor"
                   className="sw-btn p-1.5 shrink-0 disabled:opacity-35"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -420,10 +420,10 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
             ))}
           </div>
           <p className="font-display text-lg uppercase text-white">
-            No Club Selected Yet
+            No Constructor Selected Yet
           </p>
           <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--sw-muted)' }}>
-            Log champions in Vice City Elite, Port Gellhorn Regional, Leonida State Heist, or Sprunk Cup to fill each club&apos;s trophy cabinet.
+            Log champions in FIA Formula One, FIA Formula Two, the FIA World Drivers&apos; Championship Trophy, or The 24 Hours of Le Mans to fill each constructor&apos;s trophy room.
           </p>
         </div>
       ) : history.totalTrophies === 0 ? (
@@ -443,10 +443,10 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
           </div>
           <div className="border-t border-white/15 pt-3 max-w-lg mx-auto space-y-1">
             <p className="font-display text-base uppercase text-white">
-              {activeClub}&apos;s Trophy Cabinet Is Empty
+              {activeClub}&apos;s Trophy Room Is Empty
             </p>
             <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
-              No titles recorded for {activeClub} yet. Once they lift a league or cup title, every trophy appears here by season.
+              No titles recorded for {activeClub} yet. Once they lift a championship or trophy title, every trophy appears here by season.
             </p>
           </div>
         </div>
@@ -510,7 +510,7 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
                   className={isMobile ? 'px-3 pt-2.5 pb-3' : 'px-4 pt-2.5 pb-3.5'}
                   style={{
                     background:
-                      'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(12,5,20,0.38) 100%)',
+                      'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(8,9,13,0.45) 100%)',
                   }}
                 >
                   <div
@@ -565,7 +565,7 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
                   className={isMobile ? 'px-3 pt-2.5 pb-3' : 'px-4 pt-2.5 pb-3.5'}
                   style={{
                     background:
-                      'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(12,5,20,0.38) 100%)',
+                      'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(8,9,13,0.45) 100%)',
                   }}
                 >
                   <div
@@ -604,7 +604,7 @@ export const TrophyCabinetView: React.FC<TrophyCabinetViewProps> = ({
             className={isMobile ? 'px-3 pt-3 pb-3.5' : 'px-4 pt-3 pb-4'}
             style={{
               background:
-                'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(12,5,20,0.42) 100%)',
+                'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(8,9,13,0.50) 100%)',
             }}
           >
             <div

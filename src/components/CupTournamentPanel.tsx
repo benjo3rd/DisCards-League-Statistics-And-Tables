@@ -90,7 +90,9 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
   onInspectClub,
 }) => {
   const isHeist = mode === 'ucl';
-  const competitionName = isHeist ? 'Leonida State Heist' : 'Sprunk Cup';
+  const competitionName = isHeist
+    ? "FIA World Drivers' Championship Trophy"
+    : 'The 24 Hours of Le Mans';
 
   // List all saved seasons for this cup competition
   const savedSeasonIndices = useMemo(() => {
@@ -630,7 +632,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                     style={{
                       borderColor: active ? 'var(--sw-primary)' : 'var(--sw-dim)',
                       backgroundColor: active ? 'var(--sw-primary)' : 'transparent',
-                      color: active ? 'var(--sw-on-primary)' : 'var(--sw-bright)',
+                      color: active ? 'var(--sw-on-accent)' : 'var(--sw-bright)',
                     }}
                   >
                     S{sIdx + 1}
@@ -736,7 +738,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
             style={{
               borderColor:
                 scanTarget === 'knockouts' ? 'var(--sw-primary)' : 'var(--sw-border)',
-              backgroundColor: 'rgba(12, 5, 20, 0.35)',
+              backgroundColor: 'rgba(10, 12, 18, 0.45)',
             }}
           >
             <input
@@ -763,12 +765,12 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="font-display text-xs uppercase tracking-wider text-white">
-                  Scan {isHeist ? 'Heist Knockouts Bracket' : 'Sprunk Cup Bracket'}
+                  Scan {isHeist ? 'WDC Trophy Knockouts Bracket' : '24h of Le Mans Bracket'}
                 </div>
                 <div className="font-mono-tech text-[11px] truncate" style={{ color: 'var(--sw-muted)' }}>
                   {isHeist
-                    ? 'Auto-detects R32/R16/QF/SF/Final, gold winners, BYEs, 2-leg scores & AET/PENS'
-                    : 'Auto-detects R32/R16/QF/SF/Final, gold winners, single-leg scores & BYEs'}
+                    ? 'Auto-detects R32/R16/QF/SF/Final, winners, BYEs, 2-leg scores & AET/PENS'
+                    : 'Auto-detects R32/R16/QF/SF/Final, winners, single-leg scores & BYEs'}
                 </div>
               </div>
             </div>
@@ -777,7 +779,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
             </span>
           </div>
 
-          {/* Heist Group Stage Drop / Upload Box */}
+          {/* WDC Trophy Group Stage Drop / Upload Box */}
           {isHeist && (
             <div
               onClick={() => {
@@ -803,7 +805,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
               style={{
                 borderColor:
                   scanTarget === 'groups' ? 'var(--sw-holo)' : 'var(--sw-border)',
-                backgroundColor: 'rgba(12, 5, 20, 0.35)',
+                backgroundColor: 'rgba(10, 12, 18, 0.45)',
               }}
             >
               <input
@@ -1059,7 +1061,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                   onChange={(e) => setAutoAddClubs(e.target.checked)}
                   className="accent-[var(--sw-primary)]"
                 />
-                <span>Auto-register new clubs</span>
+                <span>Auto-register new constructors</span>
               </label>
 
               <div className="flex items-center gap-2">
@@ -1131,7 +1133,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                 {draft.rounds.map((round, rIdx) => (
                   <div
                     key={`${round.code}-${rIdx}`}
-                    className="border border-[var(--sw-dim)] bg-[rgba(10,4,18,0.45)] p-3 space-y-2.5"
+                    className="border border-[var(--sw-dim)] bg-[rgba(10,12,18,0.55)] p-3 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -1250,7 +1252,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                                     : 'transparent',
                                 color:
                                   match.winnerSide === 'home'
-                                    ? 'var(--sw-on-primary)'
+                                    ? 'var(--sw-on-accent)'
                                     : 'var(--sw-muted)',
                               }}
                             >
@@ -1265,7 +1267,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                                   homeClub: e.target.value.toUpperCase(),
                                 })
                               }
-                              placeholder="TOP CLUB..."
+                              placeholder="TOP CONSTRUCTOR..."
                               className="sw-input flex-1 min-w-0 px-2.5 py-1.5 font-mono-tech text-xs uppercase font-bold"
                             />
                             {!match.isBye && (
@@ -1293,7 +1295,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                                   winnerSide: match.winnerSide === 'away' ? null : 'away',
                                 })
                               }
-                              title="Mark bottom club as winner"
+                              title="Mark bottom constructor as winner"
                               className="w-7 h-8 shrink-0 flex items-center justify-center border font-mono-tech text-[11px] font-bold transition-colors"
                               style={{
                                 borderColor:
@@ -1306,7 +1308,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                                     : 'transparent',
                                 color:
                                   match.winnerSide === 'away'
-                                    ? 'var(--sw-on-primary)'
+                                    ? 'var(--sw-on-accent)'
                                     : 'var(--sw-muted)',
                               }}
                             >
@@ -1321,7 +1323,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                                   awayClub: e.target.value.toUpperCase(),
                                 })
                               }
-                              placeholder={match.isBye ? 'BYE' : 'BOTTOM CLUB...'}
+                              placeholder={match.isBye ? 'BYE' : 'BOTTOM CONSTRUCTOR...'}
                               className="sw-input flex-1 min-w-0 px-2.5 py-1.5 font-mono-tech text-xs uppercase font-bold"
                             />
                             {!match.isBye && (
@@ -1405,7 +1407,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                     return (
                       <div
                         key={`${grp.name}-${gIdx}`}
-                        className="border border-[var(--sw-dim)] bg-[rgba(10,4,18,0.45)] p-3 space-y-2.5"
+                        className="border border-[var(--sw-dim)] bg-[rgba(10,12,18,0.55)] p-3 space-y-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
@@ -1442,7 +1444,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                               onClick={() => handleAddGroupRow(gIdx)}
                               className="px-2 py-0.5 font-mono-tech text-[11px] border border-[var(--sw-dim)] hover:border-[var(--sw-primary)] text-white/80"
                             >
-                              + Team
+                              + Entry
                             </button>
                             <button
                               type="button"
@@ -1460,7 +1462,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                             <thead>
                               <tr className="border-b border-[var(--sw-dim)] text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
                                 <th className="py-1 px-1 text-left w-10">KO</th>
-                                <th className="py-1 px-1 text-left">CLUB</th>
+                                <th className="py-1 px-1 text-left">CONSTRUCTOR</th>
                                 <th className="py-1 px-1 text-center w-11">P</th>
                                 <th className="py-1 px-1 text-center w-14">GD</th>
                                 <th className="py-1 px-1 text-center w-12">PTS</th>
@@ -1492,7 +1494,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                                           ? 'var(--sw-primary)'
                                           : 'transparent',
                                         color: row.qualified
-                                          ? 'var(--sw-on-primary)'
+                                          ? 'var(--sw-on-accent)'
                                           : 'var(--sw-muted)',
                                       }}
                                     >
@@ -1509,7 +1511,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                                           club: e.target.value.toUpperCase(),
                                         })
                                       }
-                                      placeholder="CLUB..."
+                                      placeholder="CONSTRUCTOR..."
                                       className="sw-input w-full px-2 py-1 text-xs uppercase font-bold"
                                     />
                                   </td>
@@ -1589,7 +1591,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
               </p>
               <p className="font-mono-tech text-xs max-w-xl mx-auto" style={{ color: 'var(--sw-muted)' }}>
                 {canEdit
-                  ? `Upload or paste a dark-and-gold ${isHeist ? 'Knockouts or Group Stage' : 'Sprunk Cup Bracket'} screenshot above to scan it automatically—or start a manual bracket to track round-by-round exits in Club Dossiers and Cup Odds.`
+                  ? `Upload or paste a ${isHeist ? 'WDC Trophy Knockouts or Group Stage' : '24 Hours of Le Mans Bracket'} screenshot above to scan it automatically—or start a manual bracket to track round-by-round exits in Constructor Dossiers and Trophy Odds.`
                   : savedSeasonIndices.length > 0
                   ? 'No bracket has been archived for this season yet. Pick one of the archived seasons above to inspect its knockouts and groups.'
                   : 'No tournament brackets have been archived for this competition yet.'}
@@ -1714,8 +1716,8 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                                   className="relative flex items-center justify-between gap-2 px-3 py-2.5"
                                   style={{
                                     backgroundColor: won
-                                      ? 'rgba(245, 197, 24, 0.09)'
-                                      : 'rgba(10, 4, 18, 0.48)',
+                                      ? 'rgba(225, 6, 0, 0.12)'
+                                      : 'rgba(10, 12, 18, 0.55)',
                                   }}
                                 >
                                   <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -1835,8 +1837,8 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                                   className="relative flex items-center justify-between gap-2 px-3 py-2"
                                   style={{
                                     backgroundColor: won
-                                      ? 'rgba(245, 197, 24, 0.08)'
-                                      : 'rgba(10, 4, 18, 0.48)',
+                                      ? 'rgba(225, 6, 0, 0.11)'
+                                      : 'rgba(10, 12, 18, 0.55)',
                                   }}
                                 >
                                   {won && (
@@ -2022,7 +2024,7 @@ export const CupTournamentPanel: React.FC<CupTournamentPanelProps> = ({
                               style={{ color: 'var(--sw-muted)' }}
                             >
                               <th className="py-2 pl-3 pr-1 text-left w-8">#</th>
-                              <th className="py-2 px-1.5 text-left">CLUB</th>
+                              <th className="py-2 px-1.5 text-left">CONSTRUCTOR</th>
                               <th className="py-2 px-1 text-center w-8">P</th>
                               <th className="py-2 px-1 text-center w-10">GD</th>
                               <th className="py-2 pl-1 pr-3 text-right w-11">PTS</th>

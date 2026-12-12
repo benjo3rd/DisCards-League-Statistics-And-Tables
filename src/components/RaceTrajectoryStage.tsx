@@ -318,7 +318,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
             className="text-[11px] font-mono-tech tabular-nums"
             style={{ color: 'var(--sw-muted)' }}
           >
-            S{startSzn + 1}–S{endSzn + 1} · {selectedClubs.length}/{MAX_RACE_TRAJECTORY_CLUBS} Clubs
+            S{startSzn + 1}–S{endSzn + 1} · {selectedClubs.length}/{MAX_RACE_TRAJECTORY_CLUBS} Constructors
           </span>
         </div>
 
@@ -380,7 +380,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
           {series.length === 0 ? (
             <span className="font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
-              Select up to {MAX_RACE_TRAJECTORY_CLUBS} clubs using Add Club or Top 6.
+              Select up to {MAX_RACE_TRAJECTORY_CLUBS} constructors using Add Constructor or Top 6.
             </span>
           ) : (
             series.map((s) => {
@@ -410,7 +410,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
                       type="button"
                       onClick={() => onInspectClub(s.club)}
                       className="font-bold text-white hover:underline uppercase truncate max-w-[140px]"
-                      title={`Open ${s.club} Club Dossier`}
+                      title={`Open ${s.club} Constructor Dossier`}
                     >
                       {s.club}
                     </button>
@@ -458,7 +458,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
               aria-expanded={pickerOpen}
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span>Add Club</span>
+              <span>Add Constructor</span>
               <ChevronDown className="w-3 h-3 opacity-65 shrink-0" />
             </button>
 
@@ -468,7 +468,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
                   isMobile ? 'left-0 w-[min(17.5rem,calc(100vw-2.5rem))]' : 'right-0 w-72'
                 } mt-1.5 z-40 border border-white/20 shadow-2xl overflow-hidden`}
                 style={{
-                  backgroundColor: 'rgba(22, 11, 36, 0.97)',
+                  backgroundColor: 'rgba(11, 12, 16, 0.97)',
                   backdropFilter: 'blur(12px)',
                 }}
               >
@@ -479,7 +479,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
                       type="text"
                       value={pickerSearch}
                       onChange={(e) => setPickerSearch(e.target.value)}
-                      placeholder="Filter clubs..."
+                      placeholder="Filter constructors..."
                       autoFocus
                       className="sw-input w-full pl-8 pr-2.5 py-1 text-xs font-mono-tech"
                     />
@@ -492,7 +492,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
                       className="py-5 px-3 text-center font-mono-tech text-xs"
                       style={{ color: 'var(--sw-muted)' }}
                     >
-                      No matching clubs.
+                      No matching constructors.
                     </div>
                   ) : (
                     pickerClubs.map((row) => {
@@ -583,13 +583,13 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
       {selectedClubs.length === 0 ? (
         <div className="px-6 py-20 text-center space-y-3" style={{ minHeight: chartH }}>
           <p className="font-display text-lg uppercase tracking-wider text-white">
-            No Clubs Plotted
+            No Constructors Plotted
           </p>
           <p
             className="font-mono-tech text-xs max-w-md mx-auto"
             style={{ color: 'var(--sw-muted)' }}
           >
-            Pick up to {MAX_RACE_TRAJECTORY_CLUBS} clubs above or load the Top 6 leaders to trace
+            Pick up to {MAX_RACE_TRAJECTORY_CLUBS} constructors above or load the Top 6 leaders to trace
             their {metricLabel.toLowerCase()} trajectory.
           </p>
           <button
@@ -598,7 +598,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
             className="sw-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Load Top 6 Clubs
+            Load Top 6 Constructors
           </button>
         </div>
       ) : !hasPlottedPoints ? (
@@ -613,7 +613,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
             className="font-mono-tech text-xs max-w-md"
             style={{ color: 'var(--sw-muted)' }}
           >
-            None of the selected clubs have recorded points for this metric between Season{' '}
+            None of the selected constructors have recorded points for this metric between Season{' '}
             {startSzn + 1} and Season {endSzn + 1}.
           </p>
         </div>
@@ -932,11 +932,11 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
                       width: 24,
                       height: 24,
                       transform: `translate(${(tip.tipX - 12).toFixed(1)}px, ${(tip.tipY - 12).toFixed(1)}px)`,
-                      backgroundColor: 'rgba(18, 10, 32, 0.92)',
-                      border: `${tip.isLeaderNow ? 2 : 1.5}px solid ${tip.isLeaderNow ? '#fbbf24' : tip.color}`,
+                      backgroundColor: 'rgba(11, 12, 16, 0.94)',
+                      border: `${tip.isLeaderNow ? 2 : 1.5}px solid ${tip.isLeaderNow ? '#f5c542' : tip.color}`,
                       opacity: isDimmed ? 0.25 : 1,
                       boxShadow: tip.isLeaderNow
-                        ? '0 0 10px rgba(251, 191, 36, 0.35)'
+                        ? '0 0 10px rgba(245, 197, 66, 0.35)'
                         : undefined,
                       transition: isPlaying ? undefined : 'opacity 140ms ease',
                     }}
@@ -963,7 +963,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
                           hoveredSnapshot.xPos + 14
                         )
                       ),
-                  backgroundColor: 'rgba(18, 9, 30, 0.95)',
+                  backgroundColor: 'rgba(11, 12, 16, 0.96)',
                   backdropFilter: 'blur(10px)',
                 }}
               >
@@ -1077,7 +1077,7 @@ export const RaceTrajectoryStage: React.FC<RaceTrajectoryStageProps> = ({
                     }}
                     title={
                       onInspectClub
-                        ? `${item.club} · Open Club Dossier`
+                        ? `${item.club} · Open Constructor Dossier`
                         : item.club
                     }
                   >

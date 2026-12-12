@@ -75,7 +75,7 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vice-city-league-archives-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `fia-motorsport-archives-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -94,7 +94,7 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
         parsed = JSON.parse(parsed);
       }
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error('JSON must be a Vice City archive state object.');
+        throw new Error('JSON must be an FIA Motorsport Archives state object.');
       }
       const normalized = normalizeParsedState(parsed as Record<string, unknown>);
       onImportState(normalized);
@@ -137,7 +137,7 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
-      style={{ backgroundColor: 'rgba(12, 8, 22, 0.82)' }}
+      style={{ backgroundColor: 'rgba(7, 8, 12, 0.86)' }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="data-sync-title"
@@ -298,7 +298,7 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
                 Records Stored
               </div>
               <div className="font-mono-tech text-xs sw-num">
-                {loggedSeasons} seasons · {state.clubsData.length} clubs
+                {loggedSeasons} seasons · {state.clubsData.length} constructors
               </div>
             </div>
             <div className="sw-panel p-3.5">
@@ -332,7 +332,7 @@ export const DataSyncModal: React.FC<DataSyncModalProps> = ({
             {!isOfflineFile && (
               <a
                 href="/galactic-league-archives.html"
-                download="vice-city-league-archives.html"
+                download="fia-motorsport-archives.html"
                 className="sw-btn inline-flex items-center gap-2 px-4 py-2 text-xs whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />

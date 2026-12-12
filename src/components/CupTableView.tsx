@@ -52,7 +52,9 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
   }, [state.cupTournaments, mode]);
 
   const winnerHeader =
-    mode === 'ucl' ? 'LEONIDA STATE HEIST WINNER' : 'SPRUNK CUP WINNER';
+    mode === 'ucl'
+      ? "FIA WORLD DRIVERS' CHAMPIONSHIP TROPHY WINNER"
+      : 'THE 24 HOURS OF LE MANS WINNER';
 
   const visibleIndices = useMemo(() => {
     const q = filterClub.trim().toLowerCase();
@@ -102,7 +104,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
             } font-display text-xs uppercase tracking-wider transition-colors`}
             style={{
               backgroundColor: subView === 'finals' ? 'var(--sw-primary)' : 'transparent',
-              color: subView === 'finals' ? 'var(--sw-on-primary)' : 'var(--sw-bright)',
+              color: subView === 'finals' ? 'var(--sw-on-accent)' : 'var(--sw-bright)',
             }}
           >
             <Trophy className="w-3.5 h-3.5 shrink-0" />
@@ -116,7 +118,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
             } font-display text-xs uppercase tracking-wider transition-colors border-l border-[var(--sw-border)]`}
             style={{
               backgroundColor: subView === 'brackets' ? 'var(--sw-primary)' : 'transparent',
-              color: subView === 'brackets' ? 'var(--sw-on-primary)' : 'var(--sw-bright)',
+              color: subView === 'brackets' ? 'var(--sw-on-accent)' : 'var(--sw-bright)',
             }}
           >
             <GitBranch className="w-3.5 h-3.5 shrink-0" />
@@ -131,9 +133,9 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
           <span className="font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
             {subView === 'brackets'
               ? canEdit
-                ? 'Scan dark-and-gold screenshots or edit ties manually · Feeds Club Dossiers & Cup Odds'
+                ? 'Scan tournament screenshots or edit rounds manually · Feeds Constructor Dossiers & Trophy Odds'
                 : 'Archived knockout brackets & group stage standings'
-              : 'Season-by-season cup finals ledger'}
+              : 'Season-by-season finals ledger'}
           </span>
         )}
       </div>
@@ -206,7 +208,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
               type="text"
               value={filterClub}
               onChange={(e) => setFilterClub(e.target.value)}
-              placeholder="Filter club or season..."
+              placeholder="Filter constructor or season..."
               className={`sw-input w-full pl-8 pr-8 ${isMobile ? 'py-2 min-h-[40px]' : 'py-1.5'} text-xs font-mono-tech`}
             />
             {filterClub && (
@@ -696,11 +698,11 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
       <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
         {canEdit ? (
           <>
-            If a final was decided by penalties, enter the shootout score in the <span style={{ color: 'var(--sw-holo)' }}>PEN</span> column (e.g. 2 - 2 with (5-4)). It automatically syncs across Season Summary, Club Dossiers, and Cup Odds.
+            If a final was decided by tiebreaker/penalties, enter the shootout score in the <span style={{ color: 'var(--sw-holo)' }}>PEN</span> column (e.g. 2 - 2 with (5-4)). It automatically syncs across Season Review, Constructor Dossiers, and Trophy Odds.
           </>
         ) : (
           <>
-            Shootout scores appear in the <span style={{ color: 'var(--sw-holo)' }}>PEN</span> column when a final was decided on penalties. Click any club to inspect its full dossier.
+            Tiebreaker scores appear in the <span style={{ color: 'var(--sw-holo)' }}>PEN</span> column when a final went to penalties. Click any constructor to inspect its full dossier.
           </>
         )}
       </p>

@@ -634,7 +634,7 @@ function scanDirectCupMeetings(
   // 1. Rich knockout bracket archives first
   for (const arch of Object.values(state.cupTournaments ?? {})) {
     const comp = arch.competition;
-    const compLabel = comp === 'ucl' ? 'Leonida State Heist' : 'Sprunk Cup';
+    const compLabel = comp === 'ucl' ? "FIA World Drivers' Championship Trophy" : 'The 24 Hours of Le Mans';
     const legacyRows = comp === 'ucl' ? state.uclData : state.cupData;
     const szn = legacyRows[arch.seasonIndex]?.[0] || `S${arch.seasonIndex + 1}`;
 
@@ -684,7 +684,7 @@ function scanDirectCupMeetings(
 
   // 2. Historical finals arrays (uclData & cupData) if not already captured by bracket archive
   const scanLegacy = (rows: string[][], comp: CupCompetitionId) => {
-    const compLabel = comp === 'ucl' ? 'Leonida State Heist' : 'Sprunk Cup';
+    const compLabel = comp === 'ucl' ? "FIA World Drivers' Championship Trophy" : 'The 24 Hours of Le Mans';
     rows.forEach((row, idx) => {
       if (!row) return;
       if (seenFinals.has(`${comp}_${idx}`)) return;
@@ -783,7 +783,7 @@ export function detectTopRivalries(state: AppState): RivalryPreset[] {
     usedPairs.add(pairKey(topCupPair.a, topCupPair.b));
     presets.push({
       id: 'cup-rivals',
-      label: 'Most Cup Ties',
+      label: 'Most Trophy Ties',
       detail: `${topCupPair.count} meeting${topCupPair.count === 1 ? '' : 's'}${
         topCupPair.finals > 0 ? ` · ${topCupPair.finals} final${topCupPair.finals === 1 ? '' : 's'}` : ''
       }`,
@@ -800,7 +800,7 @@ export function detectTopRivalries(state: AppState): RivalryPreset[] {
       usedPairs.add(k);
       presets.push({
         id: 'networth-titans',
-        label: '#1 vs #2 Net Worth',
+        label: '#1 vs #2 Valuation',
         detail: `${coefs[0].majorTotal} vs ${coefs[1].majorTotal} major titles`,
         clubA: coefs[0].name,
         clubB: coefs[1].name,
@@ -816,7 +816,7 @@ export function detectTopRivalries(state: AppState): RivalryPreset[] {
       usedPairs.add(k);
       presets.push({
         id: 'elite-giants',
-        label: 'All-Time Elite Top 2',
+        label: 'All-Time F1 Top 2',
         detail: `${elite.rows[0].pts} vs ${elite.rows[1].pts} pts`,
         clubA: elite.rows[0].club,
         clubB: elite.rows[1].club,
@@ -831,7 +831,7 @@ export function detectTopRivalries(state: AppState): RivalryPreset[] {
       usedPairs.add(k);
       presets.push({
         id: 'challenger-clash',
-        label: '#2 vs #3 Net Worth',
+        label: '#2 vs #3 Valuation',
         detail: 'Silverware race',
         clubA: coefs[1].name,
         clubB: coefs[2].name,

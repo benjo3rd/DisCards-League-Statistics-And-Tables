@@ -28,24 +28,24 @@ const MODE_META: Record<
   }
 > = {
   premier: {
-    title: 'VICE CITY ELITE DIVISION — TOP 3',
-    headers: ['ELITE CHAMPION', 'RUNNER-UP', '3RD PLACE'],
-    note: 'Top 3 finishers in the Vice City Elite Division. Double-click any SZN code to inspect its full Season Summary.',
-    readOnlyNote: 'Top 3 finishers in the Vice City Elite Division. Click any SZN code for Season Summary or any club for its Dossier.',
+    title: 'FIA FORMULA ONE WORLD CHAMPIONSHIP — TOP 3',
+    headers: ['F1 WORLD CHAMPION', 'RUNNER-UP', '3RD PLACE'],
+    note: 'Top 3 constructors in the FIA Formula One World Championship. Double-click any SZN code to inspect its full Season Review.',
+    readOnlyNote: 'Top 3 constructors in the FIA Formula One World Championship. Click any SZN code for Season Review or any constructor for its Dossier.',
     accent: 'primary',
   },
   relegation: {
-    title: 'VICE CITY ELITE RELEGATION ZONE',
-    headers: ['RELEGATED (3RD LAST)', 'RELEGATED (2ND LAST)', 'RELEGATED (DEAD LAST)'],
-    note: 'Bottom 3 clubs relegated from Vice City Elite Division down to the Port Gellhorn Regional Division (adapts to any division size).',
-    readOnlyNote: 'Bottom 3 clubs relegated from Vice City Elite Division down to the Port Gellhorn Regional Division.',
+    title: 'FIA FORMULA ONE DROP ZONE',
+    headers: ['DROPPED (3RD LAST)', 'DROPPED (2ND LAST)', 'DROPPED (DEAD LAST)'],
+    note: 'Bottom 3 constructors relegated from the FIA Formula One World Championship down to the FIA Formula Two Championship.',
+    readOnlyNote: 'Bottom 3 constructors relegated from the FIA Formula One World Championship down to the FIA Formula Two Championship.',
     accent: 'danger',
   },
   championship: {
-    title: 'PORT GELLHORN REGIONAL DIVISION — PROMOTIONS',
-    headers: ['CHAMPION (PROMOTED)', '2ND (PROMOTED)', '3RD (PROMOTED)'],
-    note: 'Top 3 clubs promoted from the Port Gellhorn Regional Division up into the Vice City Elite Division.',
-    readOnlyNote: 'Top 3 clubs promoted from the Port Gellhorn Regional Division up into the Vice City Elite Division.',
+    title: 'FIA FORMULA TWO CHAMPIONSHIP — PROMOTIONS',
+    headers: ['F2 CHAMPION (PROMOTED)', '2ND (PROMOTED)', '3RD (PROMOTED)'],
+    note: 'Top 3 constructors promoted from the FIA Formula Two Championship up into the FIA Formula One World Championship.',
+    readOnlyNote: 'Top 3 constructors promoted from the FIA Formula Two Championship up into the FIA Formula One World Championship.',
     accent: 'promo',
   },
 };
@@ -164,7 +164,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
               type="text"
               value={filterClub}
               onChange={(e) => setFilterClub(e.target.value)}
-              placeholder="Filter club or season..."
+              placeholder="Filter constructor or season..."
               className={`sw-input w-full pl-8 pr-8 ${isMobile ? 'py-2 min-h-[40px]' : 'py-1.5'} text-xs font-mono-tech`}
             />
             {filterClub && (
@@ -193,7 +193,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
               const row = data[seasonIdx] || [`S${seasonIdx + 1}`, ...Array(21).fill('')];
               const blocks = [
                 {
-                  rank: mode === 'relegation' ? 'REL 1' : '1ST',
+                  rank: mode === 'relegation' ? 'DROP 1' : '1ST',
                   club: 1,
                   mp: 2,
                   w: 3,
@@ -203,7 +203,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                   pts: 7,
                 },
                 {
-                  rank: mode === 'relegation' ? 'REL 2' : '2ND',
+                  rank: mode === 'relegation' ? 'DROP 2' : '2ND',
                   club: 8,
                   mp: 9,
                   w: 10,
@@ -365,7 +365,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                               list="clubsDatalist"
                               value={row[b.club] ?? ''}
                               onChange={(e) => handleCellChange(seasonIdx, b.club, e.target.value)}
-                              placeholder="CLUB..."
+                              placeholder="CONSTRUCTOR..."
                               className="sw-input flex-1 min-w-0 px-2 py-1 text-xs uppercase font-bold"
                               style={{ color: bIdx === 0 ? accentColor : 'var(--sw-num)' }}
                             />
@@ -541,7 +541,7 @@ export const LeagueTableView: React.FC<LeagueTableViewProps> = ({
                                     onClick={() => onInspectClub(clubName)}
                                     className="w-full min-w-0 px-1 py-1 text-xs text-left uppercase font-bold truncate hover:underline"
                                     style={{ color: bIdx === 0 ? accentColor : 'var(--sw-num)' }}
-                                    title={`Open ${clubName} Club Dossier`}
+                                    title={`Open ${clubName} Constructor Dossier`}
                                   >
                                     {clubName}
                                   </button>

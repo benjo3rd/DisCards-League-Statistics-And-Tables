@@ -59,8 +59,8 @@ const SUB_TABS: {
   },
   {
     id: 'dna',
-    label: 'Cup vs League DNA',
-    mobileLabel: 'Cup vs League',
+    label: 'Trophy vs Grid DNA',
+    mobileLabel: 'Trophy vs Grid',
     icon: Crosshair,
   },
 ];

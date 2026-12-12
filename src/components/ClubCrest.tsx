@@ -18,96 +18,66 @@ interface ClubCrestProps {
 }
 
 /**
- * 100% Vice City & Leonida Club Emblems (zero Star Wars symbols):
- * - sunburst  -> Vice Palm over Sunset Disc
- * - starbird  -> Vice Beach Flamingo
- * - cog       -> Ocean Shark Fin & Wave
- * - mythosaur -> Vice Kingpin Crown
- * - saber     -> Cash Stack ($)
- * - wing      -> Offshore Speedboat
- * - nova      -> 5-Point GTA Wanted Star
- * - citadel   -> Art Deco Vice Skyline
- * - trident   -> Vice Keys Anchor
- * - crest     -> Faceted Heist Diamond
+ * FIA Formula 1 & Motorsport Constructor Emblems:
+ * - sunburst  -> Checkered Flag
+ * - starbird  -> Aero Rear Wing
+ * - cog       -> Carbon Racing Wheel
+ * - mythosaur -> World Championship Crown
+ * - saber     -> Twin Apex Chevrons
+ * - wing      -> F1 Nosecone
+ * - nova      -> FIA Prestige Star
+ * - citadel   -> Starting Lights Pit Gantry
+ * - trident   -> Motorsport Laurel Wreath
+ * - crest     -> Racing Split Diamond
  */
-function renderViceEmblemSvg(emblem: ClubEmblemId, primary: string, secondary: string) {
+function renderMotorsportEmblemSvg(emblem: ClubEmblemId, primary: string, secondary: string) {
   switch (emblem) {
     case 'sunburst':
-      // Vice Palm over Sunset Disc
+      // Checkered Flag Grid
       return (
         <g>
-          <circle cx="32" cy="30" r="14" fill={secondary} opacity="0.28" />
-          <path
-            d="M29 48 C30 39 31 32 33 25"
-            stroke={primary}
-            strokeWidth="3.6"
-            strokeLinecap="round"
-          />
-          <path
-            d="M33 25 C25 22 19 24 15 29 M33 25 C24 18 19 17 14 19 M33 25 C31 18 33 13 37 11 M33 25 C40 19 46 19 50 22 M33 25 C41 24 46 27 49 32"
-            stroke={primary}
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <path d="M19 48 H45" stroke={secondary} strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="17" y="18" width="10" height="9" fill={primary} />
+          <rect x="27" y="18" width="10" height="9" fill={secondary} />
+          <rect x="37" y="18" width="10" height="9" fill={primary} />
+          <rect x="17" y="27" width="10" height="9" fill={secondary} />
+          <rect x="27" y="27" width="10" height="9" fill={primary} />
+          <rect x="37" y="27" width="10" height="9" fill={secondary} />
+          <rect x="17" y="36" width="10" height="9" fill={primary} />
+          <rect x="27" y="36" width="10" height="9" fill={secondary} />
+          <rect x="37" y="36" width="10" height="9" fill={primary} />
+          <rect x="17" y="18" width="30" height="27" fill="none" stroke="#0b0c10" strokeWidth="1.5" />
         </g>
       );
 
     case 'starbird':
-      // Vice Beach Flamingo Silhouette
+      // Swept Aero Rear Wing
       return (
         <g>
-          <ellipse cx="30" cy="33" rx="10" ry="6" transform="rotate(-12 30 33)" fill={primary} />
-          <path
-            d="M37 31 C42 24 32 19 36 14 C38 12 41 12 42 15"
-            stroke={primary}
-            strokeWidth="3.4"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <circle cx="38" cy="14" r="3" fill={primary} />
-          <polygon points="40,13.5 46,16.5 39.5,16.5" fill={secondary} />
-          <path
-            d="M29 38 V50 M29 43 L36 46"
-            stroke={secondary}
-            strokeWidth="2.3"
-            strokeLinecap="round"
-          />
+          <polygon points="14,20 50,20 45,30 19,30" fill={primary} stroke={secondary} strokeWidth="1.5" strokeLinejoin="round" />
+          <rect x="17" y="33" width="30" height="4.5" rx="1" fill={secondary} />
+          <line x1="25" y1="37.5" x2="25" y2="48" stroke={primary} strokeWidth="3.2" strokeLinecap="round" />
+          <line x1="39" y1="37.5" x2="39" y2="48" stroke={primary} strokeWidth="3.2" strokeLinecap="round" />
         </g>
       );
 
     case 'cog':
-      // Ocean Shark Fin & Wave
+      // Carbon Racing Wheel
       return (
         <g>
+          <circle cx="32" cy="32" r="15" fill="none" stroke={primary} strokeWidth="5.2" />
+          <circle cx="32" cy="32" r="10.5" fill="none" stroke={secondary} strokeWidth="1.4" opacity="0.7" />
           <path
-            d="M18 39 C23 27 30 18 41 13 C36 22 36 31 44 39 Z"
-            fill={primary}
+            d="M32 21 V43 M21.5 28.5 L42.5 35.5 M21.5 35.5 L42.5 28.5"
             stroke={secondary}
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M14 43 Q23 37 32 43 T50 42"
-            stroke={secondary}
-            strokeWidth="3.2"
+            strokeWidth="2.4"
             strokeLinecap="round"
-            fill="none"
           />
-          <path
-            d="M18 48 Q26 44 34 48 T46 47"
-            stroke={primary}
-            strokeWidth="2"
-            strokeLinecap="round"
-            fill="none"
-            opacity="0.7"
-          />
+          <circle cx="32" cy="32" r="3.6" fill={primary} stroke={secondary} strokeWidth="1.4" />
         </g>
       );
 
     case 'mythosaur':
-      // Vice Kingpin Crown
+      // World Championship Crown
       return (
         <g>
           <path
@@ -117,61 +87,37 @@ function renderViceEmblemSvg(emblem: ClubEmblemId, primary: string, secondary: s
             strokeWidth="2"
             strokeLinejoin="round"
           />
-          <rect x="16" y="43" width="32" height="5" rx="2" fill={secondary} />
-          <circle cx="32" cy="34" r="2.6" fill="#120d24" />
+          <rect x="16" y="43" width="32" height="5" rx="1.5" fill={secondary} />
+          <circle cx="32" cy="34" r="2.6" fill="#0b0c10" />
         </g>
       );
 
     case 'saber':
-      // Bold GTA Cash $ Emblem
+      // Twin Apex Speed Chevrons
       return (
-        <g>
-          <circle cx="32" cy="32" r="16" fill={primary} opacity="0.16" />
-          <path
-            d="M32 13 V51"
-            stroke={secondary}
-            strokeWidth="3.2"
-            strokeLinecap="round"
-          />
-          <path
-            d="M40 21 C40 17.5 36.4 16 32 16 C27.2 16 24 18.2 24 21.8 C24 25.5 27.5 27.2 32.5 28.4 C37.8 29.7 41 31.6 41 36 C41 40.4 37.2 43.2 31.8 43.2 C26.6 43.2 23.2 41 22.8 37.2"
-            stroke={primary}
-            strokeWidth="4.4"
-            strokeLinecap="round"
-            fill="none"
-          />
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M17 31 L32 16 L47 31" stroke={primary} strokeWidth="4.6" />
+          <path d="M17 44 L32 29 L47 44" stroke={secondary} strokeWidth="4.2" />
         </g>
       );
 
     case 'wing':
-      // Offshore Speedboat Chevron & Wake
+      // F1 Nosecone Silhouette
       return (
         <g>
           <path
-            d="M32 13 L48 39 L32 33 L16 39 Z"
+            d="M32 12 L38 26 L50 38 L50 45 L32 40 L14 45 L14 38 L26 26 Z"
             fill={primary}
             stroke={secondary}
-            strokeWidth="2"
+            strokeWidth="1.8"
             strokeLinejoin="round"
           />
-          <path
-            d="M32 21 L38 33 L32 30.5 L26 33 Z"
-            fill="#120d24"
-            opacity="0.7"
-          />
-          <path
-            d="M16 45 L32 39 L48 45"
-            stroke={secondary}
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
+          <rect x="29.5" y="25" width="5" height="12" rx="2" fill="#0b0c10" opacity="0.78" />
         </g>
       );
 
     case 'nova':
-      // Iconic 5-Point GTA Wanted Star
+      // 5-Point FIA Prestige Star
       return (
         <g>
           <path
@@ -185,54 +131,50 @@ function renderViceEmblemSvg(emblem: ClubEmblemId, primary: string, secondary: s
       );
 
     case 'citadel':
-      // Art Deco Ocean Drive Skyline
+      // Starting Lights Pit Gantry
       return (
         <g>
-          <rect x="15" y="29" width="9" height="19" rx="1" fill={secondary} />
-          <rect x="40" y="25" width="9" height="23" rx="1" fill={secondary} />
-          <rect x="25" y="18" width="14" height="30" rx="1.5" fill={primary} />
-          <polygon points="28,18 32,12 36,18" fill={primary} />
           <path
-            d="M29 24 H35 M29 29 H35 M29 34 H35 M29 39 H35"
-            stroke="#120d24"
-            strokeWidth="2"
+            d="M15 47 V20 H49 V47"
+            fill="none"
+            stroke={secondary}
+            strokeWidth="3.2"
             strokeLinecap="round"
+            strokeLinejoin="round"
           />
+          <rect x="19" y="24" width="26" height="10" rx="1.5" fill="#0b0c10" stroke={secondary} strokeWidth="1.2" />
+          <circle cx="24" cy="29" r="2.7" fill={primary} />
+          <circle cx="32" cy="29" r="2.7" fill={primary} />
+          <circle cx="40" cy="29" r="2.7" fill={primary} />
+          <line x1="21" y1="42" x2="43" y2="42" stroke={primary} strokeWidth="2.4" strokeLinecap="round" />
         </g>
       );
 
     case 'trident':
-      // Vice Keys Nautical Anchor
+      // Motorsport Laurel Wreath
       return (
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="32" cy="18" r="4" stroke={primary} strokeWidth="2.8" />
-          <line x1="32" y1="22" x2="32" y2="47" stroke={primary} strokeWidth="3.4" />
-          <line x1="22" y1="27" x2="42" y2="27" stroke={primary} strokeWidth="3" />
-          <path d="M17 36 C19 45 25 49 32 49 C39 49 45 45 47 36" stroke={secondary} strokeWidth="3.4" />
-          <polygon points="15,35 20,33 19,39" fill={secondary} />
-          <polygon points="49,35 44,33 45,39" fill={secondary} />
+          <path d="M27 46 C18 42 15 31 19 20 C21 16 24 14 27 13" stroke={primary} strokeWidth="3.4" />
+          <path d="M37 46 C46 42 49 31 45 20 C43 16 40 14 37 13" stroke={primary} strokeWidth="3.4" />
+          <path d="M27 46 L32 49 L37 46" stroke={secondary} strokeWidth="2.8" />
+          <polygon points="32,20 35,28 43,29 37,34 38.5,42 32,38 25.5,42 27,34 21,29 29,28" fill={secondary} stroke="none" />
         </g>
       );
 
     case 'crest':
     default:
-      // Faceted Heist Diamond
+      // Racing Split Diamond Crest
       return (
         <g>
           <polygon
-            points="21,17 43,17 51,28 32,49 13,28"
+            points="32,12 50,32 32,52 14,32"
             fill={primary}
             stroke={secondary}
             strokeWidth="2.2"
             strokeLinejoin="round"
           />
-          <path
-            d="M14 28 H50 M26 17 L23 28 L32 48 L41 28 L38 17"
-            stroke={secondary}
-            strokeWidth="1.6"
-            fill="none"
-            opacity="0.9"
-          />
+          <line x1="20" y1="32" x2="44" y2="32" stroke={secondary} strokeWidth="2.4" strokeLinecap="round" />
+          <polygon points="32,21 39,32 32,43 25,32" fill="#0b0c10" opacity="0.4" />
         </g>
       );
   }
@@ -243,15 +185,15 @@ function getLogoSilhouetteFilter(
   highlighted: boolean
 ): string {
   if (highlighted) {
-    return 'drop-shadow(0 0 2px rgba(255, 255, 255, 0.92)) drop-shadow(0 0 9px rgba(248, 224, 255, 0.72)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6))';
+    return 'drop-shadow(0 0 2px rgba(255, 255, 255, 0.94)) drop-shadow(0 0 9px rgba(255, 255, 255, 0.65)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65))';
   }
   if (tier === 'dark') {
-    return 'drop-shadow(0 0 1.4px rgba(255, 255, 255, 0.68)) drop-shadow(0 0 5.5px rgba(246, 226, 255, 0.42)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.52))';
+    return 'drop-shadow(0 0 1.4px rgba(255, 255, 255, 0.72)) drop-shadow(0 0 5.5px rgba(255, 255, 255, 0.42)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.56))';
   }
   if (tier === 'mid') {
-    return 'drop-shadow(0 0 3px rgba(255, 255, 255, 0.24)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.48))';
+    return 'drop-shadow(0 0 3px rgba(255, 255, 255, 0.26)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.52))';
   }
-  return 'drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5))';
+  return 'drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55))';
 }
 
 export const ClubCrest: React.FC<ClubCrestProps> = ({
@@ -335,7 +277,7 @@ export const ClubCrest: React.FC<ClubCrestProps> = ({
     );
   }
 
-  const gradId = `vc-crest-${name.replace(/[^a-zA-Z0-9]/g, '')}-${displaySize}`;
+  const gradId = `fia-crest-${name.replace(/[^a-zA-Z0-9]/g, '')}-${displaySize}`;
 
   return (
     <svg
@@ -348,17 +290,17 @@ export const ClubCrest: React.FC<ClubCrestProps> = ({
       aria-hidden="true"
       style={{
         filter: highlighted
-          ? 'drop-shadow(0 0 2px rgba(255, 255, 255, 0.92)) drop-shadow(0 0 9px rgba(248, 224, 255, 0.72)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6))'
-          : `drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 4px ${meta.primaryColor}45)`,
+          ? 'drop-shadow(0 0 2px rgba(255, 255, 255, 0.94)) drop-shadow(0 0 9px rgba(255, 255, 255, 0.65)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65))'
+          : `drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 4px ${meta.primaryColor}45)`,
       }}
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#322359" />
-          <stop offset="100%" stopColor="#140f29" />
+          <stop offset="0%" stopColor="#232836" />
+          <stop offset="100%" stopColor="#0b0c10" />
         </linearGradient>
       </defs>
-      {/* Modern Vice City Football Shield (replaces legacy Star Wars hexagon) */}
+      {/* Crisp Carbon Racing Shield */}
       <path
         d="M32 3 C45 3 53 6.5 57 12 L56 34 C54 47 45 56 32 61 C19 56 10 47 8 34 L7 12 C11 6.5 19 3 32 3 Z"
         fill={`url(#${gradId})`}
@@ -371,9 +313,9 @@ export const ClubCrest: React.FC<ClubCrestProps> = ({
         fill="none"
         stroke={meta.secondaryColor}
         strokeWidth="1"
-        opacity="0.4"
+        opacity="0.38"
       />
-      {renderViceEmblemSvg(meta.emblem, meta.primaryColor, meta.secondaryColor)}
+      {renderMotorsportEmblemSvg(meta.emblem, meta.primaryColor, meta.secondaryColor)}
     </svg>
   );
 };

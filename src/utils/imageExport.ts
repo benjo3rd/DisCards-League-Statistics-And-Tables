@@ -52,108 +52,108 @@ export interface StarWarsPalette {
 }
 
 /**
- * Exact 1:1 GTA 6 Menu Design System palettes matching src/index.css & StarbridgeBackdrop.tsx
- * across all three moods: Vice Plum (republic), Ocean Night (holonet), Sunset Dusk (empire).
+ * F1 Broadcast Carbon & Scarlet Design System palettes matching src/index.css & StarbridgeBackdrop.tsx
+ * across all three moods: Carbon Scarlet (republic), Night Circuit (holonet), Silverstone Slate (empire).
  */
 export const STAR_WARS_PALETTES: Record<StarWarsTheme, StarWarsPalette> = {
   republic: {
-    bg: '#36194a',
-    bgDeep: '#241033',
-    bgStops: ['#321847', '#4b215e', '#6b2e74', '#7d367d'],
-    bgAngleDeg: 128,
-    radialTopRight: 'rgba(154, 68, 139, 0.62)',
-    radialBottomLeft: 'rgba(34, 14, 52, 0.74)',
-    palmDark: 'rgba(26, 9, 42, 0.36)',
-    palmSoft: 'rgba(26, 9, 42, 0.22)',
-    headerBg: 'rgba(44, 20, 62, 0.78)',
-    footerBg: 'rgba(28, 12, 41, 0.55)',
-    panel: 'rgba(34, 16, 48, 0.56)',
-    panelAlt: 'rgba(42, 20, 58, 0.72)',
-    border: 'rgba(255, 255, 255, 0.16)',
-    borderStrong: 'rgba(255, 255, 255, 0.36)',
-    primary: '#ffffff',
-    holo: '#f0abfc',
+    bg: '#0b0c10',
+    bgDeep: '#07080b',
+    bgStops: ['#0b0c10', '#101218', '#141720', '#1a1116'],
+    bgAngleDeg: 130,
+    radialTopRight: 'rgba(225, 6, 0, 0.24)',
+    radialBottomLeft: 'rgba(7, 8, 12, 0.85)',
+    palmDark: 'rgba(225, 6, 0, 0.16)',
+    palmSoft: 'rgba(255, 255, 255, 0.05)',
+    headerBg: 'rgba(13, 15, 21, 0.90)',
+    footerBg: 'rgba(10, 12, 17, 0.86)',
+    panel: 'rgba(17, 19, 26, 0.82)',
+    panelAlt: 'rgba(23, 26, 35, 0.92)',
+    border: 'rgba(255, 255, 255, 0.12)',
+    borderStrong: 'rgba(225, 6, 0, 0.45)',
+    primary: '#e10600',
+    holo: '#f5c542',
     bright: '#ffffff',
     num: '#ffffff',
-    muted: 'rgba(255, 255, 255, 0.66)',
-    dim: 'rgba(255, 255, 255, 0.08)',
-    promo: '#5ef2b3',
-    danger: '#ff6b8b',
-    glow: 'rgba(255, 255, 255, 0.18)',
-    holoGlow: 'rgba(255, 255, 255, 0.24)',
-    gold: '#fbbf24',
+    muted: 'rgba(226, 232, 240, 0.64)',
+    dim: 'rgba(255, 255, 255, 0.07)',
+    promo: '#00d285',
+    danger: '#ff453a',
+    glow: 'rgba(225, 6, 0, 0.25)',
+    holoGlow: 'rgba(245, 197, 66, 0.22)',
+    gold: '#f5c542',
     silver: '#ffffff',
-    bronze: '#f3d5ff',
-    onPrimary: '#1c0d29',
-    gridMajor: 'rgba(255, 255, 255, 0.12)',
-    gridMinor: 'rgba(255, 255, 255, 0.07)',
-    padRgb: [50, 24, 71],
+    bronze: '#d6a468',
+    onPrimary: '#0b0c10',
+    gridMajor: 'rgba(255, 255, 255, 0.10)',
+    gridMinor: 'rgba(255, 255, 255, 0.05)',
+    padRgb: [11, 12, 16],
   },
   holonet: {
-    bg: '#17183a',
-    bgDeep: '#0f1028',
-    bgStops: ['#131433', '#1f204e', '#2f2868', '#3a3077'],
+    bg: '#090d14',
+    bgDeep: '#06090f',
+    bgStops: ['#080c13', '#0e1420', '#121a29', '#161f32'],
     bgAngleDeg: 132,
-    radialTopRight: 'rgba(72, 66, 152, 0.56)',
-    radialBottomLeft: 'rgba(12, 14, 38, 0.78)',
-    palmDark: 'rgba(10, 10, 32, 0.44)',
-    palmSoft: 'rgba(10, 10, 32, 0.28)',
-    headerBg: 'rgba(20, 21, 50, 0.80)',
-    footerBg: 'rgba(14, 15, 36, 0.58)',
-    panel: 'rgba(18, 20, 46, 0.62)',
-    panelAlt: 'rgba(24, 27, 60, 0.78)',
-    border: 'rgba(255, 255, 255, 0.15)',
-    borderStrong: 'rgba(255, 255, 255, 0.34)',
-    primary: '#ffffff',
-    holo: '#7dd3fc',
+    radialTopRight: 'rgba(56, 189, 248, 0.22)',
+    radialBottomLeft: 'rgba(5, 8, 15, 0.86)',
+    palmDark: 'rgba(56, 189, 248, 0.14)',
+    palmSoft: 'rgba(255, 255, 255, 0.05)',
+    headerBg: 'rgba(11, 16, 26, 0.90)',
+    footerBg: 'rgba(8, 12, 20, 0.86)',
+    panel: 'rgba(15, 21, 33, 0.82)',
+    panelAlt: 'rgba(21, 29, 45, 0.92)',
+    border: 'rgba(255, 255, 255, 0.12)',
+    borderStrong: 'rgba(56, 189, 248, 0.42)',
+    primary: '#38bdf8',
+    holo: '#f5c542',
     bright: '#ffffff',
     num: '#ffffff',
-    muted: 'rgba(226, 236, 255, 0.66)',
-    dim: 'rgba(255, 255, 255, 0.08)',
-    promo: '#5ef2b3',
-    danger: '#ff6b8b',
-    glow: 'rgba(125, 211, 252, 0.20)',
-    holoGlow: 'rgba(125, 211, 252, 0.25)',
-    gold: '#fbbf24',
+    muted: 'rgba(214, 226, 245, 0.65)',
+    dim: 'rgba(255, 255, 255, 0.07)',
+    promo: '#00d285',
+    danger: '#ff453a',
+    glow: 'rgba(56, 189, 248, 0.22)',
+    holoGlow: 'rgba(245, 197, 66, 0.22)',
+    gold: '#f5c542',
     silver: '#ffffff',
-    bronze: '#bae6fd',
-    onPrimary: '#11132e',
-    gridMajor: 'rgba(255, 255, 255, 0.12)',
-    gridMinor: 'rgba(255, 255, 255, 0.07)',
-    padRgb: [19, 20, 51],
+    bronze: '#93c5fd',
+    onPrimary: '#080c13',
+    gridMajor: 'rgba(255, 255, 255, 0.10)',
+    gridMinor: 'rgba(255, 255, 255, 0.05)',
+    padRgb: [9, 13, 20],
   },
   empire: {
-    bg: '#3b1730',
-    bgDeep: '#260d1f',
-    bgStops: ['#2b1224', '#4a1c38', '#6a2847', '#7d3250'],
+    bg: '#101215',
+    bgDeep: '#0a0c0e',
+    bgStops: ['#101215', '#171a20', '#1e222a', '#242831'],
     bgAngleDeg: 132,
-    radialTopRight: 'rgba(168, 72, 98, 0.56)',
-    radialBottomLeft: 'rgba(36, 11, 28, 0.78)',
-    palmDark: 'rgba(26, 8, 22, 0.42)',
-    palmSoft: 'rgba(26, 8, 22, 0.26)',
-    headerBg: 'rgba(48, 18, 38, 0.80)',
-    footerBg: 'rgba(32, 11, 26, 0.56)',
-    panel: 'rgba(42, 16, 34, 0.58)',
-    panelAlt: 'rgba(54, 21, 44, 0.74)',
-    border: 'rgba(255, 255, 255, 0.16)',
-    borderStrong: 'rgba(255, 255, 255, 0.36)',
-    primary: '#ffffff',
-    holo: '#fcd34d',
+    radialTopRight: 'rgba(245, 197, 66, 0.18)',
+    radialBottomLeft: 'rgba(9, 11, 14, 0.86)',
+    palmDark: 'rgba(245, 197, 66, 0.14)',
+    palmSoft: 'rgba(255, 255, 255, 0.05)',
+    headerBg: 'rgba(18, 20, 25, 0.90)',
+    footerBg: 'rgba(13, 15, 19, 0.86)',
+    panel: 'rgba(23, 26, 32, 0.84)',
+    panelAlt: 'rgba(30, 34, 42, 0.94)',
+    border: 'rgba(255, 255, 255, 0.12)',
+    borderStrong: 'rgba(245, 197, 66, 0.40)',
+    primary: '#f5c542',
+    holo: '#e2e8f0',
     bright: '#ffffff',
     num: '#ffffff',
-    muted: 'rgba(255, 236, 224, 0.68)',
-    dim: 'rgba(255, 255, 255, 0.08)',
-    promo: '#5ef2b3',
-    danger: '#ff6b7e',
-    glow: 'rgba(252, 211, 77, 0.20)',
-    holoGlow: 'rgba(252, 211, 77, 0.25)',
-    gold: '#fbbf24',
+    muted: 'rgba(226, 232, 240, 0.65)',
+    dim: 'rgba(255, 255, 255, 0.07)',
+    promo: '#00d285',
+    danger: '#ff453a',
+    glow: 'rgba(245, 197, 66, 0.20)',
+    holoGlow: 'rgba(226, 232, 240, 0.20)',
+    gold: '#f5c542',
     silver: '#ffffff',
-    bronze: '#fde68a',
-    onPrimary: '#260d1f',
-    gridMajor: 'rgba(255, 255, 255, 0.12)',
-    gridMinor: 'rgba(255, 255, 255, 0.07)',
-    padRgb: [43, 18, 36],
+    bronze: '#e5c17d',
+    onPrimary: '#101215',
+    gridMajor: 'rgba(255, 255, 255, 0.10)',
+    gridMinor: 'rgba(255, 255, 255, 0.05)',
+    padRgb: [16, 18, 21],
   },
 };
 
@@ -319,32 +319,26 @@ export function drawViceCityBackground(
   ctx.fillStyle = bottomLeft;
   ctx.fillRect(0, 0, w, h);
 
-  // 4. Exact bottom-right 3-palm tropical silhouette cluster
-  const palms = getPalmPath2Ds();
-  if (palms) {
-    ctx.save();
-    const scale = Math.min(w * 0.44 / 560, h * 0.52 / 360);
-    const palmW = 560 * scale;
-    const palmH = 360 * scale;
-    ctx.translate(w - palmW + 6, h - palmH + 4);
-    ctx.scale(scale, scale);
-
-    ctx.fillStyle = c.palmSoft;
-    for (const p of palms.soft) {
-      ctx.fill(p);
-    }
-
-    ctx.fillStyle = c.palmDark;
-    for (const p of palms.dark) {
-      ctx.fill(p);
-    }
-    for (const [px, py, pr] of PALM_COCONUTS) {
-      ctx.beginPath();
-      ctx.arc(px, py, pr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+  // 4. Subtle F1 carbon diagonal speed-lines & apex kerb corner accents
+  ctx.save();
+  ctx.strokeStyle = c.palmSoft;
+  ctx.lineWidth = 1;
+  for (let i = -2; i < 6; i++) {
+    const startX = w - 260 + i * 36;
+    ctx.beginPath();
+    ctx.moveTo(startX, h);
+    ctx.lineTo(startX + 180, h - 220);
+    ctx.stroke();
   }
+  ctx.fillStyle = c.palmDark;
+  ctx.beginPath();
+  ctx.moveTo(w - 140, h);
+  ctx.lineTo(w, h - 140);
+  ctx.lineTo(w, h - 122);
+  ctx.lineTo(w - 122, h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 export function drawWantedStarsCanvas(
@@ -442,10 +436,10 @@ function drawBarRaceFrameFast(
   const panelH = h - panelY - footerH - 14;
   const panelHeaderH = 38;
 
-  // Dynamic Top Bar: Active solid-white GTA 6 SZN badge + metric label
+  // Dynamic Top Bar: Active FIA Scarlet / Theme Accent SZN badge + metric label
   ctx.save();
   const sznText = `SZN ${seasonNumber}`;
-  ctx.font = '700 17px "Barlow Condensed", sans-serif';
+  ctx.font = '700 17px "Titillium Web", sans-serif';
   const sznTextW = ctx.measureText(sznText).width;
   const badgeW = Math.max(76, sznTextW + 26);
   const badgeH = 28;
@@ -463,7 +457,7 @@ function drawBarRaceFrameFast(
 
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-  ctx.font = '700 14px "Barlow Condensed", sans-serif';
+  ctx.font = '700 14px "Titillium Web", sans-serif';
   ctx.fillText(metricLabel.toUpperCase(), badgeX - 16, topBarH / 2 + 0.5);
 
   // Dynamic Panel Header Left Copy
@@ -499,7 +493,7 @@ function drawBarRaceFrameFast(
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-  ctx.font = '700 102px "Barlow Condensed", sans-serif';
+  ctx.font = '700 102px "Titillium Web", sans-serif';
   ctx.fillText(`S${seasonNumber}`, panelX + panelW - 24, stageBottom - 12);
   ctx.restore();
 
@@ -577,7 +571,7 @@ function drawBarRaceFrameFast(
     ctx.textBaseline = 'middle';
     const valStr = isCurrency ? formatMoneyGained(item.val) : formatCoef(item.val);
     if (isCurrency) {
-      ctx.font = '700 21px "Barlow Condensed", sans-serif';
+      ctx.font = '700 21px "Titillium Web", sans-serif';
       ctx.shadowColor = 'rgba(16, 6, 26, 0.55)';
       ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 2;
@@ -619,18 +613,20 @@ function buildBarRaceStaticBackdrop(
 
   drawViceCityBackground(ctx, w, h, theme);
 
-  // Top Bar Shell
+  // Top Bar Shell + FIA Scarlet racing hairline
   const topBarH = 52;
   ctx.fillStyle = c.headerBg;
   ctx.fillRect(0, 0, w, topBarH);
+  ctx.fillStyle = c.primary;
+  ctx.fillRect(0, 0, w, 2);
   ctx.fillStyle = c.border;
   ctx.fillRect(0, topBarH - 1, w, 1);
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 22px "Barlow Condensed", sans-serif';
-  const brandTitle = 'VICE CITY ARCHIVES';
+  ctx.font = '700 20px "Titillium Web", sans-serif';
+  const brandTitle = 'FIA MOTORSPORT ARCHIVES';
   ctx.fillText(brandTitle, 28, topBarH / 2 + 0.5);
   const brandW = ctx.measureText(brandTitle).width;
 
@@ -672,7 +668,7 @@ function buildBarRaceStaticBackdrop(
   ctx.fillStyle = c.muted;
   ctx.font = '600 11px "JetBrains Mono", monospace';
   ctx.fillText(
-    isCurrency ? 'CUMULATIVE NET WORTH ($)' : 'ALL-TIME CUMULATIVE STANDINGS',
+    isCurrency ? 'CONSTRUCTOR VALUATION ($)' : 'ALL-TIME CUMULATIVE STANDINGS',
     panelX + panelW - 16,
     panelY + panelHeaderH / 2
   );
@@ -719,12 +715,12 @@ function buildBarRaceStaticBackdrop(
   ctx.textAlign = 'left';
   ctx.fillStyle = c.muted;
   ctx.font = '600 10px "JetBrains Mono", monospace';
-  ctx.fillText('VICE CITY ELITE · PORT GELLHORN REGIONAL', 28, footerY + footerH / 2 + 0.5);
+  ctx.fillText('FIA FORMULA ONE · FIA FORMULA TWO', 28, footerY + footerH / 2 + 0.5);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = c.muted;
-  ctx.font = '600 12px "Barlow Condensed", sans-serif';
-  ctx.fillText('OCEAN BEACH, VICE CITY', w - 28, footerY + footerH / 2 + 0.5);
+  ctx.font = '600 11px "Titillium Web", sans-serif';
+  ctx.fillText('FIA TELEMETRY BROADCAST', w - 28, footerY + footerH / 2 + 0.5);
 
   return canvas;
 }
@@ -920,5 +916,5 @@ export async function exportBarRaceGif(
 
   const blob = writer.finish();
   const slug = metric.replace(/_/g, '-');
-  downloadBlob(blob, `vice-city-race-${slug}-s${startSzn + 1}-to-s${endSzn + 1}.gif`);
+  downloadBlob(blob, `fia-motorsport-race-${slug}-s${startSzn + 1}-to-s${endSzn + 1}.gif`);
 }

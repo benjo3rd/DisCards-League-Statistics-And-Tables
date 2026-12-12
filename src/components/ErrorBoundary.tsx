@@ -44,7 +44,7 @@ export class ErrorBoundary extends React.Component<
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="sw-panel-elevated max-w-lg w-full p-6 space-y-4">
           <h1 className="font-display text-2xl uppercase tracking-wider text-white">
-            Vice City Archives Interrupted
+            FIA Motorsport Archives Interrupted
           </h1>
           <p className="font-mono-tech text-xs leading-relaxed" style={{ color: 'var(--sw-muted)' }}>
             {readable}

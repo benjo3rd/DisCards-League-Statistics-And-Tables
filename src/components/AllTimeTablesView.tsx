@@ -195,10 +195,10 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
 
   const divisionLabel =
     division === 'premier'
-      ? 'Vice City Elite Division'
+      ? 'FIA Formula One World Championship'
       : division === 'championship'
-      ? 'Port Gellhorn Regional Division'
-      : 'Combined Leonida Pyramid';
+      ? 'FIA Formula Two Championship'
+      : 'Combined FIA Ladder';
 
   return (
     <div className="space-y-5">
@@ -211,12 +211,12 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
               isMobile ? 'grid grid-cols-3 w-full' : 'inline-flex items-center'
             } bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15`}
             role="group"
-            aria-label="Division filter"
+            aria-label="Championship tier filter"
           >
             {(
               [
-                { id: 'premier', label: isMobile ? 'VC Elite' : 'Vice City Elite' },
-                { id: 'championship', label: isMobile ? 'Gellhorn' : 'Port Gellhorn Reg.' },
+                { id: 'premier', label: isMobile ? 'F1 World' : 'FIA Formula One' },
+                { id: 'championship', label: isMobile ? 'F2 Champ' : 'FIA Formula Two' },
                 { id: 'combined', label: 'Combined' },
               ] as const
             ).map((opt) => {
@@ -277,7 +277,7 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
 
         <div className={isMobile ? 'space-y-2' : 'flex flex-wrap items-center gap-3 w-full lg:w-auto justify-between lg:justify-end'}>
           <div className="font-mono-tech text-[11px] sm:text-xs flex flex-wrap items-center gap-x-2 gap-y-0.5" style={{ color: 'var(--sw-muted)' }}>
-            <span>{computed.rows.length} Clubs</span>
+            <span>{computed.rows.length} Constructors</span>
             <span aria-hidden="true">·</span>
             <span>{computed.loggedLeagueSeasons} Seasons</span>
             <span aria-hidden="true">·</span>
@@ -294,7 +294,7 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search club..."
+                placeholder="Search constructor..."
                 className={`sw-input w-full pl-8 pr-8 ${isMobile ? 'py-2' : 'py-1.5'} text-xs font-mono-tech`}
               />
               {searchQuery && (
@@ -359,8 +359,8 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
           </p>
           <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--sw-muted)' }}>
             {sourceMode === 'fulltables'
-              ? 'Import or save season tables in Full Tables / OCR, or switch to All Logged Data to aggregate from your Top 3 and Promotion/Relegation logs.'
-              : 'Enter league finishes in Vice City Elite, Port Gellhorn Regional, or Full Tables / OCR to generate the all-time standings table and finish trajectory chart.'}
+              ? 'Import or save season tables in Full Tables / OCR, or switch to All Logged Data to aggregate from your Top 3 and Promotion/Drop Zone logs.'
+              : 'Enter championship finishes in FIA Formula One, FIA Formula Two, or Full Tables / OCR to generate the all-time standings table and finish trajectory chart.'}
           </p>
           {sourceMode === 'fulltables' && (
             <button
@@ -513,8 +513,8 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                             Best {formatOrdinal(row.bestPos)}
                             {division === 'combined'
                               ? row.bestTier === 'premier'
-                                ? ' Elite'
-                                : ' Gell'
+                                ? ' F1'
+                                : ' F2'
                               : ''}
                           </span>
                         </>
@@ -531,8 +531,8 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                   className="sw-btn w-full py-2.5 text-xs font-mono-tech"
                 >
                   {showAll
-                    ? 'Show Top 15 Clubs'
-                    : `Show All ${filteredAndSortedRows.length} Clubs`}
+                    ? 'Show Top 15 Constructors'
+                    : `Show All ${filteredAndSortedRows.length} Constructors`}
                 </button>
               )}
             </div>
@@ -545,13 +545,13 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                 >
                   <span className="font-bold uppercase tracking-wider text-white truncate">
                     {division === 'premier'
-                      ? 'Vice City Elite · All-Time'
+                      ? 'FIA Formula One · All-Time'
                       : division === 'championship'
-                      ? 'Port Gellhorn · All-Time'
-                      : 'Combined Divisions · All-Time'}
+                      ? 'FIA Formula Two · All-Time'
+                      : 'Combined FIA Ladder · All-Time'}
                   </span>
                   <span style={{ color: 'var(--sw-muted)' }} className="shrink-0">
-                    {visibleRows.length} Clubs
+                    {visibleRows.length} Constructors
                   </span>
                 </div>
               )}
@@ -576,7 +576,7 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                       className={`py-3 ${compactTables ? 'px-2' : 'px-3 min-w-[230px]'} text-left text-xs font-bold`}
                       style={{ color: 'var(--sw-bright)' }}
                     >
-                      <span className={compactTables ? '' : 'inline-block pl-[36px]'}>CLUB</span>
+                      <span className={compactTables ? '' : 'inline-block pl-[36px]'}>CONSTRUCTOR</span>
                     </th>
                     {!compactTables && (
                       <th
@@ -758,8 +758,8 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                                 {formatOrdinal(row.bestPos)}
                                 {division === 'combined'
                                   ? row.bestTier === 'premier'
-                                    ? ' · Elite'
-                                    : ' · Gellhorn'
+                                    ? ' · F1'
+                                    : ' · F2'
                                   : ''}
                               </span>
                             ) : (
@@ -780,7 +780,7 @@ export const AllTimeTablesView: React.FC<AllTimeTablesViewProps> = ({
                 style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
               >
                 <span style={{ color: 'var(--sw-muted)' }}>
-                  Showing {visibleRows.length} of {filteredAndSortedRows.length} clubs
+                  Showing {visibleRows.length} of {filteredAndSortedRows.length} constructors
                 </span>
                 <button
                   type="button"

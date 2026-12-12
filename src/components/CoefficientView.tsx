@@ -39,24 +39,24 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
           <span className="font-bold" style={{ color: 'var(--sw-promo)' }}>
             PAYOUTS:
           </span>
-          <span className="sw-num">HEIST +$6M</span>
+          <span className="sw-num">WDC TROPHY +$6M</span>
           <span style={{ color: 'var(--sw-muted)' }}>·</span>
-          <span className="sw-num">VC ELITE +$5M</span>
+          <span className="sw-num">F1 WORLD +$5M</span>
           <span style={{ color: 'var(--sw-muted)' }}>·</span>
-          <span className="sw-num">SPRUNK +$3M</span>
+          <span className="sw-num">24H LE MANS +$3M</span>
           <span style={{ color: 'var(--sw-muted)' }}>·</span>
-          <span className="sw-num">HEIST 2ND +$2M</span>
+          <span className="sw-num">WDC 2ND +$2M</span>
           <span style={{ color: 'var(--sw-muted)' }}>·</span>
-          <span className="sw-num">GELLHORN / ELITE 2ND +$1M</span>
+          <span className="sw-num">F2 / F1 2ND +$1M</span>
           <span style={{ color: 'var(--sw-muted)' }}>·</span>
-          <span className="sw-num">SPRUNK 2ND +$500K</span>
+          <span className="sw-num">LE MANS 2ND +$500K</span>
         </div>
 
         {rankings.length > 10 && (
           <div className={isMobile ? 'flex items-center justify-between gap-2 pt-1 border-t border-white/10' : 'flex items-center gap-2 flex-wrap'}>
             {isMobile && (
               <span className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
-                Showing {mobileRows.length} of {rankings.length} clubs
+                Showing {mobileRows.length} of {rankings.length} constructors
               </span>
             )}
             <button
@@ -73,7 +73,7 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
       {isMobile ? (
         mobileRows.length === 0 ? (
           <div className="sw-panel p-8 text-center text-xs font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
-            No prize money earnings logged yet.
+            No constructor prize earnings logged yet.
           </div>
         ) : (
           <div className="space-y-2">
@@ -82,10 +82,10 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
               const pct = Math.max(4, Math.round((team.coefficient / maxCoef) * 100));
               const stars = getWantedStars(team.coefficient);
               const honors: string[] = [];
-              if (team.ucl > 0) honors.push(`HST ${team.ucl}`);
-              if (team.premier > 0) honors.push(`ELT ${team.premier}`);
-              if (team.cup > 0) honors.push(`SPK ${team.cup}`);
-              if (team.champ > 0) honors.push(`GEL ${team.champ}`);
+              if (team.ucl > 0) honors.push(`WDC ${team.ucl}`);
+              if (team.premier > 0) honors.push(`F1 ${team.premier}`);
+              if (team.cup > 0) honors.push(`LM ${team.cup}`);
+              if (team.champ > 0) honors.push(`F2 ${team.champ}`);
               const runnersUp = team.ucl2nd + team.prem2nd;
               if (runnersUp > 0) honors.push(`2ND ${runnersUp}`);
 
@@ -151,7 +151,7 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
               style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
             >
               <span className="font-bold uppercase tracking-wider text-white">
-                Vice City · Club Net Worth
+                FIA Motorsport · Constructor Valuation
               </span>
               <span style={{ color: 'var(--sw-muted)' }}>
                 {showAll ? `All ${rankings.length}` : 'Top 10'}
@@ -174,17 +174,17 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
                     #
                   </th>
                   <th className="py-2 px-2 text-left" style={{ color: 'var(--sw-bright)' }}>
-                    CLUB
+                    CONSTRUCTOR
                   </th>
-                  <th className="py-2 px-1.5 text-center">HST</th>
-                  <th className="py-2 px-1.5 text-center">ELT</th>
-                  <th className="py-2 px-1.5 text-center">SPK</th>
-                  <th className="py-2 px-1.5 text-center">GEL</th>
+                  <th className="py-2 px-1.5 text-center">WDC</th>
+                  <th className="py-2 px-1.5 text-center">F1</th>
+                  <th className="py-2 px-1.5 text-center">LM</th>
+                  <th className="py-2 px-1.5 text-center">F2</th>
                   <th className="py-2 px-2 text-center" style={{ color: 'var(--sw-bright)' }}>
-                    INFAMY
+                    PRESTIGE
                   </th>
                   <th className="py-2 px-2.5 text-right" style={{ color: 'var(--sw-promo)' }}>
-                    NET WORTH
+                    VALUATION
                   </th>
                 </tr>
               ) : (
@@ -197,7 +197,7 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
                       POS
                     </th>
                     <th rowSpan={2} className="py-3 px-3 text-left align-bottom min-w-[230px] text-xs font-bold" style={{ color: 'var(--sw-bright)' }}>
-                      <span className="inline-block pl-[34px]">CLUB</span>
+                      <span className="inline-block pl-[34px]">CONSTRUCTOR</span>
                     </th>
                     <th
                       colSpan={4}
@@ -211,7 +211,7 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
                       className="py-2 px-2 text-center text-[11px] font-bold border-r border-[var(--sw-border-strong)]"
                       style={{ color: 'var(--sw-muted)' }}
                     >
-                      MINOR HONORS
+                      FEEDER
                     </th>
                     <th
                       colSpan={2}
@@ -225,23 +225,23 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
                       className="py-3 px-3 text-center align-bottom w-[132px] text-xs font-bold border-r border-[var(--sw-border-strong)]"
                       style={{ color: 'var(--sw-bright)' }}
                     >
-                      INFAMY
+                      PRESTIGE
                     </th>
                     <th
                       rowSpan={2}
                       className="py-3 px-4 text-right align-bottom w-[148px] text-xs font-bold"
                       style={{ color: 'var(--sw-promo)' }}
                     >
-                      NET WORTH
+                      VALUATION
                     </th>
                   </tr>
                   <tr
                     className="border-b border-[var(--sw-border-strong)] text-[11px] font-bold"
                     style={{ backgroundColor: 'var(--sw-surface-elevated)', color: 'var(--sw-muted)' }}
                   >
-                    <th className="py-2 px-2 text-center">HEIST</th>
-                    <th className="py-2 px-2 text-center">ELITE</th>
-                    <th className="py-2 px-2 text-center">SPRUNK</th>
+                    <th className="py-2 px-2 text-center">WDC</th>
+                    <th className="py-2 px-2 text-center">F1</th>
+                    <th className="py-2 px-2 text-center">LE MANS</th>
                     <th
                       className="py-2 px-2 text-center border-r border-[var(--sw-border-strong)]"
                       style={{ color: 'var(--sw-primary)' }}
@@ -249,11 +249,11 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
                       TOTAL
                     </th>
                     <th className="py-2 px-2 text-center border-r border-[var(--sw-border-strong)]">
-                      GELLHORN
+                      F2 CHAMP
                     </th>
-                    <th className="py-2 px-2 text-center">HEIST 2ND</th>
+                    <th className="py-2 px-2 text-center">WDC 2ND</th>
                     <th className="py-2 px-2 text-center border-r border-[var(--sw-border-strong)]">
-                      ELITE 2ND
+                      F1 2ND
                     </th>
                   </tr>
                 </>
@@ -434,8 +434,8 @@ export const CoefficientView: React.FC<CoefficientViewProps> = ({
 
       <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
         {isMobile
-          ? 'Tap any club card to open its full Vice City Club Dossier.'
-          : 'Click any club row to open its full Vice City Club Dossier and season-by-season chronology.'}
+          ? 'Tap any constructor card to open its full Constructor Dossier.'
+          : 'Click any constructor row to open its full Constructor Dossier and season-by-season chronology.'}
       </p>
     </div>
   );

@@ -126,7 +126,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleAdd();
               }}
-              placeholder={isMobile ? 'New club name...' : 'Register new Vice City club...'}
+              placeholder={isMobile ? 'New constructor name...' : 'Register new FIA constructor...'}
               className={`sw-input flex-1 min-w-0 px-3 ${isMobile ? 'py-2' : 'py-1.5'} font-mono-tech text-xs uppercase`}
             />
             <button
@@ -137,7 +137,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
               } text-xs whitespace-nowrap shrink-0`}
             >
               <Plus className="w-3.5 h-3.5" />
-              {isMobile ? 'Add' : 'Add Club'}
+              {isMobile ? 'Add' : 'Add Constructor'}
             </button>
           </div>
         )}
@@ -152,7 +152,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter clubs, players, districts..."
+              placeholder="Filter constructors, drivers, HQs..."
               className={`sw-input w-full pl-8 pr-7 ${isMobile ? 'py-2' : 'py-1.5'} font-mono-tech text-xs`}
             />
             {searchQuery && (
@@ -181,20 +181,20 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
             className="font-mono-tech text-[11px] tabular-nums whitespace-nowrap shrink-0"
             style={{ color: 'var(--sw-muted)' }}
           >
-            {filtered.length}/{clubsData.length} clubs
+            {filtered.length}/{clubsData.length} constructors
           </span>
         )}
       </div>
 
-      {/* Club Registry: Mobile Stacked Cards vs Desktop Table */}
+      {/* Paddock Registry: Mobile Stacked Cards vs Desktop Table */}
       {isMobile ? (
         filtered.length === 0 ? (
           <div className="sw-panel p-8 text-center text-xs font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
             {clubsData.length === 0
               ? canEdit
-                ? 'No clubs registered yet. Add your first club above or scan a standings screenshot in Full Tables / OCR.'
-                : 'No clubs have been registered in the archive yet.'
-              : `No clubs match "${searchQuery}".`}
+                ? 'No constructors registered yet. Add your first constructor above or scan standings in Full Standings.'
+                : 'No constructors have been registered in the archive yet.'
+              : `No constructors match "${searchQuery}".`}
           </div>
         ) : (
           <div className="space-y-2">
@@ -219,7 +219,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleDrawer(club, 'identity')}
-                        title="Customize crest, colors, or district"
+                        title="Customize emblem, livery, or HQ"
                         className="p-0.5 rounded-[2px] hover:bg-white/10 transition-colors shrink-0"
                       >
                         <ClubCrest name={club} clubMeta={clubMeta} size={32} />
@@ -278,7 +278,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Squad Roster Line */}
+                  {/* Driver Lineup Row */}
                   <div className="pt-2 border-t border-white/10 text-xs">
                     {canEdit ? (
                       <button
@@ -287,25 +287,25 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                         className="w-full text-left flex items-baseline gap-2 min-w-0"
                       >
                         <span className="text-[10px] font-bold uppercase tracking-wider text-white/80 shrink-0 tabular-nums">
-                          Squad {filledPlayers.length}/5
+                          Drivers {filledPlayers.length}/5
                         </span>
                         <span
                           className="text-[11px] truncate flex-1"
                           style={{ color: filledPlayers.length > 0 ? 'var(--sw-muted)' : 'rgba(255,255,255,0.4)' }}
                         >
-                          {filledPlayers.length > 0 ? filledPlayers.join(', ') : '+ Tap to add players'}
+                          {filledPlayers.length > 0 ? filledPlayers.join(', ') : '+ Tap to add drivers'}
                         </span>
                       </button>
                     ) : (
                       <div className="flex items-baseline gap-2 min-w-0">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-white/80 shrink-0 tabular-nums">
-                          Squad {filledPlayers.length}/5
+                          Drivers {filledPlayers.length}/5
                         </span>
                         <span
                           className="text-[11px] flex-1 break-words"
                           style={{ color: filledPlayers.length > 0 ? 'var(--sw-muted)' : 'rgba(255,255,255,0.35)' }}
                         >
-                          {filledPlayers.length > 0 ? filledPlayers.join(', ') : 'No roster logged'}
+                          {filledPlayers.length > 0 ? filledPlayers.join(', ') : 'No driver lineup logged'}
                         </span>
                       </div>
                     )}
@@ -322,7 +322,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                         }`}
                       >
                         <Users className="w-3 h-3 shrink-0" />
-                        <span>Roster</span>
+                        <span>Drivers</span>
                       </button>
                       <button
                         type="button"
@@ -332,7 +332,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                         }`}
                       >
                         <Palette className="w-3 h-3 shrink-0" />
-                        <span>Crest</span>
+                        <span>Livery</span>
                       </button>
                       <button
                         type="button"
@@ -355,15 +355,15 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                     </div>
                   )}
 
-                  {/* Mobile Inline Roster Editor */}
+                  {/* Mobile Inline Driver Lineup Editor */}
                   {isEditingRoster && (
                     <div
                       className="p-2.5 rounded-[2px] border border-white/15 space-y-2"
-                      style={{ backgroundColor: 'rgba(12, 5, 22, 0.48)' }}
+                      style={{ backgroundColor: 'rgba(10, 12, 18, 0.62)' }}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-display text-xs uppercase text-white">
-                          Squad Roster (5 Slots)
+                          Driver Lineup (5 Slots)
                         </span>
                         <button
                           type="button"
@@ -381,7 +381,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                             type="text"
                             value={roster[kIdx] ?? ''}
                             onChange={(e) => onUpdateRoster(club, kIdx, e.target.value)}
-                            placeholder={`PLAYER ${kIdx + 1}`}
+                            placeholder={`DRIVER ${kIdx + 1}`}
                             className="sw-input w-full px-2.5 py-2 text-xs uppercase"
                           />
                         ))}
@@ -389,15 +389,15 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                     </div>
                   )}
 
-                  {/* Mobile Inline Crest & Identity Customizer */}
+                  {/* Mobile Inline Emblem & Livery Customizer */}
                   {isEditingIdentity && (
                     <div
                       className="p-2.5 rounded-[2px] border border-white/15 space-y-3"
-                      style={{ backgroundColor: 'rgba(12, 5, 22, 0.48)' }}
+                      style={{ backgroundColor: 'rgba(10, 12, 18, 0.62)' }}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-display text-xs uppercase text-white">
-                          Crest, Colors &amp; District
+                          Emblem, Livery &amp; HQ
                         </span>
                         <button
                           type="button"
@@ -464,7 +464,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                       <div className="space-y-2">
                         <label className="block space-y-1">
                           <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
-                            Built-In Shield Emblem
+                            Built-In Motorsport Emblem
                           </span>
                           <select
                             value={meta.emblem}
@@ -486,7 +486,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
 
                         <label className="block space-y-1">
                           <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
-                            Home Neighborhood
+                            Factory HQ
                           </span>
                           <select
                             value={meta.planet}
@@ -510,7 +510,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
 
                         <label className="block space-y-1">
                           <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
-                            Leonida District
+                            Racing Region
                           </span>
                           <select
                             value={meta.sector}
@@ -595,8 +595,8 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                 style={{ backgroundColor: 'var(--sw-surface-elevated)', color: 'var(--sw-muted)' }}
               >
                 <th className="py-2 px-3 text-left w-10">#</th>
-                <th className="py-2 px-2 text-left">CLUB &amp; DISTRICT</th>
-                <th className={`py-2 px-3 text-left ${canEdit ? 'w-[240px]' : 'w-[300px]'}`}>SQUAD ROSTER</th>
+                <th className="py-2 px-2 text-left">CONSTRUCTOR &amp; HQ</th>
+                <th className={`py-2 px-3 text-left ${canEdit ? 'w-[240px]' : 'w-[300px]'}`}>DRIVER LINEUP</th>
                 {canEdit && <th className="py-2 px-3 text-right w-[290px]">ACTIONS</th>}
               </tr>
             </thead>
@@ -606,9 +606,9 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                   <td colSpan={canEdit ? 4 : 3} className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
                     {clubsData.length === 0
                       ? canEdit
-                        ? 'No clubs registered yet. Add your first club above or scan a standings screenshot in Full Tables / OCR.'
-                        : 'No clubs have been registered in the archive yet.'
-                      : `No clubs match "${searchQuery}".`}
+                        ? 'No constructors registered yet. Add your first constructor above or scan standings in Full Standings.'
+                        : 'No constructors have been registered in the archive yet.'
+                      : `No constructors match "${searchQuery}".`}
                   </td>
                 </tr>
               ) : (
@@ -632,7 +632,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => toggleDrawer(club, 'identity')}
-                                title="Customize crest, colors, or district"
+                                title="Customize emblem, livery, or HQ"
                                 className="p-0.5 rounded-[2px] hover:bg-white/10 transition-colors shrink-0"
                               >
                                 <ClubCrest name={club} clubMeta={clubMeta} size={30} />
@@ -697,7 +697,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                               type="button"
                               onClick={() => toggleDrawer(club, 'roster')}
                               className="w-full text-left group"
-                              title="Click to edit 5-player squad roster"
+                              title="Click to edit 5-driver lineup"
                             >
                               {filledPlayers.length > 0 ? (
                                 <div className="flex items-baseline gap-1.5 min-w-0">
@@ -716,7 +716,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                                   className="text-[11px] group-hover:text-white transition-colors"
                                   style={{ color: 'rgba(255, 255, 255, 0.38)' }}
                                 >
-                                  + Add players (0/5)
+                                  + Add drivers (0/5)
                                 </span>
                               )}
                             </button>
@@ -751,7 +751,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                                 }`}
                               >
                                 <Users className="w-3 h-3" />
-                                Roster
+                                Drivers
                               </button>
                               <button
                                 type="button"
@@ -761,7 +761,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                                 }`}
                               >
                                 <Palette className="w-3 h-3" />
-                                Crest
+                                Livery
                               </button>
                               <button
                                 type="button"
@@ -785,13 +785,13 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                         )}
                       </tr>
 
-                      {/* Collapsible Roster Drawer */}
+                      {/* Collapsible Driver Lineup Drawer */}
                       {isEditingRoster && (
-                        <tr style={{ backgroundColor: 'rgba(12, 5, 22, 0.42)' }}>
+                        <tr style={{ backgroundColor: 'rgba(10, 12, 18, 0.56)' }}>
                           <td colSpan={4} className="px-4 py-3">
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                               <span className="font-display text-xs tracking-wider uppercase text-white">
-                                {club} · Squad Roster (5 Slots)
+                                {club} · Driver Lineup (5 Slots)
                               </span>
                               <button
                                 type="button"
@@ -809,7 +809,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                                   type="text"
                                   value={roster[kIdx] ?? ''}
                                   onChange={(e) => onUpdateRoster(club, kIdx, e.target.value)}
-                                  placeholder={`PLAYER ${kIdx + 1}`}
+                                  placeholder={`DRIVER ${kIdx + 1}`}
                                   className="sw-input w-full px-2.5 py-1.5 text-[11px] text-center uppercase"
                                 />
                               ))}
@@ -818,13 +818,13 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                         </tr>
                       )}
 
-                      {/* Collapsible Crest & Identity Customizer Drawer */}
+                      {/* Collapsible Emblem & Livery Customizer Drawer */}
                       {isEditingIdentity && (
-                        <tr style={{ backgroundColor: 'rgba(12, 5, 22, 0.42)' }}>
+                        <tr style={{ backgroundColor: 'rgba(10, 12, 18, 0.56)' }}>
                           <td colSpan={4} className="px-4 py-3 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-display text-xs tracking-wider uppercase text-white">
-                                {club} · Crest, Colors &amp; District
+                                {club} · Emblem, Livery &amp; HQ
                               </span>
                               <button
                                 type="button"
@@ -907,7 +907,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                                   className="text-[10px] uppercase tracking-wider"
                                   style={{ color: 'var(--sw-muted)' }}
                                 >
-                                  Built-In Shield Emblem
+                                  Built-In Motorsport Emblem
                                 </span>
                                 <select
                                   value={meta.emblem}
@@ -932,7 +932,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                                   className="text-[10px] uppercase tracking-wider"
                                   style={{ color: 'var(--sw-muted)' }}
                                 >
-                                  Home Neighborhood
+                                  Factory HQ
                                 </span>
                                 <select
                                   value={meta.planet}
@@ -961,7 +961,7 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
                                   className="text-[10px] uppercase tracking-wider"
                                   style={{ color: 'var(--sw-muted)' }}
                                 >
-                                  Leonida District
+                                  Racing Region
                                 </span>
                                 <select
                                   value={meta.sector}
@@ -1058,12 +1058,12 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
         <>
           <ConfirmModal
             open={Boolean(renameTarget)}
-            title="Rename Club (Cascade Update)"
-            description={`Renaming "${renameTarget?.oldName ?? ''}" updates every historical record across all 100 seasons, full standings tables, cup finals, club crest metadata, and squad rosters.`}
+            title="Rename Constructor (Cascade Update)"
+            description={`Renaming "${renameTarget?.oldName ?? ''}" updates every historical record across all 100 seasons, full championship standings, trophy finals, livery metadata, and driver lineups.`}
             confirmLabel="Save Name"
             promptMode
             initialValue={renameTarget?.oldName ?? ''}
-            inputPlaceholder="Enter new club name..."
+            inputPlaceholder="Enter new constructor name..."
             onConfirm={(val) => {
               if (renameTarget && val !== undefined) {
                 onRenameClub(renameTarget.index, val);
@@ -1075,9 +1075,9 @@ export const ClubsDatabaseView: React.FC<ClubsDatabaseViewProps> = ({
 
           <ConfirmModal
             open={Boolean(deleteTarget)}
-            title="Delete Club From Registry"
-            description={`Remove "${deleteTarget?.name ?? ''}" and its saved squad roster from the Master Club Registry? Historical season entries will remain intact.`}
-            confirmLabel="Delete Club"
+            title="Delete Constructor From Paddock"
+            description={`Remove "${deleteTarget?.name ?? ''}" and its saved driver lineup from the Paddock Registry? Historical season entries will remain intact.`}
+            confirmLabel="Delete Constructor"
             destructive
             onConfirm={() => {
               if (deleteTarget) {

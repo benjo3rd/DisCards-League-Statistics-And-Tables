@@ -148,7 +148,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {
         id: 'networth',
         group: 'silverware',
-        label: 'Net Worth',
+        label: 'Constructor Valuation',
         valA: nwA,
         valB: nwB,
         displayA: formatMoneyGained(nwA),
@@ -177,7 +177,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {
         id: 'heist',
         group: 'silverware',
-        label: 'Leonida State Heist',
+        label: 'FIA WDC Trophy',
         valA: historyA.uWins,
         valB: historyB.uWins,
         displayA: `${historyA.uWins}`,
@@ -186,7 +186,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {
         id: 'elite',
         group: 'silverware',
-        label: 'Vice City Elite',
+        label: 'FIA Formula One',
         valA: historyA.pWins,
         valB: historyB.pWins,
         displayA: `${historyA.pWins}`,
@@ -195,7 +195,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {
         id: 'sprunk',
         group: 'silverware',
-        label: 'Sprunk Cup',
+        label: '24 Hours of Le Mans',
         valA: historyA.cWins,
         valB: historyB.cWins,
         displayA: `${historyA.cWins}`,
@@ -204,7 +204,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {
         id: 'gellhorn',
         group: 'silverware',
-        label: 'Port Gellhorn Titles',
+        label: 'FIA Formula Two Titles',
         valA: historyA.chWins,
         valB: historyB.chWins,
         displayA: `${historyA.chWins}`,
@@ -222,7 +222,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {
         id: 'eliteSeasons',
         group: 'league',
-        label: 'Elite Seasons',
+        label: 'F1 Seasons',
         valA: eliteRowA?.eliteSeasons ?? historyA.premSeasons,
         valB: eliteRowB?.eliteSeasons ?? historyB.premSeasons,
         displayA: `${eliteRowA?.eliteSeasons ?? historyA.premSeasons}`,
@@ -240,7 +240,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {
         id: 'ppg',
         group: 'league',
-        label: 'Points Per Game',
+        label: 'Points Per Round',
         valA: ppgA,
         valB: ppgB,
         displayA: ppgA !== null ? ppgA.toFixed(2) : '—',
@@ -260,7 +260,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {
         id: 'matches',
         group: 'league',
-        label: 'Matches Logged',
+        label: 'Rounds Logged',
         valA: mpA,
         valB: mpB,
         displayA: `${mpA}`,
@@ -278,7 +278,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {
         id: 'bestElite',
         group: 'league',
-        label: 'Best Elite Finish',
+        label: 'Best F1 Finish',
         valA: bestA,
         valB: bestB,
         displayA: bestA !== null ? formatOrdinal(bestA) : '—',
@@ -289,7 +289,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       {
         id: 'promosRels',
         group: 'league',
-        label: 'Relegations (Fewer Better)',
+        label: 'Drop Zone Finishes (Fewer Better)',
         valA: historyA.rels,
         valB: historyB.rels,
         displayA: `${historyA.rels}`,
@@ -346,10 +346,10 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
     return (
       <div className="sw-panel p-12 text-center space-y-2">
         <p className="font-display text-xl uppercase text-white">
-          Need At Least Two Clubs For Head-to-Head
+          Need At Least Two Constructors For Head-to-Head
         </p>
         <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--sw-muted)' }}>
-          Add at least two clubs or log league/cup results to unlock side-by-side club comparisons, direct cup records, and trajectory overlays.
+          Add at least two constructors or log championship/trophy results to unlock side-by-side constructor comparisons, direct trophy records, and trajectory overlays.
         </p>
       </div>
     );
@@ -573,7 +573,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                   className="font-mono-tech text-[10px] uppercase tracking-wider shrink-0 font-bold"
                   style={{ color: h2h.colorA }}
                 >
-                  Club A
+                  Team A
                 </label>
                 <select
                   id="h2h-club-a"
@@ -619,14 +619,14 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
               type="button"
               onClick={handleSwap}
               className="sw-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0"
-              title="Swap Club A and Club B"
+              title="Swap constructors"
             >
               <ArrowLeftRight className="w-3 h-3" />
               <span>Swap</span>
             </button>
           </div>
 
-          {/* Club B Selector + Crest + Compact Identity */}
+          {/* Constructor B Selector + Crest + Compact Identity */}
           <div
             className={`flex items-center gap-3 min-w-0 ${
               isMobile ? '' : 'md:flex-row-reverse'
@@ -651,7 +651,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                   className="font-mono-tech text-[10px] uppercase tracking-wider shrink-0 font-bold"
                   style={{ color: h2h.colorB }}
                 >
-                  Club B
+                  Team B
                 </label>
                 <select
                   id="h2h-club-b"
@@ -798,16 +798,16 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
       </div>
 
       {/* ===================================================================== */}
-      {/* 2. TROPHY, NET WORTH & LEAGUE STAT COMPARISON (SIDE-BY-SIDE MATRIX)   */}
+      {/* 2. TROPHY, VALUATION & CHAMPIONSHIP COMPARISON                        */}
       {/* ===================================================================== */}
       <div className="sw-panel p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
             <h3 className="font-display text-lg uppercase text-white tracking-wide leading-tight">
-              Trophy, Net Worth &amp; League Stat Comparison
+              Trophy, Valuation &amp; Championship Comparison
             </h3>
             <p className="text-[11px]" style={{ color: 'var(--sw-muted)' }}>
-              Split tug-of-war bars compare each club&apos;s share and exact delta
+              Split tug-of-war bars compare each constructor&apos;s share and exact delta
             </p>
           </div>
 
@@ -820,7 +820,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
               [
                 { id: 'all', label: 'All Stats' },
                 { id: 'silverware', label: 'Silverware & Value' },
-                { id: 'league', label: 'League Record' },
+                { id: 'league', label: 'Championship Record' },
               ] as const
             ).map((opt) => (
               <button
@@ -843,7 +843,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-y-4 lg:gap-y-0 lg:gap-x-6 lg:divide-x lg:divide-white/10">
             {renderStatColumn(silverwareRows, 'Silverware & Value')}
             <div className="lg:pl-6">
-              {renderStatColumn(leagueRows, 'League Record')}
+              {renderStatColumn(leagueRows, 'Championship Record')}
             </div>
           </div>
         ) : (
@@ -852,37 +852,37 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
             statFilter === 'silverware'
               ? 'Silverware & Value'
               : statFilter === 'league'
-              ? 'League Record'
+              ? 'Championship Record'
               : 'Metric · Delta'
           )
         )}
       </div>
 
       {/* ===================================================================== */}
-      {/* 3. DIRECT CUP KNOCKOUT MATCHES & FINALS RECORD                        */}
+      {/* 3. DIRECT TROPHY KNOCKOUT TIES & FINALS RECORD                        */}
       {/* ===================================================================== */}
       <div className="sw-panel p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
             <h3 className="font-display text-lg uppercase text-white tracking-wide flex items-center gap-2 leading-tight">
-              <Swords className="w-4 h-4 text-[#fbbf24]" />
-              Direct Cup Knockout Ties &amp; Finals
+              <Swords className="w-4 h-4 text-[#f5c542]" />
+              Direct Trophy Knockout Ties &amp; Finals
             </h3>
             <p className="text-[11px]" style={{ color: 'var(--sw-muted)' }}>
-              Logged head-to-head ties across Leonida State Heist &amp; Sprunk Cup brackets and finals
+              Logged head-to-head ties across FIA World Drivers&apos; Championship Trophy &amp; The 24 Hours of Le Mans brackets and finals
             </p>
           </div>
 
           <div
             className="inline-flex items-center bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15"
             role="group"
-            aria-label="Filter direct cup meetings by competition"
+            aria-label="Filter direct trophy meetings by competition"
           >
             {(
               [
                 { id: 'all', label: `All (${h2h.cupMeetings.length})` },
-                { id: 'ucl', label: 'State Heist' },
-                { id: 'cup', label: 'Sprunk Cup' },
+                { id: 'ucl', label: 'WDC Trophy' },
+                { id: 'cup', label: '24h Le Mans' },
               ] as const
             ).map((opt) => (
               <button
@@ -906,7 +906,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-2 border-y border-white/10 font-mono-tech tabular-nums text-xs">
             <div>
               <div className="text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
-                Overall Cup H2H
+                Overall Trophy H2H
               </div>
               <div className="mt-0.5 text-sm font-bold text-white">
                 <span style={{ color: h2h.colorA }}>{h2h.cupWinsA}</span> –{' '}
@@ -916,15 +916,15 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
             </div>
             <div>
               <div className="text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
-                Cup Finals H2H
+                Trophy Finals H2H
               </div>
-              <div className="mt-0.5 text-sm font-bold text-[#fbbf24]">
+              <div className="mt-0.5 text-sm font-bold text-[#f5c542]">
                 {h2h.finalsA} – {h2h.finalsB}
               </div>
             </div>
             <div>
               <div className="text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
-                State Heist Ties
+                WDC Trophy Ties
               </div>
               <div className="mt-0.5 text-sm font-bold text-white">
                 {h2h.heistWinsA} – {h2h.heistWinsB}
@@ -932,7 +932,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
             </div>
             <div>
               <div className="text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
-                Sprunk Cup Ties
+                24h Le Mans Ties
               </div>
               <div className="mt-0.5 text-sm font-bold text-white">
                 {h2h.sprunkWinsA} – {h2h.sprunkWinsB}
@@ -943,11 +943,11 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
 
         {filteredCupMeetings.length === 0 ? (
           <div className="py-3 border-t border-white/[0.07] text-xs" style={{ color: 'var(--sw-muted)' }}>
-            No direct cup ties logged between{' '}
+            No direct trophy ties logged between{' '}
             <span className="font-mono-tech text-white/85">{h2h.clubA}</span> and{' '}
             <span className="font-mono-tech text-white/85">{h2h.clubB}</span>
             {cupFilter !== 'all'
-              ? ` in ${cupFilter === 'ucl' ? 'Leonida State Heist' : 'Sprunk Cup'}`
+              ? ` in ${cupFilter === 'ucl' ? "FIA World Drivers' Championship Trophy" : 'The 24 Hours of Le Mans'}`
               : ''}.
           </div>
         ) : isMobile ? (
@@ -961,8 +961,8 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                     className="font-mono-tech font-bold text-white hover:underline"
                   >
                     {m.szn} ·{' '}
-                    <span style={{ color: m.competition === 'ucl' ? '#fbbf24' : 'var(--sw-promo)' }}>
-                      {m.competition === 'ucl' ? 'State Heist' : 'Sprunk Cup'}
+                    <span style={{ color: m.competition === 'ucl' ? '#f5c542' : 'var(--sw-promo)' }}>
+                      {m.competition === 'ucl' ? 'WDC Trophy' : '24h Le Mans'}
                     </span>
                   </button>
                   <span
@@ -1096,10 +1096,10 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
             <h3 className="font-display text-lg uppercase text-white tracking-wide leading-tight">
-              Shared-Season League Battle &amp; Trajectory Overlay
+              Shared-Season Championship Battle &amp; Trajectory Overlay
             </h3>
             <p className="text-[11px]" style={{ color: 'var(--sw-muted)' }}>
-              Shaded vertical columns indicate seasons where both clubs competed in the same division
+              Shaded vertical columns indicate seasons where both constructors competed in the same series
             </p>
           </div>
 
@@ -1117,7 +1117,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                   : 'text-white/75 hover:text-white'
               }`}
             >
-              League Finish
+              Championship Finish
             </button>
             <button
               type="button"
@@ -1150,7 +1150,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
             </div>
             <div>
               <div className="text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
-                In Vice City Elite
+                In FIA Formula One
               </div>
               <div className="mt-0.5 text-sm font-bold text-white">
                 <span style={{ color: h2h.colorA }}>{h2h.eliteHigherA}</span> –{' '}
@@ -1183,7 +1183,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
         {/* Dual SVG Trajectory Overlay */}
         {traj.length === 0 ? (
           <div className="py-8 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-            No league season finishes logged for these two clubs yet.
+            No championship season finishes logged for these two constructors yet.
           </div>
         ) : (
           <div className="space-y-3">
@@ -1199,7 +1199,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
               </span>
               <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--sw-muted)' }}>
                 <span className="w-2.5 h-2.5 inline-block bg-white/10 border border-white/20" />
-                Same Division
+                Same Series
               </span>
             </div>
 
@@ -1239,8 +1239,8 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                         const y = padT + norm * plotH;
                         const label =
                           pos <= h2h.maxEliteSize
-                            ? `E#${pos}`
-                            : `G#${pos - h2h.maxEliteSize}`;
+                            ? `F1#${pos}`
+                            : `F2#${pos - h2h.maxEliteSize}`;
                         return (
                           <g key={`ry-${pos}`}>
                             <line
@@ -1264,26 +1264,26 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                         );
                       }
                     )}
-                    {/* Elite / Gellhorn Tier Divider */}
+                    {/* F1 / F2 Tier Divider */}
                     <line
                       x1={padL}
                       y1={tierDividerY}
                       x2={padL + plotW}
                       y2={tierDividerY}
-                      stroke="rgba(251, 191, 36, 0.36)"
+                      stroke="rgba(245, 197, 66, 0.36)"
                       strokeDasharray="4 4"
                     />
                     <text
                       x={padL + plotW - 4}
                       y={tierDividerY - 4}
                       textAnchor="end"
-                      fill="rgba(251, 191, 36, 0.72)"
+                      fill="rgba(245, 197, 66, 0.78)"
                       fontSize={9.5}
                       fontWeight={700}
                       fontFamily="JetBrains Mono, monospace"
                       letterSpacing="0.05em"
                     >
-                      ELITE / GELLHORN CUTOFF
+                      F1 / F2 CUTOFF
                     </text>
                   </>
                 ) : (
@@ -1424,7 +1424,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                     <strong className="text-white">
                       {focusedSeason.pointA
                         ? `${
-                            focusedSeason.pointA.tier === 'premier' ? 'Elite' : 'Gellhorn'
+                            focusedSeason.pointA.tier === 'premier' ? 'F1' : 'F2'
                           } ${formatOrdinal(focusedSeason.pointA.pos)}${
                             focusedSeason.pointA.pts > 0 ? ` (${focusedSeason.pointA.pts} pts)` : ''
                           }`
@@ -1436,7 +1436,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                     <strong className="text-white">
                       {focusedSeason.pointB
                         ? `${
-                            focusedSeason.pointB.tier === 'premier' ? 'Elite' : 'Gellhorn'
+                            focusedSeason.pointB.tier === 'premier' ? 'F1' : 'F2'
                           } ${formatOrdinal(focusedSeason.pointB.pos)}${
                             focusedSeason.pointB.pts > 0 ? ` (${focusedSeason.pointB.pts} pts)` : ''
                           }`
@@ -1461,7 +1461,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
         {h2h.sharedSeasons.length > 0 && (
           <div className="pt-3 border-t border-white/10 space-y-2">
             <div className="text-[11px] font-mono-tech uppercase tracking-wider text-white/80">
-              Same-Division Season-by-Season Log
+              Same-Series Season-by-Season Log
             </div>
 
             {isMobile ? (
@@ -1477,10 +1477,10 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                       <span
                         className="font-normal"
                         style={{
-                          color: sh.tier === 'premier' ? 'var(--sw-bright)' : '#fbbf24',
+                          color: sh.tier === 'premier' ? 'var(--sw-bright)' : '#f5c542',
                         }}
                       >
-                        {sh.tier === 'premier' ? 'Elite' : 'Gellhorn'}
+                        {sh.tier === 'premier' ? 'F1' : 'F2'}
                       </span>
                     </button>
                     <div className="flex items-center gap-2 text-[11px]">
@@ -1506,7 +1506,7 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                       style={{ color: 'var(--sw-muted)' }}
                     >
                       <th className="py-1.5 pr-3 text-left">Season</th>
-                      <th className="py-1.5 px-2 text-left">Division</th>
+                      <th className="py-1.5 px-2 text-left">Series</th>
                       <th className="py-1.5 px-2 text-right">{h2h.clubA}</th>
                       <th className="py-1.5 px-2 text-right">{h2h.clubB}</th>
                       <th className="py-1.5 px-2 text-right">Pts Gap</th>
@@ -1531,10 +1531,10 @@ export const HeadToHeadView: React.FC<HeadToHeadViewProps> = ({
                         <td
                           className="py-1.5 px-2 font-medium"
                           style={{
-                            color: sh.tier === 'premier' ? 'var(--sw-bright)' : '#fbbf24',
+                            color: sh.tier === 'premier' ? 'var(--sw-bright)' : '#f5c542',
                           }}
                         >
-                          {sh.tier === 'premier' ? 'Vice City Elite' : 'Port Gellhorn'}
+                          {sh.tier === 'premier' ? 'FIA Formula One' : 'FIA Formula Two'}
                         </td>
                         <td
                           className={`py-1.5 px-2 text-right ${

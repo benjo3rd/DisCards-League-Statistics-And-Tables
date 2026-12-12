@@ -384,8 +384,8 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
             >
               {(
                 [
-                  { id: 'ucl', label: 'Leonida State Heist' },
-                  { id: 'cup', label: 'Sprunk Cup' },
+                  { id: 'ucl', label: 'FIA WDC Trophy' },
+                  { id: 'cup', label: '24 Hours of Le Mans' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -527,10 +527,10 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
                 }}
                 className="sw-input px-2 py-1.5 text-xs font-mono-tech"
               >
-                <option value="2x4">2×4 (8 clubs)</option>
-                <option value="4x4">4×4 (16 clubs)</option>
-                <option value="4x5">4×5 (20 clubs)</option>
-                <option value="8x4">8×4 (32 clubs)</option>
+                <option value="2x4">2×4 (8 constructors)</option>
+                <option value="4x4">4×4 (16 constructors)</option>
+                <option value="4x5">4×5 (20 constructors)</option>
+                <option value="8x4">8×4 (32 constructors)</option>
               </select>
               <button
                 type="button"
@@ -540,7 +540,7 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
                   applyAutoDraw(competition, drawPreset, nextSeed);
                 }}
                 className="sw-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap shrink-0"
-                title="Draw fresh pot-seeded groups from top Cup Rating clubs"
+                title="Draw fresh pot-seeded groups from top Trophy Rating constructors"
               >
                 <Dices className="w-3.5 h-3.5" />
                 Redraw Pots
@@ -592,7 +592,7 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
           >
             <span>{sourceTag || `${groups.length} Groups`}</span>
             <span aria-hidden="true">·</span>
-            <span>{prediction.totalClubs} clubs</span>
+            <span>{prediction.totalClubs} constructors</span>
             {groupOfDeath && (
               <>
                 <span aria-hidden="true">·</span>
@@ -676,7 +676,7 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
                     className="grid grid-cols-[1fr_48px_52px_52px_28px] gap-1.5 font-mono-tech text-[10px] uppercase px-1"
                     style={{ color: 'var(--sw-muted)' }}
                   >
-                    <span>Club</span>
+                    <span>Constructor</span>
                     <span className="text-center">MP</span>
                     <span className="text-center">GD</span>
                     <span className="text-center">PTS</span>
@@ -691,7 +691,7 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
                         type="text"
                         list="clubsDatalist"
                         value={r.club}
-                        placeholder="Type club name..."
+                        placeholder="Type constructor name..."
                         onChange={(e) => updateGroupClubField(gIdx, rIdx, 'club', e.target.value)}
                         className="sw-input px-2 py-1 text-xs font-mono-tech font-bold uppercase"
                       />
@@ -721,7 +721,7 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
                         type="button"
                         onClick={() => removeClubFromGroup(gIdx, rIdx)}
                         className="text-white/45 hover:text-[#fb7185] flex items-center justify-center p-1"
-                        title="Remove club"
+                        title="Remove constructor"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -733,7 +733,7 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
                     className="sw-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
                   >
                     <Plus className="w-3 h-3" />
-                    Add Club
+                    Add Constructor
                   </button>
                 </div>
               ) : (
@@ -745,7 +745,7 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
                         style={{ color: 'var(--sw-muted)' }}
                       >
                         <th className="py-2 pl-3 pr-1.5 text-left w-7">#</th>
-                        <th className="py-2 px-1.5 text-left">Club</th>
+                        <th className="py-2 px-1.5 text-left">Constructor</th>
                         {groupHasLive && (
                           <th className="py-2 px-1.5 text-right whitespace-nowrap">Live</th>
                         )}
@@ -764,7 +764,7 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
                             className="py-6 text-center text-xs"
                             style={{ color: 'var(--sw-muted)' }}
                           >
-                            Click &ldquo;Edit Groups / Live Pts&rdquo; to add clubs to this group.
+                            Click &ldquo;Edit Groups / Live Pts&rdquo; to add constructors to this group.
                           </td>
                         </tr>
                       ) : (
@@ -776,7 +776,7 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
                               key={row.club}
                               className={`hover:bg-[var(--sw-surface-hover)] transition-colors ${
                                 isCutoffRow
-                                  ? 'border-b border-dashed border-[#5ef2b3]/45'
+                                  ? 'border-b border-dashed border-[#00d285]/45'
                                   : 'border-b border-white/[0.06] last:border-b-0'
                               }`}
                             >
@@ -810,7 +810,7 @@ export const GroupStagePredictorView: React.FC<GroupStagePredictorViewProps> = (
                                   </span>
                                   {row.tier === 'championship' && (
                                     <span className="text-[9px] font-bold text-[#fbbf24] shrink-0">
-                                      T2
+                                      F2
                                     </span>
                                   )}
                                 </button>

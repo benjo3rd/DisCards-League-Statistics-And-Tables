@@ -133,7 +133,7 @@ function sanitizeClubMetaFields(clubName: string, meta: ClubMeta) {
   const cleanName = clubName.trim().toUpperCase().slice(0, MAX_CLUB_NAME_LEN);
   const primaryColor = HEX_COLOR_RE.test(meta.primaryColor) ? meta.primaryColor : '#f5c518';
   const secondaryColor = HEX_COLOR_RE.test(meta.secondaryColor) ? meta.secondaryColor : '#38d9ff';
-  const planet = (meta.planet || 'Ocean Beach').trim().slice(0, 80) || 'Ocean Beach';
+  const planet = (meta.planet || 'Silverstone').trim().slice(0, 80) || 'Silverstone';
   const validImg =
     typeof meta.customImage === 'string' &&
     CUSTOM_IMG_RE.test(meta.customImage) &&
@@ -260,7 +260,7 @@ export async function loadCloudArchive(
       emblem: row.emblem as ClubMeta['emblem'],
       primaryColor: String(row.primary_color ?? '#f5c518'),
       secondaryColor: String(row.secondary_color ?? '#38d9ff'),
-      planet: String(row.planet ?? 'Ocean Beach'),
+      planet: String(row.planet ?? 'Silverstone'),
       sector: row.sector as ClubMeta['sector'],
       ...(typeof row.custom_image === 'string' ? { customImage: row.custom_image } : {}),
     };

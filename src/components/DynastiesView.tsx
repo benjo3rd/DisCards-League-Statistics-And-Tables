@@ -20,10 +20,10 @@ interface DynastiesViewProps {
 const DEFAULT_LIMIT = 5;
 
 const STREAK_LABELS: Record<StreakCompetitionKey, { title: string; short: string; accent: string }> = {
-  elite: { title: 'Vice City Elite', short: 'VC Elite', accent: '#ffffff' },
-  heist: { title: 'Leonida Heist', short: 'Heist', accent: '#fbbf24' },
-  sprunk: { title: 'Sprunk Cup', short: 'Sprunk', accent: '#5ef2b3' },
-  majorAny: { title: 'Any Major Run', short: 'Major', accent: '#f0abfc' },
+  elite: { title: 'FIA Formula One', short: 'F1 World', accent: '#ffffff' },
+  heist: { title: 'FIA WDC Trophy', short: 'WDC', accent: '#f5c542' },
+  sprunk: { title: '24 Hours of Le Mans', short: 'Le Mans', accent: '#00d285' },
+  majorAny: { title: 'Any Major Run', short: 'Major', accent: '#ff5247' },
 };
 
 export const DynastiesView: React.FC<DynastiesViewProps> = ({
@@ -70,7 +70,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
           No Dynasty History Logged Yet
         </p>
         <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--sw-muted)' }}>
-          Log league champions and cup finals across Vice City Elite, Leonida State Heist, and Sprunk Cup to track title streaks, Doubles &amp; Trebles, Era Dominance, and trophy droughts automatically.
+          Log championship winners and trophy finals across FIA Formula One, the FIA World Drivers&apos; Championship Trophy, and The 24 Hours of Le Mans to track title streaks, Doubles &amp; Trebles, Era Dominance, and trophy droughts automatically.
         </p>
       </div>
     );
@@ -319,9 +319,9 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                 {(
                   [
                     { id: 'all', label: 'All' },
-                    { id: 'elite', label: 'Elite' },
-                    { id: 'heist', label: 'Heist' },
-                    { id: 'sprunk', label: 'Sprunk' },
+                    { id: 'elite', label: 'F1' },
+                    { id: 'heist', label: 'WDC' },
+                    { id: 'sprunk', label: 'Le Mans' },
                     { id: 'majorAny', label: 'Major' },
                   ] as const
                 ).map((f) => {
@@ -408,7 +408,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
               <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
                 <thead>
                   <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                    <th className="py-1.5 px-3 text-left">CLUB</th>
+                    <th className="py-1.5 px-3 text-left">CONSTRUCTOR</th>
                     <th className="py-1.5 px-2 text-left">COMP</th>
                     <th className="py-1.5 px-2 text-center w-12">RUN</th>
                     <th className="py-1.5 px-3 text-right">SEASONS</th>
@@ -549,7 +549,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
               <table className="w-full border-collapse font-mono-tech tabular-nums text-xs">
                 <thead>
                   <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                    <th className="py-1.5 px-3 text-left">CLUB</th>
+                    <th className="py-1.5 px-3 text-left">CONSTRUCTOR</th>
                     <th className="py-1.5 px-2 text-center w-14">MAJORS</th>
                     <th className="py-1.5 px-2 text-left">LAST TITLE</th>
                     <th className="py-1.5 px-3 text-right">WAIT</th>
@@ -621,7 +621,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
               Era Dominance (10-Season Decades)
             </h3>
             <span className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
-              Ranked by Net Worth earned per decade
+              Ranked by Constructor Valuation earned per decade
             </span>
           </div>
 
@@ -688,9 +688,9 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                               <div className="min-w-0">
                                 <div
                                   className="font-display text-[11px] uppercase tracking-wider"
-                                  style={{ color: '#fbbf24' }}
+                                  style={{ color: '#f5c542' }}
                                 >
-                                  Club of the Decade
+                                  Constructor of the Decade
                                 </div>
                                 <div className="font-display text-lg tracking-wide uppercase text-white group-hover:underline truncate">
                                   {era.champion.club}
@@ -701,15 +701,15 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                             <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--sw-dim)] font-mono-tech tabular-nums">
                               <div>
                                 <div className="text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
-                                  Heist
+                                  WDC
                                 </div>
-                                <div className="text-base font-bold text-[#fbbf24]">
+                                <div className="text-base font-bold text-[#f5c542]">
                                   {era.champion.heist}
                                 </div>
                               </div>
                               <div>
                                 <div className="text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
-                                  VC Elite
+                                  F1 World
                                 </div>
                                 <div className="text-base font-bold text-white">
                                   {era.champion.elite}
@@ -717,7 +717,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                               </div>
                               <div>
                                 <div className="text-[10px] uppercase" style={{ color: 'var(--sw-muted)' }}>
-                                  Sprunk
+                                  Le Mans
                                 </div>
                                 <div className="text-base font-bold" style={{ color: 'var(--sw-promo)' }}>
                                   {era.champion.sprunk}
@@ -789,9 +789,9 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                               <div className="min-w-0">
                                 <div
                                   className="font-display text-[10px] uppercase tracking-wider"
-                                  style={{ color: '#fbbf24' }}
+                                  style={{ color: '#f5c542' }}
                                 >
-                                  Club of the Decade
+                                  Constructor of the Decade
                                 </div>
                                 <div className="font-mono-tech text-xs font-bold uppercase text-white group-hover:underline truncate">
                                   {era.champion.club}
@@ -800,7 +800,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                             </button>
 
                             <div className="text-right font-mono-tech text-[10px] shrink-0" style={{ color: 'var(--sw-muted)' }}>
-                              {era.champion.heist}H · {era.champion.elite}E · {era.champion.sprunk}S
+                              {era.champion.heist}WDC · {era.champion.elite}F1 · {era.champion.sprunk}LM
                             </div>
                           </div>
 
@@ -881,7 +881,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                   className="font-display text-sm tracking-wider uppercase truncate"
                   style={{ color: 'var(--sw-promo)' }}
                 >
-                  Biggest Climbs (VC Elite)
+                  Biggest Climbs (F1)
                 </h3>
                 <span className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
                   {data.biggestClimbs.length}
@@ -957,7 +957,7 @@ export const DynastiesView: React.FC<DynastiesViewProps> = ({
                   className="font-display text-sm tracking-wider uppercase truncate"
                   style={{ color: 'var(--sw-danger)' }}
                 >
-                  Steepest Drops (VC Elite)
+                  Steepest Drops (F1)
                 </h3>
                 <span className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
                   {data.biggestDrops.length}

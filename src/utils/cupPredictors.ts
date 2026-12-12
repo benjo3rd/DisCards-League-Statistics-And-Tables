@@ -1322,7 +1322,7 @@ export function getArchivedCupPredictSources(
       label: `Season ${arc.seasonIndex + 1}`,
       hasGroups,
       hasRounds,
-      groupSummary: hasGroups ? `${arc.groups!.length} groups · ${grpTeams} clubs` : '',
+      groupSummary: hasGroups ? `${arc.groups!.length} groups · ${grpTeams} constructors` : '',
       roundSummary: hasRounds ? `${startCode} → Final` : '',
     });
   });

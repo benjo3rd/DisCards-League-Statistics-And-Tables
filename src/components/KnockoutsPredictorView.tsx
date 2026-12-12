@@ -113,7 +113,7 @@ export const KnockoutsPredictorView: React.FC<KnockoutsPredictorViewProps> = ({
       setRounds(built);
       setLockedWinners({});
       setMobileRoundIdx(0);
-      setSourceTag(`${mode === 'seeded' ? 'Seeded' : 'Random'} ${size}-Club Draw`);
+      setSourceTag(`${mode === 'seeded' ? 'Seeded' : 'Random'} ${size}-Constructor Draw`);
       setScanError(null);
     },
     [state, useSelfCalibration]
@@ -331,7 +331,7 @@ export const KnockoutsPredictorView: React.FC<KnockoutsPredictorViewProps> = ({
             type="text"
             list="clubsDatalist"
             value={rounds[0]?.matches[m.matchIdx]?.homeClub ?? ''}
-            placeholder="Club 1 (leave blank = BYE)"
+            placeholder="Constructor 1 (leave blank = BYE)"
             onChange={(e) => updateOpeningTeam(m.matchIdx, 'homeClub', e.target.value)}
             className="sw-input w-full px-2 py-1 text-[11px] font-mono-tech font-bold uppercase"
           />
@@ -339,7 +339,7 @@ export const KnockoutsPredictorView: React.FC<KnockoutsPredictorViewProps> = ({
             type="text"
             list="clubsDatalist"
             value={rounds[0]?.matches[m.matchIdx]?.awayClub ?? ''}
-            placeholder="Club 2 (leave blank = BYE)"
+            placeholder="Constructor 2 (leave blank = BYE)"
             onChange={(e) => updateOpeningTeam(m.matchIdx, 'awayClub', e.target.value)}
             className="sw-input w-full px-2 py-1 text-[11px] font-mono-tech font-bold uppercase"
           />
@@ -507,8 +507,8 @@ export const KnockoutsPredictorView: React.FC<KnockoutsPredictorViewProps> = ({
             >
               {(
                 [
-                  { id: 'ucl', label: 'Leonida State Heist' },
-                  { id: 'cup', label: 'Sprunk Cup' },
+                  { id: 'ucl', label: 'FIA WDC Trophy' },
+                  { id: 'cup', label: '24 Hours of Le Mans' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -777,8 +777,8 @@ export const KnockoutsPredictorView: React.FC<KnockoutsPredictorViewProps> = ({
           </div>
           <span className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
             {editMode
-              ? 'Edit opening-round clubs below'
-              : 'Click any club in an open match to lock a What-If winner'}
+              ? 'Edit opening-round constructors below'
+              : 'Click any constructor in an open match to lock a What-If winner'}
           </span>
         </div>
 
@@ -851,7 +851,7 @@ export const KnockoutsPredictorView: React.FC<KnockoutsPredictorViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter club..."
+              placeholder="Filter constructor..."
               className="sw-input w-full pl-8 pr-3 py-1 text-xs font-mono-tech"
             />
           </div>
@@ -865,12 +865,12 @@ export const KnockoutsPredictorView: React.FC<KnockoutsPredictorViewProps> = ({
                 style={{ color: 'var(--sw-muted)' }}
               >
                 <th className="py-2 pl-4 pr-2 text-left w-10">#</th>
-                <th className="py-2 px-2 text-left">Club</th>
+                <th className="py-2 px-2 text-left">Constructor</th>
                 <th className="py-2 px-2 text-right">RTG</th>
                 {!isMobile && (
                   <th
                     className="py-2 px-2 text-right"
-                    title="Average Cup Rating of opponents on the same half of the bracket"
+                    title="Average Trophy Rating of opponents on the same half of the bracket"
                   >
                     Path
                   </th>
@@ -917,7 +917,7 @@ export const KnockoutsPredictorView: React.FC<KnockoutsPredictorViewProps> = ({
                           {row.club}
                         </span>
                         {row.tier === 'championship' && (
-                          <span className="text-[9px] font-bold text-[#fbbf24] shrink-0">T2</span>
+                          <span className="text-[9px] font-bold text-[#fbbf24] shrink-0">F2</span>
                         )}
                         {row.status === 'champion' && (
                           <span className="text-[10px] font-bold shrink-0" style={{ color: accent }}>

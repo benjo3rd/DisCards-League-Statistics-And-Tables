@@ -71,20 +71,35 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
     if (timelineFilter === 'league') {
       return history.timeline.filter((ev) => {
         const comp = ev.competition.toLowerCase();
-        return comp.includes('elite') || comp.includes('gellhorn') || comp.includes('division');
+        return (
+          comp.includes('formula one') ||
+          comp.includes('formula two') ||
+          comp.includes('drop zone') ||
+          comp.includes('elite') ||
+          comp.includes('gellhorn') ||
+          comp.includes('division')
+        );
       });
     }
     return history.timeline.filter((ev) => {
       const comp = ev.competition.toLowerCase();
-      return comp.includes('heist') || comp.includes('sprunk') || comp.includes('cup');
+      return (
+        comp.includes('drivers') ||
+        comp.includes('le mans') ||
+        comp.includes('wdc') ||
+        comp.includes('heist') ||
+        comp.includes('sprunk') ||
+        comp.includes('trophy') ||
+        comp.includes('cup')
+      );
     });
   }, [history, timelineFilter]);
 
   const activeCup =
     history && cupTab === 'heist'
-      ? { summary: history.heistCampaigns, showGrouped: true, shortLabel: 'Heist' }
+      ? { summary: history.heistCampaigns, showGrouped: true, shortLabel: 'WDC Trophy' }
       : history
-        ? { summary: history.sprunkCampaigns, showGrouped: false, shortLabel: 'Sprunk Cup' }
+        ? { summary: history.sprunkCampaigns, showGrouped: false, shortLabel: '24h Le Mans' }
         : null;
 
   const stageColor = (stage: string) => {
@@ -139,14 +154,14 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                   type="button"
                   onClick={() => handleStepClub(-1)}
                   disabled={sortedClubs.length <= 1}
-                  aria-label="Previous club"
+                  aria-label="Previous constructor"
                   className="sw-btn p-1.5 shrink-0 disabled:opacity-35"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
                 <select
                   id="dossier-club-select"
-                  aria-label="Select club dossier"
+                  aria-label="Select constructor dossier"
                   value={selectedClub}
                   onChange={(e) => onSelectClub(e.target.value)}
                   className={
@@ -155,7 +170,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                       : 'sw-input px-3 py-1.5 font-mono-tech text-xs font-bold min-w-[210px] sm:min-w-[240px]'
                   }
                 >
-                  <option value="">-- Select a Club --</option>
+                  <option value="">-- Select a Constructor --</option>
                   {sortedClubs.map((club) => (
                     <option key={club} value={club}>
                       {club}
@@ -166,7 +181,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                   type="button"
                   onClick={() => handleStepClub(1)}
                   disabled={sortedClubs.length <= 1}
-                  aria-label="Next club"
+                  aria-label="Next constructor"
                   className="sw-btn p-1.5 shrink-0 disabled:opacity-35"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -201,7 +216,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
               }`}
             >
               <Trophy className="w-3.5 h-3.5" />
-              Trophy Cabinet ({history.totalTrophies})
+              Trophy Room ({history.totalTrophies})
             </button>
           )}
         </div>
@@ -215,10 +230,10 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                 : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[var(--sw-dim)]'
             }
           >
-            {/* 1. Net Worth & Infamy */}
+            {/* 1. Constructor Valuation & FIA Prestige */}
             <div className="px-3.5 py-2.5 flex flex-col justify-between">
               <div className="text-[11px] font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
-                Net Worth
+                Constructor Valuation
               </div>
               <div className="sw-cash text-2xl leading-tight mt-0.5">
                 {formatMoneyGained(history.ovr)}
@@ -241,10 +256,10 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
               </div>
             </div>
 
-            {/* 3. All-Time League Record */}
+            {/* 3. All-Time Championship Record */}
             <div className="px-3.5 py-2.5 flex flex-col justify-between">
               <div className="text-[11px] font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
-                League Record
+                Championship Record
               </div>
               <div className="font-mono-tech text-lg font-bold leading-tight mt-1 tabular-nums text-white">
                 {history.totalW}-{history.totalD}-{history.totalL}
@@ -254,10 +269,10 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
               </div>
             </div>
 
-            {/* 4. Elite Standing */}
+            {/* 4. F1 Standing */}
             <div className="px-3.5 py-2.5 flex flex-col justify-between">
               <div className="text-[11px] font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
-                Elite Standing
+                F1 Standing
               </div>
               <div className="font-mono-tech text-xl font-bold leading-tight mt-0.5 tabular-nums text-white">
                 {history.bestPrem === Infinity ? '—' : formatOrdinal(history.bestPrem)}
@@ -268,9 +283,9 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                 )}
               </div>
               <div className="text-[11px] font-mono-tech mt-1 tabular-nums" style={{ color: 'var(--sw-muted)' }}>
-                {history.avgPremPos !== null ? `Avg #${history.avgPremPos.toFixed(1)}` : 'No Elite'}
+                {history.avgPremPos !== null ? `Avg #${history.avgPremPos.toFixed(1)}` : 'No F1'}
                 {' · '}
-                {history.premSeasons}E / {history.champSeasons}G
+                {history.premSeasons} F1 / {history.champSeasons} F2
               </div>
             </div>
 
@@ -301,10 +316,10 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
               </div>
             </div>
 
-            {/* 6. Promotions & Relegations */}
+            {/* 6. Promotions & Drops */}
             <div className="px-3.5 py-2.5 flex flex-col justify-between">
               <div className="text-[11px] font-mono-tech" style={{ color: 'var(--sw-muted)' }}>
-                Promotions / Rel.
+                Promotions / Drops
               </div>
               <div className="font-mono-tech text-xl font-bold leading-tight mt-0.5 tabular-nums flex items-baseline gap-2">
                 <span style={{ color: 'var(--sw-promo)' }}>{history.promotions}↑</span>
@@ -315,8 +330,8 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
               </div>
               <div className="text-[11px] font-mono-tech mt-1 truncate tabular-nums" style={{ color: 'var(--sw-muted)' }}>
                 {history.bestChamp !== Infinity
-                  ? `Best Gellhorn: ${formatOrdinal(history.bestChamp)}${history.bestChampOf > 0 ? `/${history.bestChampOf}` : ''}`
-                  : 'Division history'}
+                  ? `Best F2: ${formatOrdinal(history.bestChamp)}${history.bestChampOf > 0 ? `/${history.bestChampOf}` : ''}`
+                  : 'Championship history'}
               </div>
             </div>
           </div>
@@ -329,10 +344,10 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
             className="font-display text-lg uppercase mb-1.5 sw-text-glow"
             style={{ color: 'var(--sw-bright)' }}
           >
-            Select a Club to Inspect Its Leonida Archive
+            Select a Constructor to Inspect Its FIA Archive
           </p>
           <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
-            View Net Worth, trophy honours, league record, cup runs, and full season chronology.
+            View Constructor Valuation, trophy honours, championship record, cup runs, and full season chronology.
           </p>
         </div>
       ) : (
@@ -368,10 +383,10 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
               }
             >
               {[
-                { label: 'Leonida State Heist', count: history.uWins, szns: history.uWinSzns, accent: '#fbbf24' },
-                { label: 'Vice City Elite', count: history.pWins, szns: history.pWinSzns, accent: '#ffffff' },
-                { label: 'Sprunk Cup', count: history.cWins, szns: history.cWinSzns, accent: 'var(--sw-promo)' },
-                { label: 'Port Gellhorn Reg.', count: history.chWins, szns: history.chWinSzns, accent: 'var(--sw-holo)' },
+                { label: "FIA WDC Trophy", count: history.uWins, szns: history.uWinSzns, accent: '#f5c542' },
+                { label: 'FIA Formula One', count: history.pWins, szns: history.pWinSzns, accent: '#ffffff' },
+                { label: '24 Hours of Le Mans', count: history.cWins, szns: history.cWinSzns, accent: 'var(--sw-promo)' },
+                { label: 'FIA Formula Two', count: history.chWins, szns: history.chWinSzns, accent: 'var(--sw-holo)' },
               ].map((item) => (
                 <div key={item.label} className="px-3.5 py-2 flex items-baseline justify-between gap-2">
                   <div className="min-w-0">
@@ -402,7 +417,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                 className={isMobile ? 'px-3 pt-2.5 pb-3' : 'px-4 pt-2.5 pb-3'}
                 style={{
                   background:
-                    'linear-gradient(180deg, rgba(255,255,255,0.025) 0%, rgba(12,5,20,0.34) 100%)',
+                    'linear-gradient(180deg, rgba(255,255,255,0.025) 0%, rgba(8,9,13,0.44) 100%)',
                 }}
               >
                 <div
@@ -464,8 +479,8 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                   <div className="flex items-center gap-1">
                     {(
                       [
-                        { id: 'heist', label: 'State Heist', count: history.heistCampaigns.appearances },
-                        { id: 'sprunk', label: 'Sprunk Cup', count: history.sprunkCampaigns.appearances },
+                        { id: 'heist', label: 'WDC Trophy', count: history.heistCampaigns.appearances },
+                        { id: 'sprunk', label: '24h Le Mans', count: history.sprunkCampaigns.appearances },
                       ] as const
                     ).map((tab) => {
                       const active = cupTab === tab.id;
@@ -497,7 +512,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                   className={`grid ${
                     activeCup.showGrouped ? 'grid-cols-7' : 'grid-cols-6'
                   } border-b border-[var(--sw-dim)] font-mono-tech tabular-nums text-center`}
-                  style={{ backgroundColor: 'rgba(10, 4, 18, 0.30)' }}
+                  style={{ backgroundColor: 'rgba(10, 12, 18, 0.45)' }}
                 >
                   {[
                     { label: 'WIN', val: activeCup.summary.wins, color: '#fbbf24' },
@@ -605,7 +620,7 @@ export const ClubDossierView: React.FC<ClubDossierViewProps> = ({
                     [
                       { id: 'all', label: 'All' },
                       { id: 'trophies', label: 'Trophies' },
-                      { id: 'league', label: 'League' },
+                      { id: 'league', label: 'Series' },
                       { id: 'cups', label: 'Cups' },
                     ] as const
                   ).map((f) => {

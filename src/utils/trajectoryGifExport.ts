@@ -332,17 +332,17 @@ export async function exportClubTrajectoryGif(
 
   const divisionTitle =
     division === 'premier'
-      ? 'Vice City Elite'
+      ? 'FIA Formula One'
       : division === 'championship'
-        ? 'Port Gellhorn Reg.'
-        : 'Full Leonida Pyramid';
+        ? 'FIA Formula Two'
+        : 'Full FIA Ladder';
 
   // Pre-bake cached crest sprites (legend: 8.5px radius, live rider & dock: 9.5px radius)
   const clubNames = compiledSeries.map((s) => s.club);
   const legendCrests = buildClubCrestSpriteCache(clubNames, 8, clubMeta);
   const riderCrests = buildClubCrestSpriteCache(clubNames, 9.5, clubMeta);
 
-  // Pre-bake static Vice City backdrop + panel chrome + shaded pyramid zones + grid once!
+  // Pre-bake static F1 carbon backdrop + panel chrome + shaded ladder zones + grid once!
   const backdropCanvas = document.createElement('canvas');
   backdropCanvas.width = w;
   backdropCanvas.height = h;
@@ -353,14 +353,16 @@ export async function exportClubTrajectoryGif(
   // 1. Top Website Header Band
   bctx.fillStyle = c.headerBg;
   bctx.fillRect(0, 0, w, topBarH);
+  bctx.fillStyle = c.primary;
+  bctx.fillRect(0, 0, w, 2);
   bctx.fillStyle = c.border;
   bctx.fillRect(0, topBarH - 1, w, 1);
 
   bctx.textBaseline = 'middle';
   bctx.textAlign = 'left';
   bctx.fillStyle = '#ffffff';
-  bctx.font = '700 22px "Barlow Condensed", sans-serif';
-  const brandTitle = 'VICE CITY ARCHIVES';
+  bctx.font = '700 20px "Titillium Web", sans-serif';
+  const brandTitle = 'FIA MOTORSPORT ARCHIVES';
   bctx.fillText(brandTitle, 24, topBarH / 2 + 0.5);
   const brandW = bctx.measureText(brandTitle).width;
 
@@ -369,7 +371,7 @@ export async function exportClubTrajectoryGif(
 
   bctx.fillStyle = c.muted;
   bctx.font = '600 11px "JetBrains Mono", monospace';
-  bctx.fillText('CLUB FINISH TRAJECTORY', 24 + brandW + 28, topBarH / 2 + 0.5);
+  bctx.fillText('CONSTRUCTOR FINISH TRAJECTORY', 24 + brandW + 28, topBarH / 2 + 0.5);
 
   // 2. Main Sharp 2px .sw-panel Container
   traceSharpRect(bctx, panelX, panelY, panelW, panelH, 2);
@@ -415,15 +417,15 @@ export async function exportClubTrajectoryGif(
   bctx.textBaseline = 'middle';
   bctx.textAlign = 'left';
   bctx.fillStyle = '#ffffff';
-  bctx.font = '700 16px "Barlow Condensed", sans-serif';
-  const heroTitle = 'CLUB FINISH TRAJECTORY';
+  bctx.font = '700 15px "Titillium Web", sans-serif';
+  const heroTitle = 'CONSTRUCTOR FINISH TRAJECTORY';
   bctx.fillText(heroTitle, panelX + 18, panelY + panelHeaderH / 2 + 0.5);
   const heroTitleW = bctx.measureText(heroTitle).width;
 
   bctx.fillStyle = c.muted;
   bctx.font = '500 11.5px "JetBrains Mono", monospace';
   bctx.fillText(
-    `${divisionTitle} · S${minSeason + 1}–S${maxSeason + 1} · ${compiledSeries.length}/6 Clubs`,
+    `${divisionTitle} · S${minSeason + 1}–S${maxSeason + 1} · ${compiledSeries.length}/6 Constructors`,
     panelX + 18 + heroTitleW + 12,
     panelY + panelHeaderH / 2 + 0.5
   );
@@ -511,9 +513,9 @@ export async function exportClubTrajectoryGif(
 
       bctx.textAlign = 'right';
       bctx.textBaseline = 'middle';
-      bctx.fillStyle = '#fbbf24';
+      bctx.fillStyle = '#f5c542';
       bctx.font = '700 10px "JetBrains Mono", monospace';
-      bctx.fillText('ELITE #1', plotLeft - 10, eliteTop);
+      bctx.fillText('F1 #1', plotLeft - 10, eliteTop);
 
       if (positionLayout === 'elite_only' && maxEliteSize >= 8) {
         const midGuides = [
@@ -554,9 +556,9 @@ export async function exportClubTrajectoryGif(
       bctx.lineTo(plotRight, Math.round(eliteBottom) + 0.5);
       bctx.stroke();
 
-      bctx.fillStyle = '#ff6b8b';
+      bctx.fillStyle = '#ff453a';
       bctx.font = '700 9.5px "JetBrains Mono", monospace';
-      bctx.fillText('REL ZONE', plotLeft - 10, eliteBottom);
+      bctx.fillText('DROP ZONE', plotLeft - 10, eliteBottom);
     }
 
     if (positionLayout === 'pyramid') {
@@ -574,11 +576,11 @@ export async function exportClubTrajectoryGif(
       bctx.textBaseline = 'alphabetic';
       bctx.fillStyle = 'rgba(255, 255, 255, 0.44)';
       bctx.font = '600 9px "JetBrains Mono", monospace';
-      bctx.fillText('PROMOTION / RELEGATION THRESHOLD', plotLeft + 6, dividerY - 4);
+      bctx.fillText('F1 / F2 PROMOTION & DROP THRESHOLD', plotLeft + 6, dividerY - 4);
     }
 
     if (positionLayout !== 'elite_only') {
-      bctx.fillStyle = 'rgba(94, 242, 179, 0.025)';
+      bctx.fillStyle = 'rgba(0, 210, 133, 0.025)';
       bctx.fillRect(plotLeft, gellhornTop - 6, plotW, gellBandH + 12);
 
       const promoGrad = bctx.createLinearGradient(
@@ -587,12 +589,12 @@ export async function exportClubTrajectoryGif(
         0,
         gellhornTop - 6 + gellPromoH
       );
-      promoGrad.addColorStop(0, 'rgba(94, 242, 179, 0.12)');
-      promoGrad.addColorStop(1, 'rgba(94, 242, 179, 0.01)');
+      promoGrad.addColorStop(0, 'rgba(0, 210, 133, 0.12)');
+      promoGrad.addColorStop(1, 'rgba(0, 210, 133, 0.01)');
       bctx.fillStyle = promoGrad;
       bctx.fillRect(plotLeft, gellhornTop - 6, plotW, gellPromoH);
 
-      bctx.strokeStyle = 'rgba(94, 242, 179, 0.30)';
+      bctx.strokeStyle = 'rgba(0, 210, 133, 0.30)';
       bctx.lineWidth = 1;
       bctx.beginPath();
       bctx.moveTo(plotLeft, Math.round(gellhornTop) + 0.5);
@@ -601,9 +603,9 @@ export async function exportClubTrajectoryGif(
 
       bctx.textAlign = 'right';
       bctx.textBaseline = 'middle';
-      bctx.fillStyle = '#5ef2b3';
+      bctx.fillStyle = '#00d285';
       bctx.font = '700 10px "JetBrains Mono", monospace';
-      bctx.fillText('GELL #1', plotLeft - 10, gellhornTop);
+      bctx.fillText('F2 #1', plotLeft - 10, gellhornTop);
 
       bctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
       bctx.beginPath();
@@ -613,7 +615,7 @@ export async function exportClubTrajectoryGif(
 
       bctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
       bctx.font = '500 9.5px "JetBrains Mono", monospace';
-      bctx.fillText('TIER 2', plotLeft - 10, gellhornBottom);
+      bctx.fillText('F2 GRID', plotLeft - 10, gellhornBottom);
     }
   } else {
     // Numeric Gridlines (Points, PPG, Cumulative)
@@ -667,7 +669,7 @@ export async function exportClubTrajectoryGif(
   bctx.fillStyle = c.muted;
   bctx.font = '500 10px "JetBrains Mono", monospace';
   bctx.fillText(
-    'Gold ring = Elite Champion · ▲ Prom · ▼ Rel',
+    'Gold ring = F1 World Champion · ▲ Prom · ▼ Drop',
     panelX + panelW - 16,
     viewportBottom + bottomBarH / 2 + 0.5
   );
@@ -683,12 +685,12 @@ export async function exportClubTrajectoryGif(
   bctx.textAlign = 'left';
   bctx.fillStyle = c.muted;
   bctx.font = '600 10px "JetBrains Mono", monospace';
-  bctx.fillText('VICE CITY ELITE · PORT GELLHORN REGIONAL', 24, footerY + footerH / 2 + 0.5);
+  bctx.fillText('FIA FORMULA ONE · FIA FORMULA TWO', 24, footerY + footerH / 2 + 0.5);
 
   bctx.textAlign = 'right';
   bctx.fillStyle = c.muted;
-  bctx.font = '600 12px "Barlow Condensed", sans-serif';
-  bctx.fillText('OCEAN BEACH, VICE CITY', w - 24, footerY + footerH / 2 + 0.5);
+  bctx.font = '600 11px "Titillium Web", sans-serif';
+  bctx.fillText('FIA TELEMETRY BROADCAST', w - 24, footerY + footerH / 2 + 0.5);
 
   // Working render canvas
   const canvas = document.createElement('canvas');
@@ -710,7 +712,7 @@ export async function exportClubTrajectoryGif(
     // A. Dynamic Top Bar: Active solid-white SZN badge + metric label
     ctx.save();
     const sznText = `SZN ${displaySeasonNum}`;
-    ctx.font = '700 17px "Barlow Condensed", sans-serif';
+    ctx.font = '700 17px "Titillium Web", sans-serif';
     const sznTextW = ctx.measureText(sznText).width;
     const badgeW = Math.max(76, sznTextW + 24);
     const badgeH = 27;
@@ -728,7 +730,7 @@ export async function exportClubTrajectoryGif(
 
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.font = '700 14px "Barlow Condensed", sans-serif';
+    ctx.font = '700 14px "Titillium Web", sans-serif';
     ctx.fillText(METRIC_LABELS[metric], badgeX - 16, topBarH / 2 + 0.5);
     ctx.restore();
 
@@ -737,7 +739,7 @@ export async function exportClubTrajectoryGif(
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.065)';
-    ctx.font = '700 88px "Barlow Condensed", sans-serif';
+    ctx.font = '700 88px "Titillium Web", sans-serif';
     ctx.fillText(`S${displaySeasonNum}`, plotRight - 6, plotBottom - 8);
     ctx.restore();
 
@@ -909,9 +911,9 @@ export async function exportClubTrajectoryGif(
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, 3.4, 0, Math.PI * 2);
-        ctx.fillStyle = isEliteChamp ? '#fbbf24' : s.color;
+        ctx.fillStyle = isEliteChamp ? '#f5c542' : s.color;
         ctx.fill();
-        ctx.strokeStyle = '#160b24';
+        ctx.strokeStyle = '#0b0c10';
         ctx.lineWidth = 1.75;
         ctx.stroke();
       }
@@ -933,7 +935,7 @@ export async function exportClubTrajectoryGif(
         if (metric === 'position') {
           tagLabel = formatOrdinal(last.pt.pos);
           dockValue = formatOrdinal(last.pt.pos);
-          dockSub = last.pt.tier === 'premier' ? 'VCE' : 'PGR';
+          dockSub = last.pt.tier === 'premier' ? 'F1' : 'F2';
         } else if (metric === 'points') {
           tagLabel = `${last.pt.pts}`;
           dockValue = `${last.pt.pts}`;
@@ -984,7 +986,7 @@ export async function exportClubTrajectoryGif(
         if (metric === 'position') {
           tagLabel = formatOrdinal(activeRef.pt.pos);
           dockValue = formatOrdinal(activeRef.pt.pos);
-          dockSub = activeRef.pt.tier === 'premier' ? 'VCE' : 'PGR';
+          dockSub = activeRef.pt.tier === 'premier' ? 'F1' : 'F2';
         } else if (metric === 'points') {
           const val = Math.round(pA.pt.pts + (pB.pt.pts - pA.pt.pts) * u);
           tagLabel = `${val}`;
@@ -1089,12 +1091,12 @@ export async function exportClubTrajectoryGif(
       ctx.fill();
       ctx.restore();
 
-      // Solid dark plum crest backing disc + colored border
+      // Solid matte carbon crest backing disc + colored border
       ctx.beginPath();
       ctx.arc(tip.tipX, tip.tipY, 11.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#160b24';
+      ctx.fillStyle = '#0b0c10';
       ctx.fill();
-      ctx.strokeStyle = tip.isChampionNow ? '#fbbf24' : tip.color;
+      ctx.strokeStyle = tip.isChampionNow ? '#f5c542' : tip.color;
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -1119,7 +1121,7 @@ export async function exportClubTrajectoryGif(
         const ty = (tagYMap.get(tip.club) ?? tip.tipY) - th / 2;
 
         traceSharpRect(ctx, tx, ty, tw, th, 2);
-        ctx.fillStyle = 'rgba(20, 10, 34, 0.90)';
+        ctx.fillStyle = 'rgba(11, 12, 16, 0.92)';
         ctx.fill();
         ctx.strokeStyle = tip.color;
         ctx.globalAlpha = 0.72;
@@ -1236,10 +1238,11 @@ export async function exportClubTrajectoryGif(
 
   const pinnedHexColors: string[] = [
     '#ffffff',
-    '#fbbf24',
-    '#5ef2b3',
-    '#ff6b8b',
-    '#160b24',
+    '#e10600',
+    '#f5c542',
+    '#00d285',
+    '#ff453a',
+    '#0b0c10',
     ...compiledSeries.map((s) => s.color),
   ];
   for (const s of compiledSeries) {
@@ -1280,9 +1283,9 @@ export async function exportClubTrajectoryGif(
   const clubsSlug =
     compiledSeries.length === 1
       ? compiledSeries[0].club.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-      : `${compiledSeries.length}-clubs`;
+      : `${compiledSeries.length}-constructors`;
   downloadBlob(
     blob,
-    `vice-city-trajectory-${metric}-${clubsSlug}-s${minSeason + 1}-to-s${maxSeason + 1}.gif`
+    `fia-trajectory-${metric}-${clubsSlug}-s${minSeason + 1}-to-s${maxSeason + 1}.gif`
   );
 }

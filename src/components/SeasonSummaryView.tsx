@@ -173,7 +173,7 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                       list="clubsDatalist"
                       value={row[s.club] ?? ''}
                       onChange={(e) => onUpdateField(dataset, idx, s.club, e.target.value)}
-                      placeholder="CLUB..."
+                      placeholder="CONSTRUCTOR..."
                       className="sw-input flex-1 min-w-0 px-2 py-1 text-xs uppercase font-bold"
                       style={{ color: sIdx === 0 ? accentColor : 'var(--sw-num)' }}
                     />
@@ -214,7 +214,7 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                 style={{ color: 'var(--sw-muted)' }}
               >
                 <th className="py-1.5 px-2 text-left w-10">POS</th>
-                <th className="py-1.5 px-1.5 text-left">CLUB</th>
+                <th className="py-1.5 px-1.5 text-left">CONSTRUCTOR</th>
                 <th className="py-1.5 px-0.5 text-center w-8">MP</th>
                 <th className="py-1.5 px-0.5 text-center w-7">W</th>
                 <th className="py-1.5 px-0.5 text-center w-7">D</th>
@@ -261,7 +261,7 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                             onClick={() => onInspectClub(clubName)}
                             className="w-full min-w-0 px-1 py-0.5 text-left text-xs uppercase font-bold truncate hover:underline"
                             style={{ color: sIdx === 0 ? accentColor : 'var(--sw-num)' }}
-                            title={`Open ${clubName} Club Dossier`}
+                            title={`Open ${clubName} Constructor Dossier`}
                           >
                             {clubName}
                           </button>
@@ -501,7 +501,7 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                   onClick={() => onInspectClub(winnerName)}
                   className="w-full min-w-0 px-1.5 py-1.5 text-xs text-right uppercase font-bold truncate hover:underline"
                   style={{ color: accentColor }}
-                  title={`Open ${winnerName} Club Dossier`}
+                  title={`Open ${winnerName} Constructor Dossier`}
                 >
                   {winnerName}
                 </button>
@@ -580,7 +580,7 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                   onClick={() => onInspectClub(runnerUpName)}
                   className="w-full min-w-0 px-1.5 py-1.5 text-xs text-left uppercase font-bold truncate hover:underline"
                   style={{ color: 'var(--sw-num)' }}
-                  title={`Open ${runnerUpName} Club Dossier`}
+                  title={`Open ${runnerUpName} Constructor Dossier`}
                 >
                   {runnerUpName}
                 </button>
@@ -658,26 +658,26 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
         </div>
       </div>
 
-      {/* Row 1: Symmetric 3-Column League Standings Deck */}
+      {/* Row 1: Symmetric 3-Column Championship Standings Deck */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-3.5 items-stretch">
         {renderLeagueBox(
-          'Vice City Elite',
+          'FIA Formula One',
           'Top 3',
           'premier',
           premRow,
           ['1ST', '2ND', '3RD'],
-          '#fbbf24'
+          '#f5c542'
         )}
         {renderLeagueBox(
-          'Elite Relegation',
-          'To Gellhorn',
+          'F1 Drop Zone',
+          'To F2',
           'relegation',
           relRow,
-          ['REL 1', 'REL 2', 'LAST'],
+          ['DROP 1', 'DROP 2', 'LAST'],
           'var(--sw-danger)'
         )}
         {renderLeagueBox(
-          'Port Gellhorn Reg.',
+          'FIA Formula Two',
           'Promoted',
           'championship',
           champRow,
@@ -686,10 +686,10 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
         )}
       </div>
 
-      {/* Row 2: Symmetric 2-Column Cup Finals Deck */}
+      {/* Row 2: Symmetric 2-Column Trophy Finals Deck */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
-        {renderCupBox('Leonida State Heist Final', '#fbbf24', 'ucl', uclRow)}
-        {renderCupBox('Sprunk Cup Final', 'var(--sw-promo)', 'cup', cupRow)}
+        {renderCupBox("FIA World Drivers' Championship Trophy Final", '#f5c542', 'ucl', uclRow)}
+        {renderCupBox('The 24 Hours of Le Mans Final', 'var(--sw-promo)', 'cup', cupRow)}
       </div>
     </div>
   );

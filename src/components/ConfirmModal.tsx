@@ -48,7 +48,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
-      style={{ backgroundColor: 'rgba(12, 8, 22, 0.80)' }}
+      style={{ backgroundColor: 'rgba(7, 8, 12, 0.85)' }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"

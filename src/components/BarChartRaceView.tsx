@@ -27,14 +27,14 @@ interface BarChartRaceViewProps {
 }
 
 const METRIC_OPTIONS: { value: RaceMetric; label: string }[] = [
-  { value: 'coefficient', label: 'TOTAL NET WORTH ($)' },
+  { value: 'coefficient', label: 'CONSTRUCTOR VALUATION ($)' },
   { value: 'total_trophies', label: 'TOTAL TROPHIES (ALL)' },
-  { value: 'ucl_wins', label: 'LEONIDA STATE HEIST TITLES' },
-  { value: 'premier_wins', label: 'VICE CITY ELITE TITLES' },
-  { value: 'cup_wins', label: 'SPRUNK CUP TITLES' },
-  { value: 'promotions', label: 'TOTAL PROMOTIONS' },
-  { value: 'relegations', label: 'TOTAL RELEGATIONS' },
-  { value: 'runner_ups', label: 'SILVERWARE HEARTBREAKS (2ND PLACES)' },
+  { value: 'ucl_wins', label: "FIA WDC TROPHY TITLES" },
+  { value: 'premier_wins', label: 'FIA FORMULA ONE TITLES' },
+  { value: 'cup_wins', label: '24 HOURS OF LE MANS TITLES' },
+  { value: 'promotions', label: 'TOTAL PROMOTIONS TO F1' },
+  { value: 'relegations', label: 'TOTAL DROP ZONE FINISHES' },
+  { value: 'runner_ups', label: 'RUNNER-UP FINISHES (P2)' },
 ];
 
 export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
@@ -672,7 +672,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
                   className="h-full flex items-center justify-center font-mono-tech text-xs text-center px-3"
                   style={{ color: 'var(--sw-muted)' }}
                 >
-                  No clubs have recorded points for this metric by Season {currentSzn + 1}.
+                  No constructors have recorded points for this metric by Season {currentSzn + 1}.
                 </div>
               ) : (
                 timeline.clubs.map((club) => {
@@ -821,7 +821,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
                 className="h-full flex items-center justify-center font-mono-tech text-xs"
                 style={{ color: 'var(--sw-muted)' }}
               >
-                No clubs have recorded points for this metric by Season {currentSzn + 1}.
+                No constructors have recorded points for this metric by Season {currentSzn + 1}.
               </div>
             ) : (
               timeline.clubs.map((club) => {
@@ -937,7 +937,7 @@ export const BarChartRaceView: React.FC<BarChartRaceViewProps> = ({
       </div>
       )}
 
-      <HoloStagePedestal label="Ocean Beach, Vice City" />
+      <HoloStagePedestal label="FIA Telemetry Broadcast" />
     </div>
   );
 };

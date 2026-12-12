@@ -948,11 +948,11 @@ function buildLearnedInsights(
     const hParityPct = Math.round(heistConfig.weights.parity * 100);
     if (hSpecPct + hParityPct >= 55) {
       insights.push(
-        `Heist (UCL) upset regime active: League power trimmed to ${hLeaguePct}% while Cup Specialists (${hSpecPct}%) & Parity (${hParityPct}%) lead with ±${heistConfig.matchChaosSigma.toFixed(1)} match chaos.`
+        `WDC Trophy upset regime active: Championship pace trimmed to ${hLeaguePct}% while Trophy Specialists (${hSpecPct}%) & Parity (${hParityPct}%) lead with ±${heistConfig.matchChaosSigma.toFixed(1)} bout chaos.`
       );
     } else if (hLeaguePct >= 45) {
       insights.push(
-        `Heist (UCL) hierarchy regime: League dominance transfers strongly (${hLeaguePct}% weight) into knockout rounds.`
+        `WDC Trophy hierarchy regime: Championship pace transfers strongly (${hLeaguePct}% weight) into knockout rounds.`
       );
     }
   }
@@ -963,22 +963,22 @@ function buildLearnedInsights(
     const sParityPct = Math.round(sprunkConfig.weights.parity * 100);
     if (sSpecPct + sParityPct >= 55) {
       insights.push(
-        `Sprunk Cup giant-killer regime: League weight reduced to ${sLeaguePct}% (Cup Specialists ${sSpecPct}% · Parity ${sParityPct}% · Tier gap ${Math.round(sprunkConfig.tierGapScale * 100)}%).`
+        `24 Hours of Le Mans giant-killer regime: Pace weight reduced to ${sLeaguePct}% (Endurance Specialists ${sSpecPct}% · Parity ${sParityPct}% · Tier gap ${Math.round(sprunkConfig.tierGapScale * 100)}%).`
       );
     }
   }
 
   if (params.seasonVolatility >= DEFAULT_MODEL_HYPERPARAMS.seasonVolatility + 0.65) {
     insights.push(
-      `High league volatility (±${params.seasonVolatility.toFixed(1)} shock) — title & relegation odds widened to prevent overconfidence.`
+      `High grid volatility (±${params.seasonVolatility.toFixed(1)} shock) — title & drop zone odds widened to prevent overconfidence.`
     );
   } else if (leagueWeights.momentum >= 0.36) {
     insights.push(
-      `Fast-shifting league meta: Recent Momentum expert rose to ${Math.round(leagueWeights.momentum * 100)}% over the last 2–4 seasons.`
+      `Fast-shifting championship meta: Recent Momentum expert rose to ${Math.round(leagueWeights.momentum * 100)}% over the last 2–4 seasons.`
     );
   } else if (leagueWeights.multiSeason >= 0.68) {
     insights.push(
-      `Stable dynasty era: Multi-Season Power leads league projections (${Math.round(leagueWeights.multiSeason * 100)}% weight).`
+      `Stable dynasty era: Multi-Season Power leads championship projections (${Math.round(leagueWeights.multiSeason * 100)}% weight).`
     );
   }
 
@@ -1004,13 +1004,13 @@ function buildLearnedInsights(
   if (Math.abs(params.transitionMarginScale - DEFAULT_MODEL_HYPERPARAMS.transitionMarginScale) >= 0.22) {
     insights.push(
       params.transitionMarginScale > DEFAULT_MODEL_HYPERPARAMS.transitionMarginScale
-        ? `Promotion/relegation margin carries over strongly (${params.transitionMarginScale.toFixed(2)}× scale — runaway Gellhorn champs & narrow drops separate sharply).`
-        : `Promotion/relegation margin compressed (${params.transitionMarginScale.toFixed(2)}× scale — newly promoted & relegated sides cluster closer together).`
+        ? `Promotion/drop zone margin carries over strongly (${params.transitionMarginScale.toFixed(2)}× scale — runaway F2 champs & narrow drops separate sharply).`
+        : `Promotion/drop zone margin compressed (${params.transitionMarginScale.toFixed(2)}× scale — newly promoted & dropped constructors cluster closer together).`
     );
   }
 
   if (heistFormat.mode !== 'open_knockout') {
-    insights.push(`Leonida Heist format auto-detected: ${heistFormat.label} (${heistFormat.sourceNote}).`);
+    insights.push(`FIA WDC Trophy format auto-detected: ${heistFormat.label} (${heistFormat.sourceNote}).`);
   }
 
   if (insights.length === 0) {
@@ -1039,13 +1039,13 @@ function buildParamDeltas(params: ModelHyperparams): CalibratedParamDelta[] {
     { key: 'ppgWeight', label: 'PPG Weight', decimals: 1 },
     { key: 'gdWeight', label: 'GD Signal', decimals: 1 },
     { key: 'gdToPpgSlope', label: 'GD→PPG Slope', decimals: 2 },
-    { key: 'transitionMarginScale', label: 'Promo/Rel Margin', decimals: 2, suffix: '×' },
-    { key: 'tierGap', label: 'Division Gap', decimals: 1, suffix: ' pts' },
+    { key: 'transitionMarginScale', label: 'Promo/Drop Margin', decimals: 2, suffix: '×' },
+    { key: 'tierGap', label: 'F1/F2 Tier Gap', decimals: 1, suffix: ' pts' },
     { key: 'drawRate', label: 'Draw Rate', decimals: 1, suffix: '%', scale: 100 },
-    { key: 'heistMatchChaos', label: 'Heist Chaos (±σ)', decimals: 1 },
-    { key: 'sprunkMatchChaos', label: 'Sprunk Chaos (±σ)', decimals: 1 },
-    { key: 'heistTierGapScale', label: 'Heist Tier Gap', decimals: 0, suffix: '%', scale: 100 },
-    { key: 'sprunkTierGapScale', label: 'Sprunk Tier Gap', decimals: 0, suffix: '%', scale: 100 },
+    { key: 'heistMatchChaos', label: 'WDC Chaos (±σ)', decimals: 1 },
+    { key: 'sprunkMatchChaos', label: 'Le Mans Chaos (±σ)', decimals: 1 },
+    { key: 'heistTierGapScale', label: 'WDC Tier Gap', decimals: 0, suffix: '%', scale: 100 },
+    { key: 'sprunkTierGapScale', label: 'Le Mans Tier Gap', decimals: 0, suffix: '%', scale: 100 },
   ];
 
   return defs.map((d) => {

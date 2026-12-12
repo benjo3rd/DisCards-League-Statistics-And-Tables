@@ -161,11 +161,11 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
             aria-label="Division scope"
           >
             {(
-              [
-                { id: 'premier', label: 'Vice City Elite' },
-                { id: 'championship', label: 'Port Gellhorn' },
-                { id: 'combined', label: 'Combined' },
-              ] as const
+                [
+                  { id: 'premier', label: 'FIA Formula One' },
+                  { id: 'championship', label: 'FIA Formula Two' },
+                  { id: 'combined', label: 'Combined' },
+                ] as const
             ).map((opt) => (
               <button
                 key={opt.id}
@@ -197,7 +197,7 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
                     ? 'bg-white text-[var(--sw-on-primary)]'
                     : 'text-white/75 hover:text-white'
                 }`}
-                title={`Show clubs with at least ${n} logged season${n === 1 ? '' : 's'}`}
+                title={`Show constructors with at least ${n} logged season${n === 1 ? '' : 's'}`}
               >
                 {n}+ SZN
               </button>
@@ -214,7 +214,7 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Highlight club..."
+            placeholder="Highlight constructor..."
             className="sw-input w-full pl-8 pr-7 py-1.5 text-xs font-mono-tech"
           />
           {searchQuery && (
@@ -222,7 +222,7 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
               type="button"
               onClick={() => setSearchQuery('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-white/60 hover:text-white"
-              aria-label="Clear club highlight"
+              aria-label="Clear constructor highlight"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -237,8 +237,8 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
           </p>
           <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--sw-muted)' }}>
             {data.totalEligibleBeforeFilter > 0
-              ? 'Lower the minimum seasons filter to view clubs with fewer logged campaigns.'
-              : 'Log full league tables with goal difference data to plot the Dominance Scatter.'}
+              ? 'Lower the minimum seasons filter to view constructors with fewer logged campaigns.'
+              : 'Log full championship tables with differential data to plot the Dominance Scatter.'}
           </p>
         </div>
       ) : (
@@ -249,13 +249,13 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
                 Dominance Scatter · Points Per Game vs Goal Difference
               </h3>
               <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
-                Dashed crosshairs mark division average ({data.avgPpg.toFixed(2)} PPG ·{' '}
+                Dashed crosshairs mark championship average ({data.avgPpg.toFixed(2)} PPG ·{' '}
                 {data.avgGdPerMatch >= 0 ? '+' : ''}
-                {data.avgGdPerMatch.toFixed(2)} GD/G) · {data.points.length} clubs plotted
+                {data.avgGdPerMatch.toFixed(2)} GD/G) · {data.points.length} constructors plotted
               </p>
             </div>
             <span className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
-              {isMobile ? 'Tap a club to inspect' : 'Hover to inspect · Click to open Dossier'}
+              {isMobile ? 'Tap a constructor to inspect' : 'Hover to inspect · Click to open Dossier'}
             </span>
           </div>
 
@@ -476,7 +476,7 @@ export const DominanceScatterPanel: React.FC<GraphPanelProps> = ({
                           placeLabelBelow ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
                         }`}
                         style={{
-                          backgroundColor: 'rgba(18, 6, 28, 0.92)',
+                          backgroundColor: 'rgba(11, 12, 16, 0.94)',
                         }}
                       >
                         {pt.club.length > 18 ? `${pt.club.slice(0, 16)}…` : pt.club}
@@ -593,27 +593,27 @@ function getHeatmapCellStyle(cell: SeasonFinishPoint | undefined): {
     };
   }
 
-  // Port Gellhorn Regional (Tier 2)
+  // FIA Formula Two (Tier 2)
   if (cell.pos === 1 || cell.isChampion) {
     return {
-      bg: 'rgba(192, 132, 252, 0.26)',
-      text: '#f3e8ff',
-      label: 'G1',
-      border: 'rgba(192, 132, 252, 0.5)',
+      bg: 'rgba(56, 189, 248, 0.28)',
+      text: '#e0f2fe',
+      label: '2·1',
+      border: 'rgba(56, 189, 248, 0.58)',
     };
   }
   if (cell.isPromoted || cell.pos <= 3) {
     return {
       bg: 'rgba(56, 189, 248, 0.18)',
       text: '#bae6fd',
-      label: `G${cell.pos}`,
+      label: `2·${cell.pos}`,
       border: 'rgba(56, 189, 248, 0.38)',
     };
   }
   return {
     bg: 'rgba(255, 255, 255, 0.05)',
     text: 'rgba(255, 255, 255, 0.56)',
-    label: `G${cell.pos}`,
+    label: `2·${cell.pos}`,
     border: 'rgba(255, 255, 255, 0.1)',
   };
 }
@@ -671,7 +671,7 @@ export const SeasonFinishHeatmapPanel: React.FC<GraphPanelProps> = ({
                 { id: 'pts', label: 'All-Time Pts' },
                 { id: 'titles', label: 'Titles' },
                 { id: 'recent', label: 'Recent Form' },
-                { id: 'seasons', label: 'Elite Longevity' },
+                { id: 'seasons', label: 'F1 Longevity' },
                 { id: 'alpha', label: 'A–Z' },
               ] as const
             ).map((opt) => (
@@ -721,7 +721,7 @@ export const SeasonFinishHeatmapPanel: React.FC<GraphPanelProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter clubs..."
+            placeholder="Filter constructors..."
             className="sw-input w-full pl-8 pr-7 py-1.5 text-xs font-mono-tech"
           />
           {searchQuery && (
@@ -741,7 +741,7 @@ export const SeasonFinishHeatmapPanel: React.FC<GraphPanelProps> = ({
         <div className="sw-panel p-10 text-center space-y-2">
           <p className="font-display text-lg uppercase text-white">No Logged Season Finishes Yet</p>
           <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--sw-muted)' }}>
-            Log Vice City Elite or Port Gellhorn Regional league seasons to populate the Finish Heatmap.
+            Log FIA Formula One or FIA Formula Two championship seasons to populate the Finish Heatmap.
           </p>
         </div>
       ) : (
@@ -757,24 +757,24 @@ export const SeasonFinishHeatmapPanel: React.FC<GraphPanelProps> = ({
                 style={{ color: 'var(--sw-muted)' }}
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 inline-block border border-[#fbbf24]/60 bg-[#fbbf24]/30" />
-                  Elite 1st
+                  <span className="w-2.5 h-2.5 inline-block border border-[#f5c542]/60 bg-[#f5c542]/30" />
+                  F1 1st
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 inline-block border border-[#5ef2b3]/50 bg-[#5ef2b3]/25" />
+                  <span className="w-2.5 h-2.5 inline-block border border-[#00d285]/50 bg-[#00d285]/25" />
                   Top 3
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 inline-block border border-white/20 bg-white/10" />
-                  Elite Mid
+                  F1 Mid
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 inline-block border border-[#ff6b8b]/50 bg-[#ff6b8b]/25" />
-                  Relegated
+                  <span className="w-2.5 h-2.5 inline-block border border-[#ff453a]/50 bg-[#ff453a]/25" />
+                  Drop Zone
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 inline-block border border-[#38bdf8]/40 bg-[#38bdf8]/20" />
-                  Gellhorn Promo (G#)
+                  F2 Promo (2·#)
                 </span>
               </div>
             </div>
@@ -823,7 +823,7 @@ export const SeasonFinishHeatmapPanel: React.FC<GraphPanelProps> = ({
                       backgroundColor: isMobile ? undefined : 'var(--sw-surface-solid)',
                     }}
                   >
-                    Club
+                    Constructor
                   </th>
                   {visibleSeasons.map((sIdx) => (
                     <th key={sIdx} className="py-2 px-0.5 text-center">
@@ -900,7 +900,7 @@ export const SeasonFinishHeatmapPanel: React.FC<GraphPanelProps> = ({
                                 border: isSel ? '1.5px solid #ffffff' : `1px solid ${st.border}`,
                               }}
                               title={`${row.club} · S${sIdx + 1} (${
-                                cell.tier === 'premier' ? 'Vice City Elite' : 'Port Gellhorn'
+                                cell.tier === 'premier' ? 'FIA Formula One' : 'FIA Formula Two'
                               }): ${formatOrdinal(cell.pos)}${
                                 cell.pts > 0 ? ` · ${cell.pts} pts` : ''
                               }`}
@@ -946,8 +946,8 @@ export const SeasonFinishHeatmapPanel: React.FC<GraphPanelProps> = ({
                   <span style={{ color: 'var(--sw-muted)' }}>
                     {' · '}Season {selectedCell.seasonIndex + 1} (
                     {selectedCell.finish.tier === 'premier'
-                      ? 'Vice City Elite'
-                      : 'Port Gellhorn Regional'}
+                      ? 'FIA Formula One'
+                      : 'FIA Formula Two'}
                     ) ·{' '}
                   </span>
                   <span className="font-mono-tech font-bold text-white">
@@ -972,7 +972,7 @@ export const SeasonFinishHeatmapPanel: React.FC<GraphPanelProps> = ({
                   onClick={() => onInspectClub(selectedCell.club)}
                   className="sw-btn px-2.5 py-1 text-xs whitespace-nowrap"
                 >
-                  Club Dossier
+                  Constructor Dossier
                 </button>
               </div>
             </div>
@@ -996,26 +996,26 @@ const ARCHETYPE_OPTIONS: {
   {
     id: 'Dual-Threat Dynasty',
     label: 'Dual-Threat',
-    shortDesc: 'Elite league pace + deep knockout silverware',
-    accent: '#fbbf24',
+    shortDesc: 'F1 championship pace + WDC & Le Mans silverware',
+    accent: '#f5c542',
   },
   {
     id: 'Cup Specialist',
-    label: 'Cup Specialists',
-    shortDesc: 'Overperform in Heist & Sprunk knockouts',
-    accent: '#5ef2b3',
+    label: 'Trophy Specialists',
+    shortDesc: 'Overperform in WDC Trophy & 24h Le Mans knockouts',
+    accent: '#00d285',
   },
   {
     id: 'League Grinder',
-    label: 'League Grinders',
-    shortDesc: 'Consistent league points, quieter in cups',
-    accent: '#7dd3fc',
+    label: 'Grid Grinders',
+    shortDesc: 'Consistent championship points, quieter in trophies',
+    accent: '#38bdf8',
   },
   {
     id: 'Rising Challenger',
     label: 'Challengers',
-    shortDesc: 'Building footing across tiers & knockouts',
-    accent: '#f0abfc',
+    shortDesc: 'Building footing across F1/F2 & trophy knockouts',
+    accent: '#e10600',
   },
 ];
 
@@ -1118,9 +1118,9 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
       {/* Main Plot Panel */}
       {data.points.length === 0 ? (
         <div className="sw-panel p-10 text-center space-y-2">
-          <p className="font-display text-lg uppercase text-white">No League &amp; Cup DNA Data Yet</p>
+          <p className="font-display text-lg uppercase text-white">No Championship &amp; Trophy DNA Data Yet</p>
           <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--sw-muted)' }}>
-            Log league tables and cup finals/brackets to compare club knockout pedigree against league dominance.
+            Log championship tables and trophy finals/brackets to compare constructor knockout pedigree against championship dominance.
           </p>
         </div>
       ) : (
@@ -1128,10 +1128,10 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-lg uppercase text-white tracking-wide">
-                Cup Knockout Pedigree vs League Strength DNA
+                Trophy Knockout Pedigree vs Championship Strength DNA
               </h3>
               <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
-                Separates knockout kings from 38-game league grinders · Crosshairs mark archive median
+                Separates knockout kings from full-season grid grinders · Crosshairs mark archive median
               </p>
             </div>
 
@@ -1154,7 +1154,7 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Highlight club..."
+                  placeholder="Highlight constructor..."
                   className="sw-input w-full pl-8 pr-7 py-1.5 text-xs font-mono-tech"
                 />
                 {searchQuery && (
@@ -1264,25 +1264,25 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
                 fontFamily="JetBrains Mono, monospace"
                 letterSpacing="0.06em"
               >
-                CUP SPECIALISTS
+                TROPHY SPECIALISTS
               </text>
               <text
                 x={padL + plotW - 6}
                 y={padT + plotH - 8}
                 textAnchor="end"
-                fill="rgba(125, 211, 252, 0.58)"
+                fill="rgba(56, 189, 248, 0.58)"
                 fontSize={isMobile ? 9 : 10}
                 fontWeight={700}
                 fontFamily="JetBrains Mono, monospace"
                 letterSpacing="0.06em"
               >
-                LEAGUE GRINDERS
+                GRID GRINDERS
               </text>
               <text
                 x={padL + 6}
                 y={padT + plotH - 8}
                 textAnchor="start"
-                fill="rgba(240, 171, 252, 0.5)"
+                fill="rgba(225, 6, 0, 0.65)"
                 fontSize={isMobile ? 9 : 10}
                 fontWeight={700}
                 fontFamily="JetBrains Mono, monospace"
@@ -1301,7 +1301,7 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
                 fontWeight={600}
                 fontFamily="JetBrains Mono, monospace"
               >
-                {isMobile ? 'LEAGUE STRENGTH (0–100)' : 'LEAGUE STRENGTH INDEX (PPG, TITLES & LONGEVITY)'}
+                {isMobile ? 'CHAMPIONSHIP STRENGTH (0–100)' : 'CHAMPIONSHIP STRENGTH INDEX (PPG, TITLES & LONGEVITY)'}
               </text>
               <text
                 x={14}
@@ -1313,7 +1313,7 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
                 fontFamily="JetBrains Mono, monospace"
                 transform={`rotate(-90 14 ${padT + plotH / 2})`}
               >
-                CUP PEDIGREE (0–100)
+                TROPHY PEDIGREE (0–100)
               </text>
             </svg>
 
@@ -1374,7 +1374,7 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
                           placeLabelBelow ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
                         }`}
                         style={{
-                          backgroundColor: 'rgba(18, 6, 28, 0.92)',
+                          backgroundColor: 'rgba(11, 12, 16, 0.94)',
                         }}
                       >
                         {pt.club.length > 18 ? `${pt.club.slice(0, 16)}…` : pt.club}
@@ -1386,7 +1386,7 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
             </div>
           </div>
 
-          {/* Inspected Club DNA Strip */}
+          {/* Inspected Constructor DNA Strip */}
           {activePoint && (
             <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -1396,7 +1396,7 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
                     {activePoint.club}
                   </div>
                   <div className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
-                    {activePoint.archetype} · League {activePoint.leagueIndex}/100 · Cup{' '}
+                    {activePoint.archetype} · Championship {activePoint.leagueIndex}/100 · Trophy{' '}
                     {activePoint.cupIndex}/100
                   </div>
                 </div>
@@ -1404,16 +1404,16 @@ export const CupVsLeagueDnaPanel: React.FC<GraphPanelProps> = ({
 
               <div className="flex flex-wrap items-center gap-4 font-mono-tech text-xs tabular-nums">
                 <div>
-                  <span style={{ color: 'var(--sw-muted)' }}>Elite </span>
+                  <span style={{ color: 'var(--sw-muted)' }}>F1 </span>
                   <span className="font-bold text-white">
                     {activePoint.eliteTitles}T
                     {activePoint.elitePpg !== null ? ` · ${activePoint.elitePpg.toFixed(2)} PPG` : ''}
                   </span>
                 </div>
                 <div>
-                  <span style={{ color: 'var(--sw-muted)' }}>Heist / Sprunk </span>
-                  <span className="font-bold text-[#fbbf24]">
-                    {activePoint.heistWins}H · {activePoint.sprunkWins}S
+                  <span style={{ color: 'var(--sw-muted)' }}>WDC / Le Mans </span>
+                  <span className="font-bold text-[#f5c542]">
+                    {activePoint.heistWins}WDC · {activePoint.sprunkWins}LM
                   </span>
                 </div>
                 <div>

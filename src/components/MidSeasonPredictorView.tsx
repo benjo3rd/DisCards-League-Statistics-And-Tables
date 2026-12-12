@@ -177,7 +177,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
     const parsed = parsePastedStandings(pasteText, state.clubsData);
     if (parsed.length < 2) {
       setScanError(
-        'Need at least 2 standings rows. Format per line: "1  Ocean Beach FC  10  7-2-1  +14  23" or CSV.'
+        'Need at least 2 standings rows. Format per line: "1  Scuderia Rosso  10  7-2-1  +14  23" or CSV.'
       );
       return;
     }
@@ -394,8 +394,8 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
             >
               {(
                 [
-                  { id: 'premier', label: 'VC Elite' },
-                  { id: 'championship', label: 'Port Gellhorn' },
+                  { id: 'premier', label: 'FIA Formula One' },
+                  { id: 'championship', label: 'FIA Formula Two' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -480,13 +480,13 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
         {showPasteBox && (
           <div className="p-3.5 rounded border border-white/15 bg-black/25 space-y-2.5">
             <div className="font-mono-tech text-xs text-white/90">
-              Paste mid-season standings (e.g. &quot;1 Ocean Beach FC 10 7-2-1 +14 23&quot;) or CSV (pos,club,mp,w,d,l,gd,pts):
+              Paste mid-season standings (e.g. &quot;1 Scuderia Rosso 10 7-2-1 +14 23&quot;) or CSV (pos,club,mp,w,d,l,gd,pts):
             </div>
             <textarea
               rows={6}
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
-              placeholder={`1  Ocean Beach FC  10  7-2-1  +14  23\n2  Grimsby Hotspurs FC  10  6-3-1  +10  21`}
+              placeholder={`1  Scuderia Rosso  10  7-2-1  +14  23\n2  Silver Arrow GP  10  6-3-1  +10  21`}
               className="sw-input w-full p-2.5 text-xs font-mono-tech"
             />
             <div className="flex justify-end gap-2">
@@ -566,7 +566,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
             >
               <div className="flex flex-wrap items-center gap-2.5 font-mono-tech text-xs">
                 <span className="font-semibold text-white">
-                  Temporary Input ({rows.length} teams)
+                  Temporary Input ({rows.length} constructors)
                 </span>
                 {mathIssueCount > 0 ? (
                   <span style={{ color: 'var(--sw-danger)' }}>
@@ -614,7 +614,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                   className="sw-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs"
                 >
                   <Plus className="w-3 h-3" />
-                  Add Club
+                  Add Constructor
                 </button>
               </div>
             </div>
@@ -640,7 +640,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                           list="clubsDatalist"
                           value={row.club}
                           onChange={(e) => updateRowField(idx, 'club', e.target.value)}
-                          placeholder="Club name..."
+                          placeholder="Constructor name..."
                           className="sw-input flex-1 min-w-0 px-2 py-1.5 text-xs font-bold uppercase"
                         />
                         <button
@@ -704,7 +704,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                       }}
                     >
                       <th className="py-2 px-2 w-12 text-center">POS</th>
-                      <th className="py-2 px-2 text-left min-w-[180px]">CLUB</th>
+                      <th className="py-2 px-2 text-left min-w-[180px]">CONSTRUCTOR</th>
                       <th className="py-2 px-1 w-14 text-center">P</th>
                       <th className="py-2 px-1 w-14 text-center">W</th>
                       <th className="py-2 px-1 w-14 text-center">D</th>
@@ -801,7 +801,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
             >
               <div className="flex items-baseline justify-between gap-2 w-full">
                 <span className="font-display text-xs tracking-wider uppercase text-[#fbbf24]">
-                  Projected {league === 'premier' ? 'VC Elite' : 'Port Gellhorn'} Winner
+                  Projected {league === 'premier' ? 'F1 World' : 'FIA F2'} Winner
                 </span>
                 {projChamp && (
                   <span className="font-mono-tech text-xs font-bold tabular-nums text-[#fbbf24]">
@@ -953,7 +953,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                   className="font-display text-xs tracking-wider uppercase"
                   style={{ color: 'var(--sw-danger)' }}
                 >
-                  {league === 'premier' ? 'Highest Relegation Risk' : 'Highest Bottom 3 Risk'}
+                  {league === 'premier' ? 'Highest Drop Zone Risk' : 'Highest Bottom 3 Risk'}
                 </span>
                 {highestDropRisk && (
                   <span
@@ -1007,13 +1007,13 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                   className="py-4 font-mono-tech text-xs"
                   style={{ color: 'var(--sw-muted)' }}
                 >
-                  Needs at least 6 clubs to model bottom-3 risk.
+                  Needs at least 6 constructors to model bottom-3 risk.
                 </div>
               )}
             </button>
           </div>
 
-          {/* Main Opta Live Projected Final Table */}
+          {/* Main Live Projected Final Table */}
           <section className={`sw-panel overflow-hidden ${compactTables ? 'compact-table-frame-wide' : ''}`}>
             <div
               className={`${compactTables ? 'px-3 py-2' : 'px-5 py-3'} border-b border-white/12 flex flex-wrap items-center justify-between gap-2.5`}
@@ -1023,16 +1023,16 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                 <span className="font-display text-sm tracking-wider uppercase text-white">
                   {league === 'premier'
                     ? compactTables
-                      ? 'VC Elite Live Projection'
-                      : 'Vice City Elite Live Projected Table'
+                      ? 'FIA F1 Live Projection'
+                      : 'FIA Formula One Live Projected Table'
                     : compactTables
-                    ? 'Port Gellhorn Live Projection'
-                    : 'Port Gellhorn Live Projected Table'}
+                    ? 'FIA F2 Live Projection'
+                    : 'FIA Formula Two Live Projected Table'}
                 </span>
                 <span style={{ color: 'var(--sw-muted)' }}>
                   · {forecast.completionPct}% played ({forecast.avgPlayed.toFixed(1)}/
                   {forecast.seasonMatches} MP)
-                  {!compactTables && ` · ${forecast.avgRemaining.toFixed(1)} games left`}
+                  {!compactTables && ` · ${forecast.avgRemaining.toFixed(1)} rounds left`}
                 </span>
               </div>
 
@@ -1043,7 +1043,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Filter club..."
+                    placeholder="Filter constructor..."
                     className="sw-input w-full pl-8 pr-3 py-1 text-xs"
                   />
                 </div>
@@ -1054,7 +1054,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
               <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
                 {filteredRows.length === 0 ? (
                   <div className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                    No clubs match your filter.
+                    No constructors match your filter.
                   </div>
                 ) : (
                   filteredRows.map((row) => {
@@ -1152,7 +1152,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                                     : 'rgba(255,255,255,0.7)',
                               }}
                             >
-                              {league === 'premier' ? 'Rel' : 'Bot3'} {formatPct(row.relegationPct)}
+                              {league === 'premier' ? 'Drop' : 'Bot3'} {formatPct(row.relegationPct)}
                             </span>
                           </div>
                         </div>
@@ -1241,7 +1241,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                     <th className={`py-2.5 ${compactTables ? 'px-1.5 w-11' : 'px-2.5 w-24'} text-right`}>
                       {compactTables ? '±PRE' : 'VS PRE-SZN'}
                     </th>
-                    <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>CLUB</th>
+                    <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>CONSTRUCTOR</th>
                     <th className={`py-2.5 ${compactTables ? 'px-1.5' : 'px-2.5'} text-right`}>
                       {compactTables ? 'MP' : 'MP / LEFT'}
                     </th>
@@ -1262,8 +1262,8 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                     <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3 w-36'} text-right`}>
                       {league === 'premier'
                         ? compactTables
-                          ? 'RELEG'
-                          : 'RELEG %'
+                          ? 'DROP'
+                          : 'DROP ZONE %'
                         : compactTables
                         ? 'BOT 3'
                         : 'BOTTOM 3 %'}
@@ -1281,7 +1281,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                         className="py-10 text-center text-xs"
                         style={{ color: 'var(--sw-muted)' }}
                       >
-                        No clubs match your filter.
+                        No constructors match your filter.
                       </td>
                     </tr>
                   ) : (
@@ -1559,7 +1559,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
                                       }}
                                       className="text-xs text-white/80 hover:text-white hover:underline"
                                     >
-                                      Open Club Dossier →
+                                      Open Constructor Dossier →
                                     </button>
                                   </div>
 
@@ -1653,7 +1653,7 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
               style={{ color: 'var(--sw-muted)' }}
             >
               <span>
-                Click any club row to inspect exact 1st–{formatOrdinal(forecast.totalTeams)} odds.
+                Click any constructor row to inspect exact 1st–{formatOrdinal(forecast.totalTeams)} odds.
                 Nothing entered here is saved to your archive.
               </span>
               <span>
@@ -1673,10 +1673,10 @@ export const MidSeasonPredictorView: React.FC<MidSeasonPredictorViewProps> = ({
             className="text-xs max-w-xl mx-auto font-mono-tech leading-relaxed"
             style={{ color: 'var(--sw-muted)' }}
           >
-            Upload or paste a screenshot (Ctrl+V) at Matchday 5, 10, 14 — or any point in the
-            season. The Supercomputer locks in every club&apos;s current points and goal difference,
+            Upload or paste a screenshot (Ctrl+V) at Round 5, 10, 14 — or any point in the
+            season. The Supercomputer locks in every constructor&apos;s current points and goal difference,
             blends in-season form with historical ratings, and simulates the remaining single
-            round-robin fixtures 10,000 times without saving anything to your archive.
+            round-robin schedule 10,000 times without saving anything to your archive.
           </p>
         </div>
       )}

@@ -110,7 +110,7 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
             All-Time Single-Season Records
           </h2>
           <span className="font-mono-tech text-[11px]" style={{ color: 'var(--sw-muted)' }}>
-            Vice City Elite · Port Gellhorn Reg.
+            FIA Formula One · FIA Formula Two
           </span>
         </div>
 
@@ -176,7 +176,7 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                 className="font-display text-sm tracking-wider uppercase truncate"
                 style={{ color: 'var(--sw-danger)' }}
               >
-                Relegation Infamy
+                Drop Zone Record
               </h3>
               <span className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
                 {stats.relegations.length}
@@ -197,7 +197,7 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
             <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
               {visibleRel.length === 0 ? (
                 <div className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                  No relegation data recorded yet.
+                  No drop zone data recorded yet.
                 </div>
               ) : (
                 visibleRel.map((c, i) => (
@@ -223,7 +223,7 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                       </span>
                     </div>
                     <div className="text-right shrink-0 text-[11px]">
-                      <span className="font-semibold text-white/90">{c.total} Rel</span>
+                      <span className="font-semibold text-white/90">{c.total} Drop</span>
                       <span className="mx-1.5 opacity-40">·</span>
                       <span
                         className="font-bold"
@@ -242,14 +242,14 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                 <thead>
                   <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
                     <th className="py-1.5 px-2.5 text-left w-8">#</th>
-                    <th className="py-1.5 px-2 text-left">CLUB</th>
-                    <th className="py-1.5 px-2 text-right w-12" title="Total Relegations">
-                      REL
+                    <th className="py-1.5 px-2 text-left">CONSTRUCTOR</th>
+                    <th className="py-1.5 px-2 text-right w-12" title="Total Drop Zone Finishes">
+                      DROP
                     </th>
                     <th
                       className="py-1.5 px-2.5 text-right w-14"
                       style={{ color: 'var(--sw-danger)' }}
-                      title="Dead Last Finishes"
+                      title="Last-Place Finishes"
                     >
                       LAST
                     </th>
@@ -259,7 +259,7 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                   {visibleRel.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-6 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                        No relegation data recorded yet.
+                        No drop zone data recorded yet.
                       </td>
                     </tr>
                   ) : (
@@ -379,8 +379,8 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                 <thead>
                   <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
                     <th className="py-1.5 px-2.5 text-left w-8">#</th>
-                    <th className="py-1.5 px-2 text-left">CLUB</th>
-                    <th className="py-1.5 px-2 text-right w-12" title="Port Gellhorn 1st Place Titles">
+                    <th className="py-1.5 px-2 text-left">CONSTRUCTOR</th>
+                    <th className="py-1.5 px-2 text-right w-12" title="FIA Formula Two 1st Place Titles">
                       1ST
                     </th>
                     <th
@@ -450,7 +450,7 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
           >
             <div className="flex items-baseline gap-2 min-w-0">
               <h3 className="font-display text-sm tracking-wider uppercase truncate text-white">
-                Silverware Heartbreak
+                Podium Heartbreak
               </h3>
               <span className="font-mono-tech text-[11px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
                 {stats.runnerUps.length}
@@ -497,13 +497,13 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                           {c.name}
                         </div>
                         <div className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                          H {c.ucl2nd} · E {c.prem2nd} · S {c.cup2nd}
+                          WDC {c.ucl2nd} · F1 {c.prem2nd} · LM {c.cup2nd}
                         </div>
                       </div>
                     </div>
                     <span
                       className="text-sm font-bold shrink-0"
-                      style={{ color: i === 0 ? '#fbbf24' : '#ffffff' }}
+                      style={{ color: i === 0 ? '#f5c542' : '#ffffff' }}
                     >
                       {c.grandTotal}
                     </span>
@@ -517,15 +517,15 @@ export const MiscStatsView: React.FC<MiscStatsViewProps> = ({
                 <thead>
                   <tr className="border-b border-[var(--sw-border)] text-[10px]" style={{ color: 'var(--sw-muted)' }}>
                     <th className="py-1.5 px-2.5 text-left w-8">#</th>
-                    <th className="py-1.5 px-2 text-left">CLUB</th>
-                    <th className="py-1.5 px-1.5 text-right w-9" title="Leonida State Heist 2nd">
-                      H
+                    <th className="py-1.5 px-2 text-left">CONSTRUCTOR</th>
+                    <th className="py-1.5 px-1.5 text-right w-10" title="FIA World Drivers' Championship Trophy 2nd">
+                      WDC
                     </th>
-                    <th className="py-1.5 px-1.5 text-right w-9" title="Vice City Elite 2nd">
-                      E
+                    <th className="py-1.5 px-1.5 text-right w-9" title="FIA Formula One World Championship 2nd">
+                      F1
                     </th>
-                    <th className="py-1.5 px-1.5 text-right w-9" title="Sprunk Cup 2nd">
-                      S
+                    <th className="py-1.5 px-1.5 text-right w-9" title="The 24 Hours of Le Mans 2nd">
+                      LM
                     </th>
                     <th className="py-1.5 px-2.5 text-right w-12 text-white" title="Total Runner-Ups">
                       TOT

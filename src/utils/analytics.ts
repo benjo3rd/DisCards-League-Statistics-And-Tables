@@ -884,8 +884,8 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
           seasonIndex: i,
           szn,
           competitionId: 'elite',
-          competitionName: 'Vice City Elite Division',
-          shortName: 'VC ELITE',
+          competitionName: 'FIA Formula One World Championship',
+          shortName: 'F1 WORLD',
           tier: 'major',
           detail: `${premFullRow.pts} PTS · ${premFullRow.w}W-${premFullRow.d}D-${premFullRow.l}L`,
           points: `${premFullRow.pts} PTS`,
@@ -917,13 +917,13 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
           : pos === 2
           ? `Runner-Up (2nd / ${totalTeams})`
           : isRelZone || relInLegacy
-          ? `Relegated (${posLabel} / ${totalTeams})`
+          ? `Drop Zone (${posLabel} / ${totalTeams})`
           : `${posLabel} / ${totalTeams}`;
 
       timeline.push({
         seasonIndex: i,
         szn,
-        competition: 'Vice City Elite Division',
+        competition: 'FIA Formula One World Championship',
         result: resultLabel,
         detail: `${premFullRow.w}W-${premFullRow.d}D-${premFullRow.l}L · GD ${premFullRow.gd || '0'} · ${premFullRow.pts} pts`,
         isTrophy: pos === 1,
@@ -943,17 +943,17 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
             seasonIndex: i,
             szn,
             competitionId: 'elite',
-            competitionName: 'Vice City Elite Division',
-            shortName: 'VC ELITE',
+            competitionName: 'FIA Formula One World Championship',
+            shortName: 'F1 WORLD',
             tier: 'major',
-            detail: [ptsLabel, recLabel].filter(Boolean).join(' · ') || 'League Champion',
+            detail: [ptsLabel, recLabel].filter(Boolean).join(' · ') || 'World Champion',
             points: ptsLabel || undefined,
           });
           checkRecord(szn, 1, prem[2], prem[3], prem[4], prem[5], prem[7], prem[6], 20);
           timeline.push({
             seasonIndex: i,
             szn,
-            competition: 'Vice City Elite Division',
+            competition: 'FIA Formula One World Championship',
             result: 'Champion (1st)',
             detail: `${prem[3] || 0}W-${prem[4] || 0}D-${prem[5] || 0}L · ${prem[7] || 0} pts`,
             isTrophy: true,
@@ -965,7 +965,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
           timeline.push({
             seasonIndex: i,
             szn,
-            competition: 'Vice City Elite Division',
+            competition: 'FIA Formula One World Championship',
             result: 'Runner-Up (2nd)',
             detail: `${prem[10] || 0}W-${prem[11] || 0}D-${prem[12] || 0}L · ${prem[14] || 0} pts`,
             isTrophy: false,
@@ -976,7 +976,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
           timeline.push({
             seasonIndex: i,
             szn,
-            competition: 'Vice City Elite Division',
+            competition: 'FIA Formula One World Championship',
             result: '3rd Place',
             detail: `${prem[17] || 0}W-${prem[18] || 0}D-${prem[19] || 0}L · ${prem[21] || 0} pts`,
             isTrophy: false,
@@ -986,9 +986,9 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
 
       if (rel) {
         [
-          { m: matches(rel[1]), label: 'Relegated (3rd Bottom)', idx: 1 },
-          { m: matches(rel[8]), label: 'Relegated (2nd Bottom)', idx: 8 },
-          { m: matches(rel[15]), label: 'Relegated (Dead Last)', idx: 15 },
+          { m: matches(rel[1]), label: 'Drop Zone (3rd Bottom)', idx: 1 },
+          { m: matches(rel[8]), label: 'Drop Zone (2nd Bottom)', idx: 8 },
+          { m: matches(rel[15]), label: 'Drop Zone (Last)', idx: 15 },
         ].forEach((slot) => {
           if (!slot.m) return;
           rels++;
@@ -1005,7 +1005,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
           timeline.push({
             seasonIndex: i,
             szn,
-            competition: 'Vice City Elite Relegation',
+            competition: 'FIA Formula One Drop Zone',
             result: slot.label,
             detail: `${rel[slot.idx + 6] || 0} pts`,
             isTrophy: false,
@@ -1037,8 +1037,8 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
           seasonIndex: i,
           szn,
           competitionId: 'gellhorn',
-          competitionName: 'Port Gellhorn Regional',
-          shortName: 'GELLHORN',
+          competitionName: 'FIA Formula Two Championship',
+          shortName: 'F2 CHAMP',
           tier: 'minor',
           detail: `${champFullRow.pts} PTS · ${champFullRow.w}W-${champFullRow.d}D-${champFullRow.l}L`,
           points: `${champFullRow.pts} PTS`,
@@ -1070,7 +1070,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
       timeline.push({
         seasonIndex: i,
         szn,
-        competition: 'Port Gellhorn Regional Division',
+        competition: 'FIA Formula Two Championship',
         result: resultLabel,
         detail: `${champFullRow.w}W-${champFullRow.d}D-${champFullRow.l}L · GD ${champFullRow.gd || '0'} · ${champFullRow.pts} pts`,
         isTrophy: pos === 1,
@@ -1095,10 +1095,10 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
             seasonIndex: i,
             szn,
             competitionId: 'gellhorn',
-            competitionName: 'Port Gellhorn Regional',
-            shortName: 'GELLHORN',
+            competitionName: 'FIA Formula Two Championship',
+            shortName: 'F2 CHAMP',
             tier: 'minor',
-            detail: [ptsLabel, recLabel].filter(Boolean).join(' · ') || 'Division Champion',
+            detail: [ptsLabel, recLabel].filter(Boolean).join(' · ') || 'F2 Champion',
             points: ptsLabel || undefined,
           });
         }
@@ -1123,7 +1123,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
         timeline.push({
           seasonIndex: i,
           szn,
-          competition: 'Port Gellhorn Regional Division',
+          competition: 'FIA Formula Two Championship',
           result: slot.label,
           detail: `${champ[slot.idx + 6] || 0} pts`,
           isTrophy: slot.pos === 1,
@@ -1146,8 +1146,8 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
           seasonIndex: i,
           szn,
           competitionId: 'heist',
-          competitionName: 'Leonida State Heist',
-          shortName: 'HEIST',
+          competitionName: "FIA World Drivers' Championship Trophy",
+          shortName: 'WDC',
           tier: 'major',
           detail: opp ? `${sc.fullScore} vs ${opp}` : sc.fullScore,
           opponent: opp || undefined,
@@ -1156,7 +1156,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
         timeline.push({
           seasonIndex: i,
           szn,
-          competition: 'Leonida State Heist',
+          competition: "FIA World Drivers' Championship Trophy",
           result: 'Champion',
           detail: `${sc.fullScore} vs ${u[4] || 'TBD'}`,
           isTrophy: true,
@@ -1168,7 +1168,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
         timeline.push({
           seasonIndex: i,
           szn,
-          competition: 'Leonida State Heist',
+          competition: "FIA World Drivers' Championship Trophy",
           result: 'Runner-Up',
           detail: `${getCupScoreParts(u, true).fullScore} vs ${u[1] || 'TBD'}`,
           isTrophy: false,
@@ -1182,7 +1182,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
         timeline.push({
           seasonIndex: i,
           szn,
-          competition: 'Leonida State Heist',
+          competition: "FIA World Drivers' Championship Trophy",
           result: uRun.stageLabel,
           detail: uRun.detail,
           isTrophy: uRun.stage === 'W',
@@ -1190,7 +1190,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
       }
     }
 
-    // --- SPRUNK CUP ---
+    // --- THE 24 HOURS OF LE MANS ---
     const cup = state.cupData[i];
     let sprunkLoggedInTimeline = false;
     if (cup) {
@@ -1205,8 +1205,8 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
           seasonIndex: i,
           szn,
           competitionId: 'sprunk',
-          competitionName: 'Sprunk Cup',
-          shortName: 'SPRUNK',
+          competitionName: 'The 24 Hours of Le Mans',
+          shortName: 'LE MANS',
           tier: 'major',
           detail: opp ? `${sc.fullScore} vs ${opp}` : sc.fullScore,
           opponent: opp || undefined,
@@ -1215,7 +1215,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
         timeline.push({
           seasonIndex: i,
           szn,
-          competition: 'Sprunk Cup',
+          competition: 'The 24 Hours of Le Mans',
           result: 'Winner',
           detail: `${sc.fullScore} vs ${cup[4] || 'TBD'}`,
           isTrophy: true,
@@ -1227,7 +1227,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
         timeline.push({
           seasonIndex: i,
           szn,
-          competition: 'Sprunk Cup',
+          competition: 'The 24 Hours of Le Mans',
           result: 'Runner-Up',
           detail: `${getCupScoreParts(cup, true).fullScore} vs ${cup[1] || 'TBD'}`,
           isTrophy: false,
@@ -1241,7 +1241,7 @@ export function computeClubHistory(state: AppState, clubName: string): ClubHisto
         timeline.push({
           seasonIndex: i,
           szn,
-          competition: 'Sprunk Cup',
+          competition: 'The 24 Hours of Le Mans',
           result: cRun.stageLabel,
           detail: cRun.detail,
           isTrophy: cRun.stage === 'W',

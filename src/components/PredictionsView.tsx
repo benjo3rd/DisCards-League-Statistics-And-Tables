@@ -56,7 +56,7 @@ function formatPct(val: number): string {
 function originLabel(origin: ClubOriginStatus): { text: string; color: string } | null {
   if (origin === 'defending') return { text: 'Defending', color: '#fbbf24' };
   if (origin === 'promoted') return { text: 'Promoted', color: 'var(--sw-promo)' };
-  if (origin === 'relegated') return { text: 'Relegated', color: 'var(--sw-danger)' };
+  if (origin === 'relegated') return { text: 'Drop Zone', color: 'var(--sw-danger)' };
   return null;
 }
 
@@ -178,7 +178,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             No Pre-Season Projection Data Yet
           </p>
           <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--sw-muted)' }}>
-            Log at least one season of Vice City Elite or Port Gellhorn Regional tables and cup finals to generate Opta-style expected league tables and all-tier cup favorites.
+            Log at least one season of FIA Formula One or FIA Formula Two tables and trophy finals to generate expected championship tables and all-tier trophy favorites.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -269,14 +269,14 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
             >
               <h3 className="font-display text-sm tracking-wider uppercase text-white">
-                Top 5 {cupId === 'heist' ? 'Leonida Heist' : 'Sprunk Cup'} Favorites
+                Top 5 {cupId === 'heist' ? 'FIA WDC Trophy' : '24 Hours of Le Mans'} Favorites
               </h3>
               <span
                 className="font-mono-tech text-xs truncate"
                 style={{ color: 'var(--sw-muted)' }}
                 title={cupFormat.sourceNote}
               >
-                {activeCupRaw.length} clubs · {cupFormat.label}
+                {activeCupRaw.length} constructors · {cupFormat.label}
               </span>
             </div>
 
@@ -313,7 +313,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                               entry.tier === 'premier' ? 'rgba(255,255,255,0.5)' : '#fbbf24',
                           }}
                         >
-                          · {entry.tier === 'premier' ? 'Elite' : 'Gellhorn'}
+                          · {entry.tier === 'premier' ? 'F1' : 'F2'}
                         </span>
                       </button>
                       <div className="flex items-center gap-3 shrink-0 tabular-nums">
@@ -349,13 +349,13 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
             >
               <h3 className="font-display text-sm tracking-wider uppercase text-white">
-                Port Gellhorn Dark Horses (Tier 2)
+                FIA Formula Two Dark Horses (F2)
               </h3>
               <span
                 className="font-mono-tech text-xs font-bold tabular-nums"
                 style={{ color: '#fbbf24' }}
               >
-                Tier 2 Win Share: {formatPct(combinedGellhornCupChance)}
+                F2 Win Share: {formatPct(combinedGellhornCupChance)}
               </span>
             </div>
 
@@ -365,7 +365,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   className="py-8 text-center font-mono-tech text-xs"
                   style={{ color: 'var(--sw-muted)' }}
                 >
-                  Import a Port Gellhorn Regional Full Table to model Tier 2 dark horses in the cup draw.
+                  Import an FIA Formula Two Full Table to model F2 dark horses in the trophy draw.
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -433,22 +433,22 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               <div
                 className="inline-flex items-center bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15"
                 role="group"
-                aria-label="Filter cup field by division"
+                aria-label="Filter trophy field by championship tier"
               >
                 {(
                   [
-                    { id: 'all', label: compactTables ? `All (${activeCupRaw.length})` : `All Clubs (${activeCupRaw.length})` },
+                    { id: 'all', label: compactTables ? `All (${activeCupRaw.length})` : `All Constructors (${activeCupRaw.length})` },
                     {
                       id: 'premier',
                       label: compactTables
-                        ? `Elite (${activeCupRaw.filter((c) => c.tier === 'premier').length})`
-                        : `VC Elite (${activeCupRaw.filter((c) => c.tier === 'premier').length})`,
+                        ? `F1 (${activeCupRaw.filter((c) => c.tier === 'premier').length})`
+                        : `FIA F1 (${activeCupRaw.filter((c) => c.tier === 'premier').length})`,
                     },
                     {
                       id: 'championship',
                       label: compactTables
-                        ? `Gellhorn (${activeCupRaw.filter((c) => c.tier === 'championship').length})`
-                        : `Port Gellhorn (${activeCupRaw.filter((c) => c.tier === 'championship').length})`,
+                        ? `F2 (${activeCupRaw.filter((c) => c.tier === 'championship').length})`
+                        : `FIA F2 (${activeCupRaw.filter((c) => c.tier === 'championship').length})`,
                     },
                   ] as const
                 ).map((opt) => {
@@ -498,7 +498,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter club..."
+                  placeholder="Filter constructor..."
                   className="sw-input w-full pl-8 pr-3 py-1 text-xs"
                 />
               </div>
@@ -509,7 +509,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
               {rows.length === 0 ? (
                 <div className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                  No clubs match your current filter.
+                  No constructors match your current filter.
                 </div>
               ) : (
                 rows.map((row) => {
@@ -550,7 +550,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             {row.club}
                           </span>
                           {row.tier === 'championship' && (
-                            <span className="text-[10px] font-bold shrink-0 text-[#fbbf24]">T2</span>
+                            <span className="text-[10px] font-bold shrink-0 text-[#fbbf24]">F2</span>
                           )}
                           {row.isDefending && (
                             <span className="text-[10px] font-bold shrink-0 text-[#fbbf24]">★</span>
@@ -618,8 +618,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   <th className={`py-2.5 ${compactTables ? 'px-2.5 w-9' : 'px-4 w-14'} text-left`}>
                     {compactTables ? '#' : 'RNK'}
                   </th>
-                  <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>CLUB</th>
-                  {!compactTables && <th className="py-2.5 px-3 text-left">DIVISION</th>}
+                  <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>CONSTRUCTOR</th>
+                  {!compactTables && <th className="py-2.5 px-3 text-left">TIER</th>}
                   <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-right`}>
                     {compactTables ? 'RTG' : 'RATING'}
                   </th>
@@ -657,7 +657,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                       className="py-10 text-center text-xs"
                       style={{ color: 'var(--sw-muted)' }}
                     >
-                      No clubs match your current filter.
+                      No constructors match your current filter.
                     </td>
                   </tr>
                 ) : (
@@ -707,7 +707,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             </span>
                             {compactTables && row.tier === 'championship' && (
                               <span className="text-[10px] font-bold shrink-0 text-[#fbbf24]">
-                                T2
+                                F2
                               </span>
                             )}
                             {row.isDefending && (
@@ -730,7 +730,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                   : '#fbbf24',
                             }}
                           >
-                            {row.tier === 'premier' ? 'Vice City Elite' : 'Port Gellhorn'}
+                            {row.tier === 'premier' ? 'FIA Formula One' : 'FIA Formula Two'}
                           </td>
                         )}
                         <td
@@ -844,8 +844,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 { id: 'knockouts', label: 'Knockouts' },
                 { id: 'power', label: 'Power Rankings' },
                 { id: 'overunder', label: isMobile ? 'Over / Under' : 'Over / Underachievers' },
-                { id: 'heist', label: isMobile ? 'Leonida Heist' : 'Leonida State Heist' },
-                { id: 'sprunk', label: 'Sprunk Cup' },
+                { id: 'heist', label: isMobile ? 'WDC Trophy' : 'FIA WDC Trophy' },
+                { id: 'sprunk', label: isMobile ? '24h Le Mans' : '24 Hours of Le Mans' },
               ] as const
             ).map((opt) => {
               const active = viewMode === opt.id;
@@ -952,10 +952,10 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 </span>
                 {(
                   [
-                    { label: 'Elite', done: forecast.targetCompletion.hasElite },
-                    { label: 'Gellhorn', done: forecast.targetCompletion.hasGellhorn },
-                    { label: 'State Heist', done: forecast.targetCompletion.hasHeist },
-                    { label: 'Sprunk Cup', done: forecast.targetCompletion.hasSprunk },
+                    { label: 'F1 World', done: forecast.targetCompletion.hasElite },
+                    { label: 'FIA F2', done: forecast.targetCompletion.hasGellhorn },
+                    { label: 'WDC Trophy', done: forecast.targetCompletion.hasHeist },
+                    { label: '24h Le Mans', done: forecast.targetCompletion.hasSprunk },
                   ] as const
                 ).map((item) => (
                   <span
@@ -993,9 +993,9 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                     <>
                       Trained strictly on {forecast.calibration.evaluatedSeasons} prior season
                       {forecast.calibration.evaluatedSeasons === 1 ? '' : 's'} (
-                      {forecast.calibration.evaluatedClubSeasons} club-seasons
+                      {forecast.calibration.evaluatedClubSeasons} constructor-seasons
                       {forecast.calibration.evaluatedCupSamples > 0
-                        ? ` · ${forecast.calibration.evaluatedCupSamples} cup ties`
+                        ? ` · ${forecast.calibration.evaluatedCupSamples} trophy ties`
                         : ''}
                       ) with zero future leakage · Draw rate {(forecast.calibration.params.drawRate * 100).toFixed(1)}%
                       {forecast.calibration.empiricalDrawRate !== null
@@ -1080,7 +1080,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
                 <div
                   className="bg-white/[0.03] border border-white/10 px-3 py-2.5"
-                  title="Lower Brier Score means sharper, better-calibrated Title, Top-3, and Relegation probabilities"
+                  title="Lower Brier Score means sharper, better-calibrated Title, Top-3, and Drop Zone probabilities"
                 >
                   <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
                     Prob. Brier Score
@@ -1123,14 +1123,14 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
                 <div className="bg-white/[0.03] border border-white/10 px-3 py-2.5">
                   <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sw-muted)' }}>
-                    Top-3 / Rel Hits
+                    Top-3 / Drop Hits
                   </div>
                   <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
                     <span className="text-sm font-bold text-white">
                       {forecast.calibration.top3HitRate.toFixed(0)}%
                     </span>
                     <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                      / {forecast.calibration.relegationHitRate.toFixed(0)}% rel
+                      / {forecast.calibration.relegationHitRate.toFixed(0)}% drop
                     </span>
                   </div>
                 </div>
@@ -1194,7 +1194,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                       audit.league === 'premier' ? 'var(--sw-bright)' : '#fbbf24',
                                   }}
                                 >
-                                  {audit.league === 'premier' ? 'VC Elite' : 'Gellhorn'}
+                                  {audit.league === 'premier' ? 'FIA F1' : 'FIA F2'}
                                 </span>
                               </button>
                               <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
@@ -1222,13 +1222,13 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                       <thead>
                         <tr className="border-b border-white/10 text-[10px]" style={{ color: 'var(--sw-muted)' }}>
                           <th className="py-1.5 px-3 text-left">SZN</th>
-                          <th className="py-1.5 px-2 text-left">DIVISION</th>
+                          <th className="py-1.5 px-2 text-left">TIER</th>
                           <th className="py-1.5 px-2 text-left">PRE-SZN FAVORITE</th>
                           <th className="py-1.5 px-2 text-left">ACTUAL CHAMPION</th>
                           <th className="py-1.5 px-2 text-right">PTS MAE</th>
                           <th className="py-1.5 px-2 text-right">RNK MAE</th>
                           <th className="py-1.5 px-2 text-right">BRIER</th>
-                          <th className="py-1.5 px-3 text-right">TOP-3 / REL</th>
+                          <th className="py-1.5 px-3 text-right">TOP-3 / DROP</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1259,7 +1259,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                       audit.league === 'premier' ? 'var(--sw-bright)' : '#fbbf24',
                                   }}
                                 >
-                                  {audit.league === 'premier' ? 'VC Elite' : 'Port Gellhorn'}
+                                  {audit.league === 'premier' ? 'FIA F1' : 'FIA F2'}
                                 </td>
                                 <td className="py-1.5 px-2 text-left text-white/80 uppercase truncate max-w-[160px]">
                                   {audit.predictedChamp}
@@ -1318,7 +1318,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 {/* Leagues Regime */}
                 <div className="bg-white/[0.025] border border-white/10 px-3 py-2.5 space-y-1.5">
                   <div className="flex items-center justify-between text-[10px] uppercase tracking-wider">
-                    <span className="text-white font-semibold">League Regime</span>
+                    <span className="text-white font-semibold">Championship Regime</span>
                     <span style={{ color: 'var(--sw-muted)' }}>2–4S Adaptive</span>
                   </div>
                   <div className="h-1.5 w-full flex overflow-hidden rounded-[1px] bg-white/[0.06]">
@@ -1351,7 +1351,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 {/* Leonida State Heist Regime */}
                 <div className="bg-white/[0.025] border border-white/10 px-3 py-2.5 space-y-1.5">
                   <div className="flex items-center justify-between text-[10px] uppercase tracking-wider">
-                    <span className="font-semibold text-[#fbbf24]">Heist (UCL) Regime</span>
+                    <span className="font-semibold text-[#fbbf24]">WDC Trophy Regime</span>
                     <span style={{ color: 'var(--sw-muted)' }}>
                       ±{forecast.calibration.heistConfig.matchChaosSigma.toFixed(1)} chaos
                     </span>
@@ -1394,7 +1394,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 <div className="bg-white/[0.025] border border-white/10 px-3 py-2.5 space-y-1.5">
                   <div className="flex items-center justify-between text-[10px] uppercase tracking-wider">
                     <span className="font-semibold" style={{ color: 'var(--sw-promo)' }}>
-                      Sprunk Cup Regime
+                      24h Le Mans Regime
                     </span>
                     <span style={{ color: 'var(--sw-muted)' }}>
                       ±{forecast.calibration.sprunkConfig.matchChaosSigma.toFixed(1)} chaos
@@ -1441,7 +1441,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               <div className="border border-white/10 bg-white/[0.02] overflow-hidden">
                 <div className="px-3 py-2 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[10px] uppercase tracking-wider font-semibold text-white">
-                    Cup &amp; Heist Out-of-Sample Audit
+                    Trophy &amp; WDC Out-of-Sample Audit
                   </span>
                   <span className="text-[10px] tabular-nums" style={{ color: 'var(--sw-muted)' }}>
                     Latest {Math.min(6, forecast.calibration.cupAudit.length)} of{' '}
@@ -1467,7 +1467,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                   color: audit.cupType === 'heist' ? '#fbbf24' : 'var(--sw-promo)',
                                 }}
                               >
-                                {audit.cupType === 'heist' ? 'Heist' : 'Sprunk'}
+                                {audit.cupType === 'heist' ? 'WDC' : 'Le Mans'}
                               </span>
                             </button>
                             <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
@@ -1524,7 +1524,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                   color: audit.cupType === 'heist' ? '#fbbf24' : 'var(--sw-promo)',
                                 }}
                               >
-                                {audit.cupType === 'heist' ? 'Leonida Heist' : 'Sprunk Cup'}
+                                {audit.cupType === 'heist' ? 'FIA WDC Trophy' : '24 Hours of Le Mans'}
                               </td>
                               <td className="py-1.5 px-2 text-left text-white/80 uppercase truncate max-w-[180px]">
                                 {audit.predictedFav}{' '}
@@ -1604,7 +1604,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               style={{ color: 'var(--sw-muted)' }}
             >
               <div className="space-y-1">
-                <div className="text-white font-semibold">Auto-Detected League &amp; Cup DNA:</div>
+                <div className="text-white font-semibold">Auto-Detected Championship &amp; Trophy DNA:</div>
                 <ul className="space-y-1 list-disc list-inside">
                   {forecast.calibration.insights.map((line, i) => (
                     <li key={i}>{line}</li>
@@ -1614,13 +1614,13 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               <div className="space-y-1">
                 <div className="text-white font-semibold">How Adaptive Engine v4 Works:</div>
                 <p>
-                  Runs competing forecasting experts simultaneously—League Power, decoupled Pure Cup
-                  Specialist Elo (never reset by league standings), Recent Momentum, and Flat
+                  Runs competing forecasting experts simultaneously—Championship Power, decoupled Pure Trophy
+                  Specialist Elo (never reset by championship standings), Recent Momentum, and Flat
                   Parity—and continuously shifts weight over a 2–4 season horizon based on strict
-                  out-of-sample accuracy across league tables, group exits, knockout ties, and
+                  out-of-sample accuracy across standings tables, group exits, knockout ties, and
                   trophy winners. Empirically fits the archive&apos;s own GD→PPG scoring curve, scales
-                  promotion and relegation transitions by finish margin and prior Elite pedigree,
-                  and applies independent per-match chaos shocks to prevent overconfident cup
+                  promotion and Drop Zone transitions by finish margin and prior F1 pedigree,
+                  and applies independent per-match chaos shocks to prevent overconfident trophy
                   favorites.
                 </p>
               </div>
@@ -1645,7 +1645,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
         >
           <div className="flex items-baseline justify-between gap-2 w-full">
             <span className="font-display text-xs tracking-wider uppercase text-white">
-              {forecast.targetSeasonLabel} VC Elite Favorite
+              {forecast.targetSeasonLabel} F1 World Favorite
             </span>
             {eliteFav && (
               <span className="font-mono-tech text-xs font-bold tabular-nums text-[#fbbf24]">
@@ -1696,12 +1696,12 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             </>
           ) : (
             <div className="py-4 font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
-              No Elite clubs available
+              No F1 constructors available
             </div>
           )}
         </button>
 
-        {/* Card 2: Leonida State Heist Favorite */}
+        {/* Card 2: FIA WDC Trophy Favorite */}
         <button
           type="button"
           onClick={() => setViewMode('heist')}
@@ -1711,7 +1711,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
         >
           <div className="flex items-baseline justify-between gap-2 w-full">
             <span className="font-display text-xs tracking-wider uppercase text-[#fbbf24]">
-              {forecast.targetSeasonLabel} Leonida Heist Favorite
+              {forecast.targetSeasonLabel} WDC Trophy Favorite
             </span>
             {heistFav && (
               <span className="font-mono-tech text-xs font-bold tabular-nums text-[#fbbf24]">
@@ -1735,7 +1735,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                       {heistFav.club}
                     </div>
                     <div className="font-mono-tech text-xs tabular-nums" style={{ color: 'var(--sw-muted)' }}>
-                      Final {formatPct(heistFav.finalPct)} · {forecast.heistOdds.length}-club field
+                      Final {formatPct(heistFav.finalPct)} · {forecast.heistOdds.length}-constructor field
                     </div>
                   </div>
                 </div>
@@ -1762,12 +1762,12 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             </>
           ) : (
             <div className="py-4 font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
-              No cup entrants available
+              No trophy entrants available
             </div>
           )}
         </button>
 
-        {/* Card 3: Sprunk Cup Favorite */}
+        {/* Card 3: 24 Hours of Le Mans Favorite */}
         <button
           type="button"
           onClick={() => setViewMode('sprunk')}
@@ -1780,7 +1780,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               className="font-display text-xs tracking-wider uppercase"
               style={{ color: 'var(--sw-promo)' }}
             >
-              {forecast.targetSeasonLabel} Sprunk Cup Favorite
+              {forecast.targetSeasonLabel} 24h Le Mans Favorite
             </span>
             {sprunkFav && (
               <span
@@ -1807,7 +1807,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                       {sprunkFav.club}
                     </div>
                     <div className="font-mono-tech text-xs tabular-nums" style={{ color: 'var(--sw-muted)' }}>
-                      Final {formatPct(sprunkFav.finalPct)} · {forecast.sprunkOdds.length}-club field
+                      Final {formatPct(sprunkFav.finalPct)} · {forecast.sprunkOdds.length}-constructor field
                     </div>
                   </div>
                 </div>
@@ -1834,7 +1834,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             </>
           ) : (
             <div className="py-4 font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
-              No cup entrants available
+              No trophy entrants available
             </div>
           )}
         </button>
@@ -1852,14 +1852,14 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               <div
                 className="inline-flex items-center bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15"
                 role="group"
-                aria-label="Expected table division"
+                aria-label="Expected table championship tier"
               >
                 {(
                   [
-                    { id: 'premier', label: `Vice City Elite (${forecast.eliteTable.length})` },
+                    { id: 'premier', label: `FIA Formula One (${forecast.eliteTable.length})` },
                     {
                       id: 'championship',
-                      label: `Port Gellhorn Reg. (${forecast.gellhornTable.length})`,
+                      label: `FIA Formula Two (${forecast.gellhornTable.length})`,
                     },
                   ] as const
                 ).map((opt) => {
@@ -1892,7 +1892,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter club..."
+                  placeholder="Filter constructor..."
                   className="sw-input w-full pl-8 pr-3 py-1 text-xs"
                 />
               </div>
@@ -1904,8 +1904,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
               {activeLeagueRows.length === 0 ? (
                 <div className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
                   {leagueTab === 'championship' && forecast.gellhornTable.length === 0
-                    ? 'No Port Gellhorn Regional clubs logged yet.'
-                    : 'No clubs match your filter.'}
+                    ? 'No FIA Formula Two constructors logged yet.'
+                    : 'No constructors match your filter.'}
                 </div>
               ) : (
                 activeLeagueRows.map((row) => {
@@ -2018,7 +2018,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                   : 'rgba(255,255,255,0.7)',
                             }}
                           >
-                            {leagueTab === 'premier' ? 'Rel' : 'Bot3'}{' '}
+                            {leagueTab === 'premier' ? 'Drop' : 'Bot3'}{' '}
                             {formatPct(row.relegationPct)}
                           </span>
                           {showLeagueActuals && row.actualPos !== null && (
@@ -2109,7 +2109,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   <th className={`py-2.5 ${compactTables ? 'px-2 w-10' : 'px-4 w-16'} text-left`}>
                     {compactTables ? '#' : 'EXP'}
                   </th>
-                  <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>CLUB</th>
+                  <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>CONSTRUCTOR</th>
                   <th className={`py-2.5 ${compactTables ? 'px-1.5' : 'px-2.5'} text-right`}>PWR</th>
                   <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-right text-white`}>xPTS</th>
                   <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3 w-40'} text-right`}>
@@ -2127,8 +2127,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3 w-36'} text-right`}>
                     {leagueTab === 'premier'
                       ? compactTables
-                        ? 'RELEG'
-                        : 'RELEG %'
+                        ? 'DROP'
+                        : 'DROP ZONE %'
                       : compactTables
                       ? 'BOT 3'
                       : 'BOTTOM 3 %'}
@@ -2160,8 +2160,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                       style={{ color: 'var(--sw-muted)' }}
                     >
                       {leagueTab === 'championship' && forecast.gellhornTable.length === 0
-                        ? 'No Port Gellhorn Regional clubs logged yet. Import a Full Table or add clubs in Master Clubs.'
-                        : 'No clubs match your filter.'}
+                        ? 'No FIA Formula Two constructors logged yet. Import a Full Table or add constructors in Paddock Registry.'
+                        : 'No constructors match your filter.'}
                     </td>
                   </tr>
                 ) : (
@@ -2426,8 +2426,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                       {row.lastSeasonPos !== null
                                         ? ` · Prior Season: ${formatOrdinal(row.lastSeasonPos)} (${
                                             row.lastSeasonTier === 'premier'
-                                              ? 'VC Elite'
-                                              : 'Port Gellhorn'
+                                              ? 'FIA F1'
+                                              : 'FIA F2'
                                           })`
                                         : ''}
                                     </span>
@@ -2440,14 +2440,14 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                     }}
                                     className="text-xs text-white/80 hover:text-white hover:underline"
                                   >
-                                    Open Club Dossier →
+                                    Open Constructor Dossier →
                                   </button>
                                 </div>
 
                                 {/* Compact Unboxed Rating Drivers Strip */}
                                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-2 py-2 border-y border-white/10 text-[11px] tabular-nums">
                                   <div className="flex items-baseline justify-between gap-2">
-                                    <span style={{ color: 'var(--sw-muted)' }}>League Form</span>
+                                    <span style={{ color: 'var(--sw-muted)' }}>Championship Form</span>
                                     <span className="font-semibold text-white">
                                       {row.ratingBreakdown.leagueForm.toFixed(1)}
                                     </span>
@@ -2470,7 +2470,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                     </span>
                                   </div>
                                   <div className="flex items-baseline justify-between gap-2">
-                                    <span style={{ color: 'var(--sw-muted)' }}>Cup Elo</span>
+                                    <span style={{ color: 'var(--sw-muted)' }}>Trophy Elo</span>
                                     <span
                                       className="font-semibold"
                                       style={{
@@ -2606,10 +2606,10 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
             className="px-5 py-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px]"
             style={{ color: 'var(--sw-muted)' }}
           >
-            <span>Click any club row to inspect its exact 1st–{formatOrdinal(fullLeagueCount)} finishing probability distribution.</span>
+            <span>Click any constructor row to inspect its exact 1st–{formatOrdinal(fullLeagueCount)} finishing probability distribution.</span>
             <span>
-              Gold: Title · Mint: {leagueTab === 'premier' ? 'Top 3' : 'Promotion'} · Coral:{' '}
-              {leagueTab === 'premier' ? 'Relegation' : 'Bottom 3'}
+              Gold: Title · Green: {leagueTab === 'premier' ? 'Top 3' : 'Promotion'} · Red:{' '}
+              {leagueTab === 'premier' ? 'Drop Zone' : 'Bottom 3'}
             </span>
           </div>
         </section>
@@ -2641,7 +2641,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 >
                   <div className="flex items-baseline justify-between gap-2 w-full">
                     <span className="font-display text-xs tracking-wider uppercase text-[#fbbf24]">
-                      #1 Overall Power Club
+                      #1 Overall Power Constructor
                     </span>
                     {topOverall && (
                       <span className="font-mono-tech text-xs font-bold tabular-nums text-[#fbbf24]">
@@ -2666,7 +2666,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             className="font-mono-tech text-xs tabular-nums"
                             style={{ color: 'var(--sw-muted)' }}
                           >
-                            {topOverall.tier === 'premier' ? 'Vice City Elite' : 'Port Gellhorn'} ·
+                            {topOverall.tier === 'premier' ? 'FIA Formula One' : 'FIA Formula Two'} ·
                             Proj. {formatOrdinal(topOverall.expectedDivisionPos)}
                           </div>
                         </div>
@@ -2685,7 +2685,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                     </>
                   ) : (
                     <div className="py-4 font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
-                      No clubs ranked yet
+                      No constructors ranked yet
                     </div>
                   )}
                 </button>
@@ -2739,7 +2739,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                         style={{ color: 'var(--sw-muted)' }}
                       >
                         <span>
-                          {biggestRiser.tier === 'premier' ? 'Vice City Elite' : 'Port Gellhorn'}
+                          {biggestRiser.tier === 'premier' ? 'FIA Formula One' : 'FIA Formula Two'}
                         </span>
                         <span>
                           {biggestRiser.lastSeasonPos !== null
@@ -2755,7 +2755,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   )}
                 </button>
 
-                {/* Top Port Gellhorn Challenger */}
+                {/* Top FIA Formula Two Challenger */}
                 <button
                   type="button"
                   onClick={() => topGellhorn && onInspectClub(topGellhorn.club)}
@@ -2763,7 +2763,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                 >
                   <div className="flex items-baseline justify-between gap-2 w-full">
                     <span className="font-display text-xs tracking-wider uppercase text-white">
-                      Top Port Gellhorn Club
+                      Top FIA Formula Two Constructor
                     </span>
                     {topGellhorn && (
                       <span className="font-mono-tech text-xs font-bold tabular-nums text-[#fbbf24]">
@@ -2799,15 +2799,15 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                       >
                         <span>
                           {topGellhorn.origin === 'relegated'
-                            ? 'Relegated from VC Elite'
-                            : 'Port Gellhorn Regional'}
+                            ? 'Dropped from FIA Formula One'
+                            : 'FIA Formula Two'}
                         </span>
-                        <span>Proj. {formatOrdinal(topGellhorn.expectedDivisionPos)} Tier 2</span>
+                        <span>Proj. {formatOrdinal(topGellhorn.expectedDivisionPos)} F2</span>
                       </div>
                     </>
                   ) : (
                     <div className="py-4 font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
-                      No Port Gellhorn clubs logged yet
+                      No FIA Formula Two constructors logged yet
                     </div>
                   )}
                 </button>
@@ -2822,18 +2822,18 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   <div
                     className="inline-flex items-center bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15"
                     role="group"
-                    aria-label="Filter power rankings by division"
+                    aria-label="Filter power rankings by championship tier"
                   >
                     {(
                       [
-                        { id: 'all', label: `All Clubs (${allPower.length})` },
+                        { id: 'all', label: `All Constructors (${allPower.length})` },
                         {
                           id: 'premier',
-                          label: `VC Elite (${allPower.filter((c) => c.tier === 'premier').length})`,
+                          label: `FIA F1 (${allPower.filter((c) => c.tier === 'premier').length})`,
                         },
                         {
                           id: 'championship',
-                          label: `Port Gellhorn (${allPower.filter((c) => c.tier === 'championship').length})`,
+                          label: `FIA F2 (${allPower.filter((c) => c.tier === 'championship').length})`,
                         },
                       ] as const
                     ).map((opt) => {
@@ -2862,7 +2862,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Filter club..."
+                        placeholder="Filter constructor..."
                         className="sw-input w-full pl-8 pr-3 py-1 text-xs"
                       />
                     </div>
@@ -2873,7 +2873,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
                     {filteredPowerRows.length === 0 ? (
                       <div className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                        No clubs match your filter.
+                        No constructors match your filter.
                       </div>
                     ) : (
                       filteredPowerRows.map((row) => {
@@ -2885,10 +2885,10 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                           )
                         );
                         const honorsParts: string[] = [];
-                        if (row.eliteTitles > 0) honorsParts.push(`${row.eliteTitles}E`);
-                        if (row.heistWins > 0) honorsParts.push(`${row.heistWins}H`);
-                        if (row.sprunkWins > 0) honorsParts.push(`${row.sprunkWins}S`);
-                        if (row.gellhornTitles > 0) honorsParts.push(`${row.gellhornTitles}G`);
+                        if (row.eliteTitles > 0) honorsParts.push(`${row.eliteTitles}F1`);
+                        if (row.heistWins > 0) honorsParts.push(`${row.heistWins}WDC`);
+                        if (row.sprunkWins > 0) honorsParts.push(`${row.sprunkWins}LM`);
+                        if (row.gellhornTitles > 0) honorsParts.push(`${row.gellhornTitles}F2`);
 
                         return (
                           <button
@@ -2927,7 +2927,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                     color: row.tier === 'premier' ? 'var(--sw-bright)' : '#fbbf24',
                                   }}
                                 >
-                                  {row.tier === 'premier' ? 'VCE' : 'PGR'}
+                                  {row.tier === 'premier' ? 'F1' : 'F2'}
                                 </span>
                               </div>
                               <span
@@ -2996,9 +2996,9 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                         <th className={`py-2.5 ${compactTables ? 'px-2.5 w-9' : 'px-4 w-14'} text-left`}>
                           {compactTables ? '#' : 'RNK'}
                         </th>
-                        <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>CLUB</th>
+                        <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>CONSTRUCTOR</th>
                         <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>
-                          {compactTables ? 'TIER' : 'DIVISION'}
+                          {compactTables ? 'TIER' : 'CHAMPIONSHIP'}
                         </th>
                         <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3 w-56'} text-right`}>
                           {compactTables ? 'POWER' : 'POWER INDEX'}
@@ -3023,7 +3023,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             className="py-10 text-center text-xs"
                             style={{ color: 'var(--sw-muted)' }}
                           >
-                            No clubs match your filter.
+                            No constructors match your filter.
                           </td>
                         </tr>
                       ) : (
@@ -3037,10 +3037,10 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             )
                           );
                           const honorsParts: string[] = [];
-                          if (row.eliteTitles > 0) honorsParts.push(`${row.eliteTitles}E`);
-                          if (row.heistWins > 0) honorsParts.push(`${row.heistWins}H`);
-                          if (row.sprunkWins > 0) honorsParts.push(`${row.sprunkWins}S`);
-                          if (row.gellhornTitles > 0) honorsParts.push(`${row.gellhornTitles}G`);
+                          if (row.eliteTitles > 0) honorsParts.push(`${row.eliteTitles}F1`);
+                          if (row.heistWins > 0) honorsParts.push(`${row.heistWins}WDC`);
+                          if (row.sprunkWins > 0) honorsParts.push(`${row.sprunkWins}LM`);
+                          if (row.gellhornTitles > 0) honorsParts.push(`${row.gellhornTitles}F2`);
 
                           return (
                             <tr
@@ -3100,11 +3100,11 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                               >
                                 {compactTables
                                   ? row.tier === 'premier'
-                                    ? 'VCE'
-                                    : 'PGR'
+                                    ? 'F1'
+                                    : 'F2'
                                   : row.tier === 'premier'
-                                  ? 'Vice City Elite'
-                                  : 'Port Gellhorn'}
+                                  ? 'FIA Formula One'
+                                  : 'FIA Formula Two'}
                               </td>
                               <td className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'}`}>
                                 <div className="flex items-center justify-end gap-2">
@@ -3184,7 +3184,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                 >
                                   {row.lastSeasonPos !== null
                                     ? `${formatOrdinal(row.lastSeasonPos)} ${
-                                        row.lastSeasonTier === 'premier' ? 'Elite' : 'Gellhorn'
+                                        row.lastSeasonTier === 'premier' ? 'F1' : 'F2'
                                       }`
                                     : '—'}
                                 </td>
@@ -3215,7 +3215,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   <span>
                     Unified Power Index across both tiers for {forecast.targetSeasonLabel}.
                   </span>
-                  <span>Honors: E = VC Elite · H = Leonida Heist · S = Sprunk Cup · G = Gellhorn</span>
+                  <span>Honors: F1 = Formula One · WDC = WDC Trophy · LM = 24h Le Mans · F2 = Formula Two</span>
                 </div>
               </section>
             </div>
@@ -3239,7 +3239,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   className="py-8 text-center font-mono-tech text-xs"
                   style={{ color: 'var(--sw-muted)' }}
                 >
-                  No clubs in this bracket for the selected scope.
+                  No constructors in this bracket for the selected scope.
                 </div>
               );
             }
@@ -3321,12 +3321,12 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   <div
                     className="inline-flex items-center bg-white/[0.07] p-[2px] rounded-[2px] border border-white/15"
                     role="group"
-                    aria-label="Over/underachievers division"
+                    aria-label="Over/underachievers championship tier"
                   >
                     {(
                       [
-                        { id: 'premier', label: 'Vice City Elite' },
-                        { id: 'championship', label: 'Port Gellhorn Reg.' },
+                        { id: 'premier', label: 'FIA Formula One' },
+                        { id: 'championship', label: 'FIA Formula Two' },
                       ] as const
                     ).map((opt) => {
                       const active = overUnderLeague === opt.id;
@@ -3379,7 +3379,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Filter club..."
+                    placeholder="Filter constructor..."
                     className="sw-input w-full pl-8 pr-3 py-1 text-xs"
                   />
                 </div>
@@ -3396,8 +3396,8 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                   >
                     Log Season 2 or later standings for{' '}
                     {overUnderLeague === 'premier'
-                      ? 'Vice City Elite Division'
-                      : 'Port Gellhorn Regional Division'}{' '}
+                      ? 'FIA Formula One World Championship'
+                      : 'FIA Formula Two Championship'}{' '}
                     to compare pre-season expected points against actual finishes.
                   </p>
                 </div>
@@ -3462,7 +3462,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                       <div className="divide-y divide-[var(--sw-dim)] font-mono-tech tabular-nums">
                         {filteredOverUnderRows.length === 0 ? (
                           <div className="py-10 text-center text-xs" style={{ color: 'var(--sw-muted)' }}>
-                            No clubs match your filter.
+                            No constructors match your filter.
                           </div>
                         ) : (
                           filteredOverUnderRows.map((row) => {
@@ -3551,7 +3551,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                             <th className={`py-2.5 ${compactTables ? 'px-2.5 w-9' : 'px-4 w-14'} text-left`}>
                               {compactTables ? '#' : 'RNK'}
                             </th>
-                            <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>CLUB</th>
+                            <th className={`py-2.5 ${compactTables ? 'px-2' : 'px-3'} text-left`}>CONSTRUCTOR</th>
                             {isAllTime && !compactTables && (
                               <th className="py-2.5 px-3 text-right">SZNS</th>
                             )}
@@ -3589,7 +3589,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
                                 className="py-10 text-center text-xs"
                                 style={{ color: 'var(--sw-muted)' }}
                               >
-                                No clubs match your filter.
+                                No constructors match your filter.
                               </td>
                             </tr>
                           ) : (

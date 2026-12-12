@@ -718,7 +718,7 @@ export function inferDivisionLineups(
       promoted.forEach((c) => {
         if (!eliteMap.has(c)) eliteMap.set(c, 'promoted');
       });
-      eliteSourceNote = 'League history';
+      eliteSourceNote = 'Championship history';
     }
   }
 
@@ -777,7 +777,7 @@ export function inferDivisionLineups(
           gellhornMap.set(c, 'returning');
         }
       });
-      gellhornSourceNote = 'Club Registry';
+      gellhornSourceNote = 'Paddock Registry';
     }
   }
 
@@ -969,7 +969,7 @@ export function detectCupFormat(
       qualifiersPerGroup: 0,
       doubleRoundRobinGroups: false,
       empiricalEliteShare,
-      label: 'Elite-Seeded Knockout Bracket',
+      label: 'F1-Seeded Knockout Bracket',
       sourceNote: `Auto-detected from ${srcSpan} archive`,
     };
   }

@@ -29,12 +29,12 @@ import {
 import { ClubCrest } from './ClubCrest';
 
 export const TRAJECTORY_SERIES_COLORS = [
-  '#ffffff', // Crisp White
-  '#5ef2b3', // Vice Mint
-  '#fbbf24', // Championship Gold
-  '#f472b6', // Flamingo Pink
-  '#38bdf8', // Ocean Cyan
-  '#fb923c', // Sunset Coral
+  '#ffffff', // Broadcast White
+  '#00d285', // Sector Green
+  '#f5c542', // Championship Gold
+  '#e10600', // FIA Scarlet
+  '#38bdf8', // Telemetry Cyan
+  '#fb923c', // Track Amber
 ] as const;
 
 export const MAX_PLOTTED_CLUBS = 6;
@@ -379,7 +379,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
       let subValue = '';
       if (metric === 'position') {
         labelValue = formatOrdinal(last.pt.pos);
-        subValue = last.pt.tier === 'premier' ? 'VCE' : 'PGR';
+        subValue = last.pt.tier === 'premier' ? 'F1' : 'F2';
       } else if (metric === 'points') {
         labelValue = `${last.pt.pts}`;
         subValue = 'pts';
@@ -557,10 +557,10 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
   const hasChampions = rows.some((r) => r.titles > 0);
   const divisionTitle =
     division === 'premier'
-      ? 'Vice City Elite'
+      ? 'FIA Formula One'
       : division === 'championship'
-      ? 'Port Gellhorn Reg.'
-      : 'Full Leonida Pyramid';
+      ? 'FIA Formula Two'
+      : 'Full FIA Ladder';
 
   return (
     <section className="sw-panel overflow-visible">
@@ -571,14 +571,14 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
       >
         <div className="flex items-baseline gap-2.5 flex-wrap min-w-0">
           <h3 className="font-display text-base tracking-wider uppercase text-white whitespace-nowrap">
-            Club Finish Trajectory
+            Constructor Finish Trajectory
           </h3>
           <span
             className="font-mono-tech text-xs truncate"
             style={{ color: 'var(--sw-muted)' }}
           >
             {divisionTitle} · S{visibleWindow.minS + 1}–S{visibleWindow.maxS + 1} ·{' '}
-            {activePlottedClubs.length}/{MAX_PLOTTED_CLUBS} Clubs
+            {activePlottedClubs.length}/{MAX_PLOTTED_CLUBS} Constructors
           </span>
         </div>
 
@@ -722,7 +722,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
           {seriesData.length === 0 ? (
             <span className="font-mono-tech text-xs" style={{ color: 'var(--sw-muted)' }}>
-              Add up to {MAX_PLOTTED_CLUBS} clubs using the picker or click the chart icon in the table below.
+              Add up to {MAX_PLOTTED_CLUBS} constructors using the picker or click the chart icon in the table below.
             </span>
           ) : (
             seriesData.map((s) => {
@@ -746,15 +746,15 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                     type="button"
                     onClick={() => onInspectClub(s.club)}
                     className="font-bold text-white hover:underline uppercase truncate max-w-[140px]"
-                    title={`Open ${s.club} Club Dossier`}
+                    title={`Open ${s.club} Constructor Dossier`}
                   >
                     {s.club}
                   </button>
                   {s.titlesInView > 0 && (
                     <span
                       className="text-[11px] font-semibold tabular-nums"
-                      style={{ color: '#fbbf24' }}
-                      title={`${s.titlesInView} Vice City Elite title${s.titlesInView === 1 ? '' : 's'} in range`}
+                      style={{ color: '#f5c542' }}
+                      title={`${s.titlesInView} FIA Formula One title${s.titlesInView === 1 ? '' : 's'} in range`}
                     >
                       · {s.titlesInView}★
                     </span>
@@ -789,7 +789,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
               aria-expanded={pickerOpen}
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span>Add Club</span>
+              <span>Add Constructor</span>
               <ChevronDown className="w-3 h-3 opacity-65 shrink-0" />
             </button>
 
@@ -798,7 +798,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                 className={`absolute ${
                   isMobile ? 'left-0 w-[min(280px,calc(100vw-3rem))]' : 'right-0 w-72'
                 } mt-1.5 z-40 border border-white/20 shadow-2xl overflow-hidden`}
-                style={{ backgroundColor: 'rgba(22, 11, 36, 0.97)', backdropFilter: 'blur(12px)' }}
+                style={{ backgroundColor: 'rgba(11, 12, 16, 0.97)', backdropFilter: 'blur(12px)' }}
               >
                 <div className="p-2 border-b border-white/12">
                   <div className="relative">
@@ -807,7 +807,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                       type="text"
                       value={pickerSearch}
                       onChange={(e) => setPickerSearch(e.target.value)}
-                      placeholder="Filter clubs..."
+                      placeholder="Filter constructors..."
                       autoFocus
                       className="sw-input w-full pl-8 pr-2.5 py-1 text-xs font-mono-tech"
                     />
@@ -820,7 +820,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                       className="py-5 px-3 text-center font-mono-tech text-xs"
                       style={{ color: 'var(--sw-muted)' }}
                     >
-                      No matching clubs.
+                      No matching constructors.
                     </div>
                   ) : (
                     pickerClubs.map((club) => {
@@ -904,9 +904,9 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
               type="button"
               onClick={handlePresetChampions}
               className="sw-btn inline-flex items-center gap-1 px-2 py-1 text-xs whitespace-nowrap"
-              title="Plot all title-winning clubs"
+              title="Plot all title-winning constructors"
             >
-              <Crown className="w-3 h-3 text-[#fbbf24] shrink-0" />
+              <Crown className="w-3 h-3 text-[#f5c542] shrink-0" />
               <span>Champs</span>
             </button>
           )}
@@ -926,13 +926,13 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
       {activePlottedClubs.length === 0 ? (
         <div className="px-6 py-16 text-center space-y-3">
           <p className="font-display text-lg uppercase tracking-wider text-white">
-            No Clubs Plotted
+            No Constructors Plotted
           </p>
           <p
             className="font-mono-tech text-xs max-w-md mx-auto"
             style={{ color: 'var(--sw-muted)' }}
           >
-            Pick up to {MAX_PLOTTED_CLUBS} clubs above or click any chart icon in the All-Time
+            Pick up to {MAX_PLOTTED_CLUBS} constructors above or click any chart icon in the All-Time
             Standings table below to trace their trajectory.
           </p>
           <button
@@ -941,7 +941,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
             className="sw-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Load Top 3 Clubs
+            Load Top 3 Constructors
           </button>
         </div>
       ) : (
@@ -1025,7 +1025,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                         fontWeight="700"
                         fontFamily="JetBrains Mono, monospace"
                       >
-                        ELITE #1
+                        F1 #1
                       </text>
 
                       {positionLayout === 'elite_only' && maxEliteSize >= 8 && (
@@ -1102,12 +1102,12 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                         fontWeight="700"
                         fontFamily="JetBrains Mono, monospace"
                       >
-                        REL ZONE
+                        DROP ZONE
                       </text>
                     </>
                   )}
 
-                  {/* Tier Promotion / Relegation Threshold Divider */}
+                  {/* Tier Promotion / Drop Threshold Divider */}
                   {positionLayout === 'pyramid' && (
                     <g>
                       <line
@@ -1127,20 +1127,20 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                         fontWeight="600"
                         fontFamily="JetBrains Mono, monospace"
                       >
-                        PROMOTION / RELEGATION THRESHOLD
+                        F1 / F2 PROMOTION &amp; DROP THRESHOLD
                       </text>
                     </g>
                   )}
 
                   {positionLayout !== 'elite_only' && (
                     <>
-                      {/* Port Gellhorn Surface & Promotion Wash */}
+                      {/* FIA Formula Two Surface & Promotion Wash */}
                       <rect
                         x={padL}
                         y={gellhornTop - 6}
                         width={plotW}
                         height={gellBandH + 12}
-                        fill="rgba(94, 242, 179, 0.025)"
+                        fill="rgba(0, 210, 133, 0.025)"
                       />
                       <rect
                         x={padL}
@@ -1154,19 +1154,19 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                         y1={gellhornTop}
                         x2={stageWidth - padR}
                         y2={gellhornTop}
-                        stroke="rgba(94, 242, 179, 0.3)"
+                        stroke="rgba(0, 210, 133, 0.3)"
                         strokeWidth="1"
                       />
                       <text
                         x={padL - 10}
                         y={gellhornTop + 3.5}
                         textAnchor="end"
-                        fill="#5ef2b3"
+                        fill="#00d285"
                         fontSize="10"
                         fontWeight="700"
                         fontFamily="JetBrains Mono, monospace"
                       >
-                        GELL #1
+                        F2 #1
                       </text>
                       <line
                         x1={padL}
@@ -1184,7 +1184,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                         fontSize="9.5"
                         fontFamily="JetBrains Mono, monospace"
                       >
-                        TIER 2
+                        F2 GRID
                       </text>
                     </>
                   )}
@@ -1372,21 +1372,21 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                           {metric === 'position' && p.promotedFromPrev && (
                             <polygon
                               points={`${cx},${cy - 12} ${cx - 4},${cy - 7} ${cx + 4},${cy - 7}`}
-                              fill="#5ef2b3"
+                              fill="#00d285"
                             />
                           )}
                           {metric === 'position' && p.relegatedFromPrev && (
                             <polygon
                               points={`${cx},${cy + 12} ${cx - 4},${cy + 7} ${cx + 4},${cy + 7}`}
-                              fill="#ff6b8b"
+                              fill="#ff453a"
                             />
                           )}
                           <circle
                             cx={cx}
                             cy={cy}
                             r={r}
-                            fill={isEliteChamp ? '#fbbf24' : s.color}
-                            stroke="#160b24"
+                            fill={isEliteChamp ? '#f5c542' : s.color}
+                            stroke="#0b0c10"
                             strokeWidth="1.75"
                           />
                         </g>
@@ -1424,7 +1424,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                   isMobile ? 'w-[220px] px-2.5 py-2' : 'w-64 px-3 py-2.5'
                 } border border-white/20 shadow-2xl font-mono-tech text-xs`}
                 style={{
-                  backgroundColor: 'rgba(20, 10, 34, 0.94)',
+                  backgroundColor: 'rgba(11, 12, 16, 0.95)',
                   backdropFilter: 'blur(12px)',
                   left: isMobile
                     ? Math.max(8, Math.min(stageWidth - 228, tooltipPayload.xPx - 110))
@@ -1448,7 +1448,7 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                     const delta = data.deltaFromPrev;
                     const primaryStat =
                       metric === 'position'
-                        ? `${formatOrdinal(data.pt.pos)} ${data.pt.tier === 'premier' ? 'VCE' : 'PGR'}`
+                        ? `${formatOrdinal(data.pt.pos)} ${data.pt.tier === 'premier' ? 'F1' : 'F2'}`
                         : metric === 'points'
                         ? `${data.pt.pts} pts`
                         : metric === 'ppg'
@@ -1487,20 +1487,20 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
                             {gdText ? ` · ${gdText}` : ''}
                           </span>
                           {data.promotedFromPrev ? (
-                            <span className="font-semibold text-[#5ef2b3] inline-flex items-center gap-0.5">
+                            <span className="font-semibold text-[#00d285] inline-flex items-center gap-0.5">
                               <TrendingUp className="w-2.5 h-2.5" />
                               Prom
                             </span>
                           ) : data.relegatedFromPrev ? (
-                            <span className="font-semibold text-[#ff6b8b] inline-flex items-center gap-0.5">
+                            <span className="font-semibold text-[#ff453a] inline-flex items-center gap-0.5">
                               <TrendingDown className="w-2.5 h-2.5" />
-                              Rel
+                              Drop
                             </span>
                           ) : delta !== null && delta !== 0 ? (
                             <span
                               className="font-semibold"
                               style={{
-                                color: delta > 0 ? '#5ef2b3' : '#ff6b8b',
+                                color: delta > 0 ? '#00d285' : '#ff453a',
                               }}
                             >
                               {delta > 0 ? `+${delta}` : delta}
@@ -1603,12 +1603,12 @@ export const ClubTrajectoryStudio: React.FC<ClubTrajectoryStudioProps> = ({
       >
         <span>
           {isMobile
-            ? 'Tap a season to inspect Summary · Gold ring = Elite Champion'
+            ? 'Tap a season to inspect Summary · Gold ring = F1 World Champion'
             : 'Hover curves or crests to spotlight · Click any season column to inspect Season Summary'}
         </span>
         {!isMobile && (
           <span>
-            Gold ring = Elite Champion · Dashed span = Missed season
+            Gold ring = F1 World Champion · Dashed span = Missed season
           </span>
         )}
       </div>

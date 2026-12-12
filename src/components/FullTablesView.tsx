@@ -169,15 +169,15 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
         setRows(result.rows);
         const divLabel =
           result.detectedLeague === 'premier'
-            ? 'Vice City Elite Division'
+            ? 'FIA Formula One World Championship'
             : result.detectedLeague === 'championship'
-            ? 'Port Gellhorn Regional Division'
+            ? 'FIA Formula Two Championship'
             : '';
         const secs =
           result.elapsedMs !== undefined ? ` in ${(result.elapsedMs / 1000).toFixed(1)}s` : '';
         setStatusMessage({
           type: 'ok',
-          text: `Scanned ${result.rows.length} teams${divLabel ? ` (${divLabel})` : ''}${secs}. Review verification below, then click Save Full Table.`,
+          text: `Scanned ${result.rows.length} constructors${divLabel ? ` (${divLabel})` : ''}${secs}. Review verification below, then click Save Full Standings.`,
         });
       } catch (err) {
         setScanError(err instanceof Error ? err.message : 'Scan failed');
@@ -330,7 +330,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
     const parsed = parsePastedStandings(pasteText, state.clubsData);
     if (parsed.length === 0) {
       setScanError(
-        'No standings rows recognized. Expected format per line: "1  Ocean Beach FC  19  13-4-2  +22  43" or CSV.'
+        'No standings rows recognized. Expected format per line: "1  FERRARI  19  13-4-2  +22  43" or CSV.'
       );
       return;
     }
@@ -340,7 +340,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
     setPasteText('');
     setStatusMessage({
       type: 'ok',
-      text: `Parsed ${parsed.length} teams from text. Verify and click Save Full Table.`,
+      text: `Parsed ${parsed.length} constructors from text. Verify and click Save Full Standings.`,
     });
   };
 
@@ -356,7 +356,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
       .filter((r) => r.club !== '');
 
     if (cleanedRows.length === 0) {
-      setScanError('Add or scan at least one team row before saving.');
+      setScanError('Add or scan at least one constructor row before saving.');
       return;
     }
 
@@ -374,14 +374,20 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
       autoAddClubs,
     });
 
-    const label = league === 'premier' ? 'Vice City Elite Division' : 'Port Gellhorn Regional Division';
+    const label =
+      league === 'premier'
+        ? 'FIA Formula One World Championship'
+        : 'FIA Formula Two Championship';
     setStatusMessage({
       type: 'ok',
-      text: `Saved ${label} S${seasonIndex + 1} (${cleanedRows.length} teams) to browser archives. Club dossiers updated.`,
+      text: `Saved ${label} S${seasonIndex + 1} (${cleanedRows.length} constructors) to archive. Constructor dossiers updated.`,
     });
   };
 
-  const leagueName = league === 'premier' ? 'Vice City Elite Division' : 'Port Gellhorn Regional Division';
+  const leagueName =
+    league === 'premier'
+      ? 'FIA Formula One World Championship'
+      : 'FIA Formula Two Championship';
 
   return (
     <div className="space-y-5">
@@ -402,7 +408,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                   const hasP = Boolean(fullTablesMap[`premier_${i}`]);
                   const hasC = Boolean(fullTablesMap[`championship_${i}`]);
                   const tag =
-                    hasP && hasC ? ' [E+G]' : hasP ? ' [E]' : hasC ? ' [G]' : '';
+                    hasP && hasC ? ' [F1+F2]' : hasP ? ' [F1]' : hasC ? ' [F2]' : '';
                   return (
                     <option key={i} value={i}>
                       Season {i + 1} (S{i + 1}){tag}
@@ -414,7 +420,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
 
             <div className={isMobile ? 'w-full' : ''}>
               <label className="block font-mono-tech text-[11px] uppercase mb-1" style={{ color: 'var(--sw-muted)' }}>
-                Division
+                Championship
               </label>
               <div className={isMobile ? 'grid grid-cols-2 gap-1.5' : 'flex gap-1.5'}>
                 <button
@@ -426,7 +432,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                       : `sw-btn ${isMobile ? 'px-2 py-2 text-[11px] min-h-[40px]' : 'px-3.5 py-2 text-xs'}`
                   }
                 >
-                  {isMobile ? 'Vice City Elite' : 'Vice City Elite Division'}
+                  {isMobile ? 'F1 World Champ' : 'FIA Formula One World Championship'}
                 </button>
                 <button
                   type="button"
@@ -437,7 +443,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                       : `sw-btn ${isMobile ? 'px-2 py-2 text-[11px] min-h-[40px]' : 'px-3.5 py-2 text-xs'}`
                   }
                 >
-                  {isMobile ? 'Port Gellhorn' : 'Port Gellhorn Regional Division'}
+                  {isMobile ? 'F2 Championship' : 'FIA Formula Two Championship'}
                 </button>
               </div>
             </div>
@@ -445,20 +451,20 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
             {canEdit ? (
               <div>
                 <label className="block font-mono-tech text-[11px] uppercase mb-1" style={{ color: 'var(--sw-muted)' }}>
-                  Matchday / Label
+                  Round / Label
                 </label>
                 <input
                   type="text"
                   value={matchday}
                   onChange={(e) => setMatchday(e.target.value)}
-                  placeholder="e.g. MATCHDAY 19"
+                  placeholder="e.g. ROUND 19"
                   className="sw-input px-3 py-2 text-xs font-mono-tech w-44"
                 />
               </div>
             ) : matchday.trim() ? (
               <div>
                 <div className="font-mono-tech text-[11px] uppercase mb-1" style={{ color: 'var(--sw-muted)' }}>
-                  Matchday
+                  Round
                 </div>
                 <div className="px-3 py-2 text-xs font-mono-tech font-bold text-white border border-[var(--sw-dim)]">
                   {matchday.trim()}
@@ -472,7 +478,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
               <span className="font-mono-tech text-xs px-2.5 py-1.5 rounded border border-[var(--sw-border-strong)]">
                 <span style={{ color: 'var(--sw-muted)' }}>Status: </span>
                 <span className="sw-num">
-                  {savedForSlot ? `Stored (${savedForSlot.rows.length} teams)` : 'Unsaved'}
+                  {savedForSlot ? `Stored (${savedForSlot.rows.length} constructors)` : 'Unsaved'}
                 </span>
               </span>
               {savedForSlot && (
@@ -488,7 +494,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
             </div>
           ) : savedForSlot ? (
             <span className="font-mono-tech text-xs px-2.5 py-1.5 rounded border border-[var(--sw-dim)]" style={{ color: 'var(--sw-muted)' }}>
-              {savedForSlot.rows.length} Clubs
+              {savedForSlot.rows.length} Constructors
             </span>
           ) : null}
         </div>
@@ -514,7 +520,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                       : 'sw-btn px-2.5 py-1 text-[11px] font-mono-tech'
                   }
                 >
-                  S{tbl.seasonIndex + 1} {tbl.league === 'premier' ? 'ELITE' : 'GELLHORN'} ({tbl.rows.length})
+                  S{tbl.seasonIndex + 1} {tbl.league === 'premier' ? 'F1' : 'F2'} ({tbl.rows.length})
                 </button>
               );
             })}
@@ -555,7 +561,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                   : 'Drop Standings Screenshot or Press Ctrl+V'}
               </div>
               <div className="text-xs mt-0.5" style={{ color: 'var(--sw-muted)' }}>
-                Supports any number of teams in both Vice City Elite Division and Port Gellhorn Regional Division as divisions grow or shrink. Every row is math-checked automatically.
+                Supports any grid size in both the FIA Formula One World Championship and FIA Formula Two Championship. Every row is math-checked automatically.
               </div>
             </div>
           </div>
@@ -615,13 +621,13 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
         {showPasteBox && (
           <div className="p-3.5 rounded border border-[var(--sw-border-strong)] bg-[var(--sw-bg)]/85 space-y-2.5">
             <div className="font-mono-tech text-xs" style={{ color: 'var(--sw-bright)' }}>
-              Paste standings text (e.g. &quot;1 Ocean Beach FC 19 13-4-2 +22 43&quot;) or CSV (pos,club,mp,w,d,l,gd,pts):
+              Paste standings text (e.g. &quot;1 FERRARI 19 13-4-2 +22 43&quot;) or CSV (pos,constructor,mp,w,d,l,gd,pts):
             </div>
             <textarea
               rows={6}
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
-              placeholder={`1  Ocean Beach FC  19  13-4-2  +22  43\n2  Port Gellhorn SC  19  11-4-4  +15  37`}
+              placeholder={`1  FERRARI  19  13-4-2  +22  43\n2  MCLAREN  19  11-4-4  +15  37`}
               className="sw-input w-full p-2.5 text-xs font-mono-tech"
             />
             <div className="flex justify-end gap-2">
@@ -796,10 +802,10 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                   style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
                 >
                   <span className="font-bold uppercase tracking-wider text-white truncate">
-                    {isMobile ? (league === 'premier' ? 'VC Elite' : 'Gellhorn') : leagueName} · S{seasonIndex + 1}
+                    {isMobile ? (league === 'premier' ? 'F1 World' : 'F2 Champ') : leagueName} · S{seasonIndex + 1}
                   </span>
                   <span style={{ color: 'var(--sw-muted)' }} className="shrink-0">
-                    {matchday.trim() ? matchday.trim() : `${rows.length} Clubs`}
+                    {matchday.trim() ? matchday.trim() : `${rows.length} Constructors`}
                   </span>
                 </div>
               )}
@@ -813,7 +819,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                       style={{ backgroundColor: 'var(--sw-surface-elevated)' }}
                     >
                       <th className="py-2 px-1 w-8 text-center" style={{ color: 'var(--sw-primary)' }}>#</th>
-                      <th className="py-2 px-1.5 text-left" style={{ color: 'var(--sw-bright)' }}>CLUB</th>
+                      <th className="py-2 px-1.5 text-left" style={{ color: 'var(--sw-bright)' }}>CONSTRUCTOR</th>
                       <th className="py-2 px-1 w-8 text-center" style={{ color: 'var(--sw-muted)' }}>P</th>
                       <th className="py-2 px-1 w-10 text-center" style={{ color: 'var(--sw-muted)' }}>GD</th>
                       <th className="py-2 px-1.5 w-11 text-right" style={{ color: 'var(--sw-primary)' }}>PTS</th>
@@ -1003,7 +1009,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                         className={`py-2.5 ${compactTables ? 'px-2' : 'px-3 min-w-[200px]'}`}
                         style={{ color: 'var(--sw-bright)' }}
                       >
-                        {compactTables ? 'CLUB' : 'SQUAD'}
+                        CONSTRUCTOR
                       </th>
                       <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-2 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>P</th>
                       <th className={`py-2.5 ${compactTables ? 'px-1.5 w-8' : 'px-2 w-14'} text-center`} style={{ color: 'var(--sw-muted)' }}>W</th>
@@ -1269,7 +1275,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                       className="accent-[var(--sw-primary)]"
                     />
                     <span>
-                      Sync Bottom 3 (Pos {rows.length - 2}–{rows.length}) → Vice City Elite Relegation S{seasonIndex + 1}
+                      Sync Bottom 3 (Pos {rows.length - 2}–{rows.length}) → FIA Formula One Drop Zone S{seasonIndex + 1}
                     </span>
                   </label>
                 )}
@@ -1282,7 +1288,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                     className="accent-[var(--sw-primary)]"
                   />
                   <span>
-                    Auto-register new clubs into Master Club Registry ({summaryStats.newClubsCount} new)
+                    Auto-register new constructors into Paddock Registry ({summaryStats.newClubsCount} new)
                   </span>
                 </label>
               </div>
@@ -1293,7 +1299,7 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
                 className="sw-btn-confirm inline-flex items-center gap-2 px-6 py-2.5 text-xs whitespace-nowrap"
               >
                 <Save className="w-4 h-4" />
-                Save Full Table (S{seasonIndex + 1})
+                Save Full Standings (S{seasonIndex + 1})
               </button>
             </div>
             )}
@@ -1304,14 +1310,14 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
       {rows.length === 0 && (!canEdit || !previewUrl) && (
         <div className="sw-panel p-10 text-center space-y-2">
           <p className="font-display text-lg uppercase sw-text-glow" style={{ color: 'var(--sw-bright)' }}>
-            No Full Table Stored for {leagueName} Season {seasonIndex + 1}
+            No Full Standings Stored for {leagueName} Season {seasonIndex + 1}
           </p>
           <p className="text-xs max-w-2xl mx-auto" style={{ color: 'var(--sw-muted)' }}>
             {canEdit
-              ? 'Drop or paste a standings screenshot for instant OCR, paste text/CSV, or click Add Row to log every position (1st through last, regardless of division size). Every finish feeds directly into Club Dossiers and All-Time Records.'
+              ? 'Drop or paste a standings screenshot for instant OCR, paste text/CSV, or click Add Row to log every position (1st through last, regardless of grid size). Every finish feeds directly into Constructor Dossiers and All-Time Records.'
               : savedEntries.length > 0
-              ? 'No full division standings table has been logged for this season yet. Select one of the archived seasons above to inspect its full table.'
-              : 'No full division standings tables have been archived yet.'}
+              ? 'No full championship standings table has been logged for this season yet. Select one of the archived seasons above to inspect its full standings.'
+              : 'No full championship standings tables have been archived yet.'}
           </p>
         </div>
       )}
@@ -1319,9 +1325,9 @@ export const FullTablesView: React.FC<FullTablesViewProps> = ({
       {canEdit && (
         <ConfirmModal
           open={deleteModalOpen}
-          title={`Delete ${leagueName} S${seasonIndex + 1} Full Table`}
-          description="Remove this stored full standings table? Your Top 3 and Relegation archive rows will remain untouched."
-          confirmLabel="Delete Full Table"
+          title={`Delete ${leagueName} S${seasonIndex + 1} Full Standings`}
+          description="Remove this stored full standings table? Your Top 3 and Drop Zone archive rows will remain untouched."
+          confirmLabel="Delete Full Standings"
           destructive
           onConfirm={() => {
             onDeleteFullTable(activeKey);

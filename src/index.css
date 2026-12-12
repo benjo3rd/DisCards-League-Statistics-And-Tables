@@ -6,117 +6,125 @@
 }
 
 /* ==========================================================================
-   GTA 6 MENU DESIGN SYSTEM — VICE CITY / LEONIDA ARCHIVES
-   Inspired directly by the GTA 6 pause/settings menu aesthetic:
-   - Velvety plum-to-orchid gradient canvas with bottom-right palm silhouettes
-   - Crisp condensed uppercase headers (Barlow Condensed) + hairline rules
-   - Sharp rectangular solid-white active tabs (#FFFFFF) with deep plum ink
-   - Signature white-to-fade horizontal focus/selection sweep bars
-   - Dark translucent plum content planes with subtle 1px hairline borders
+   FIA MOTORSPORT ARCHIVES — F1 BROADCAST CARBON & SCARLET DESIGN SYSTEM
+   - 60% Matte Carbon & Asphalt Canvas (#0B0C10 -> #12141B)
+   - 30% Smoked Pit-Wall Panels (#151821 / #1B1F2B) with 1px titanium hairlines
+   - 10% FIA Racing Scarlet (#E10600) primary accent + Championship Gold (#F5C542)
+   - Titillium Web broadcast display headers + Plus Jakarta Sans body + JetBrains Mono tabular figures
    ========================================================================== */
 
 :root,
 [data-theme="republic"] {
-  /* Default GTA 6 Menu: Vice Plum (Deep Twilight Plum -> Dusty Orchid Magenta) */
-  --sw-primary: #ffffff;
-  --sw-primary-2: #f4e6fb;
-  --sw-holo: #f0abfc;
-  --sw-holo-glow: rgba(255, 255, 255, 0.24);
-  --sw-bright: #ffffff;
+  /* Carbon Scarlet (Default F1 Broadcast Timing Tower) */
+  --sw-primary: #e10600;
+  --sw-primary-2: #ff4d45;
+  --sw-holo: #f5c542;
+  --sw-holo-glow: rgba(225, 6, 0, 0.24);
+  --sw-bright: #f8fafc;
   --sw-num: #ffffff;
-  --sw-secondary: #f3d5ff;
-  --sw-muted: rgba(255, 255, 255, 0.66);
-  --sw-dim: rgba(255, 255, 255, 0.08);
-  --sw-border: rgba(255, 255, 255, 0.16);
-  --sw-border-strong: rgba(255, 255, 255, 0.36);
-  --sw-surface: rgba(34, 16, 48, 0.56);
-  --sw-surface-solid: #2b143c;
-  --sw-surface-elevated: rgba(42, 20, 58, 0.72);
-  --sw-surface-hover: rgba(255, 255, 255, 0.1);
-  --sw-bg: #36194a;
-  --sw-bg-deep: #241033;
-  --sw-glow: rgba(255, 255, 255, 0.18);
-  --sw-glow-soft: rgba(255, 255, 255, 0.08);
-  --sw-danger: #ff6b8b;
-  --sw-promo: #5ef2b3;
-  --sw-on-primary: #1c0d29;
-  --sw-edge-hi: rgba(255, 255, 255, 0.08);
-  --sw-header-bg: rgba(44, 20, 62, 0.78);
-  --sw-subbar-bg: rgba(30, 14, 44, 0.42);
-  --sw-footer-bg: rgba(28, 12, 41, 0.55);
+  --sw-secondary: #cbd5e1;
+  --sw-muted: #949db0;
+  --sw-dim: rgba(255, 255, 255, 0.06);
+  --sw-border: rgba(255, 255, 255, 0.11);
+  --sw-border-strong: rgba(255, 255, 255, 0.22);
+  --sw-surface: rgba(20, 22, 30, 0.84);
+  --sw-surface-solid: #151821;
+  --sw-surface-elevated: rgba(26, 30, 41, 0.94);
+  --sw-surface-hover: rgba(255, 255, 255, 0.06);
+  --sw-bg: #0c0d12;
+  --sw-bg-deep: #08090d;
+  --sw-glow: rgba(225, 6, 0, 0.22);
+  --sw-glow-soft: rgba(225, 6, 0, 0.1);
+  --sw-danger: #ff453a;
+  --sw-promo: #00d285;
+  --sw-on-primary: #0b0c10;
+  --sw-on-accent: #ffffff;
+  --sw-edge-hi: rgba(255, 255, 255, 0.06);
+  --sw-header-bg: rgba(12, 13, 18, 0.92);
+  --sw-subbar-bg: rgba(16, 18, 25, 0.84);
+  --sw-footer-bg: rgba(10, 11, 16, 0.88);
   --sw-px: 0px;
   --sw-py: 0px;
 }
 
 [data-theme="holonet"] {
-  /* Ocean Night: Deep Midnight Indigo -> Royal Twilight Violet */
-  --sw-primary: #ffffff;
-  --sw-primary-2: #dff6ff;
-  --sw-holo: #7dd3fc;
-  --sw-holo-glow: rgba(125, 211, 252, 0.25);
-  --sw-bright: #ffffff;
+  /* Night Circuit (Marina Bay / Yas Marina Floodlight Obsidian & Telemetry Cyan) */
+  --sw-primary: #22d3ee;
+  --sw-primary-2: #67e8f9;
+  --sw-holo: #f59e0b;
+  --sw-holo-glow: rgba(34, 211, 238, 0.22);
+  --sw-bright: #f8fafc;
   --sw-num: #ffffff;
   --sw-secondary: #bae6fd;
-  --sw-muted: rgba(226, 236, 255, 0.66);
-  --sw-dim: rgba(255, 255, 255, 0.08);
-  --sw-border: rgba(255, 255, 255, 0.15);
-  --sw-border-strong: rgba(255, 255, 255, 0.34);
-  --sw-surface: rgba(18, 20, 46, 0.62);
-  --sw-surface-solid: #151738;
-  --sw-surface-elevated: rgba(24, 27, 60, 0.78);
-  --sw-surface-hover: rgba(255, 255, 255, 0.1);
-  --sw-bg: #17183a;
-  --sw-bg-deep: #0f1028;
-  --sw-glow: rgba(125, 211, 252, 0.2);
-  --sw-glow-soft: rgba(125, 211, 252, 0.09);
-  --sw-danger: #ff6b8b;
-  --sw-promo: #5ef2b3;
-  --sw-on-primary: #11132e;
-  --sw-edge-hi: rgba(255, 255, 255, 0.08);
-  --sw-header-bg: rgba(20, 21, 50, 0.8);
-  --sw-subbar-bg: rgba(14, 15, 38, 0.46);
-  --sw-footer-bg: rgba(14, 15, 36, 0.58);
+  --sw-muted: #8fa3bd;
+  --sw-dim: rgba(255, 255, 255, 0.06);
+  --sw-border: rgba(148, 163, 184, 0.16);
+  --sw-border-strong: rgba(148, 163, 184, 0.3);
+  --sw-surface: rgba(15, 21, 34, 0.84);
+  --sw-surface-solid: #101726;
+  --sw-surface-elevated: rgba(20, 29, 46, 0.94);
+  --sw-surface-hover: rgba(34, 211, 238, 0.08);
+  --sw-bg: #080c14;
+  --sw-bg-deep: #05080f;
+  --sw-glow: rgba(34, 211, 238, 0.2);
+  --sw-glow-soft: rgba(34, 211, 238, 0.09);
+  --sw-danger: #ff4d5e;
+  --sw-promo: #10e094;
+  --sw-on-primary: #071019;
+  --sw-on-accent: #071019;
+  --sw-edge-hi: rgba(255, 255, 255, 0.06);
+  --sw-header-bg: rgba(8, 12, 20, 0.92);
+  --sw-subbar-bg: rgba(12, 18, 30, 0.84);
+  --sw-footer-bg: rgba(7, 10, 18, 0.88);
 }
 
 [data-theme="empire"] {
-  /* Sunset Dusk: Deep Aubergine -> Warm Rose Burgundy */
-  --sw-primary: #ffffff;
-  --sw-primary-2: #ffefd6;
-  --sw-holo: #fcd34d;
-  --sw-holo-glow: rgba(252, 211, 77, 0.25);
-  --sw-bright: #ffffff;
+  /* Silverstone Slate (Graphite Asphalt & British Racing Emerald + Gold) */
+  --sw-primary: #10b981;
+  --sw-primary-2: #34d399;
+  --sw-holo: #f5c542;
+  --sw-holo-glow: rgba(16, 185, 129, 0.22);
+  --sw-bright: #f8fafc;
   --sw-num: #ffffff;
-  --sw-secondary: #fde68a;
-  --sw-muted: rgba(255, 236, 224, 0.68);
-  --sw-dim: rgba(255, 255, 255, 0.08);
-  --sw-border: rgba(255, 255, 255, 0.16);
-  --sw-border-strong: rgba(255, 255, 255, 0.36);
-  --sw-surface: rgba(42, 16, 34, 0.58);
-  --sw-surface-solid: #331329;
-  --sw-surface-elevated: rgba(54, 21, 44, 0.74);
-  --sw-surface-hover: rgba(255, 255, 255, 0.1);
-  --sw-bg: #3b1730;
-  --sw-bg-deep: #260d1f;
-  --sw-glow: rgba(252, 211, 77, 0.2);
-  --sw-glow-soft: rgba(252, 211, 77, 0.09);
-  --sw-danger: #ff6b7e;
-  --sw-promo: #5ef2b3;
-  --sw-on-primary: #260d1f;
-  --sw-edge-hi: rgba(255, 255, 255, 0.08);
-  --sw-header-bg: rgba(48, 18, 38, 0.8);
-  --sw-subbar-bg: rgba(34, 12, 28, 0.44);
-  --sw-footer-bg: rgba(32, 11, 26, 0.56);
+  --sw-secondary: #d1fae5;
+  --sw-muted: #98a29e;
+  --sw-dim: rgba(255, 255, 255, 0.06);
+  --sw-border: rgba(255, 255, 255, 0.11);
+  --sw-border-strong: rgba(255, 255, 255, 0.23);
+  --sw-surface: rgba(21, 25, 24, 0.86);
+  --sw-surface-solid: #161b1a;
+  --sw-surface-elevated: rgba(27, 33, 31, 0.95);
+  --sw-surface-hover: rgba(255, 255, 255, 0.06);
+  --sw-bg: #0d100f;
+  --sw-bg-deep: #080a09;
+  --sw-glow: rgba(16, 185, 129, 0.2);
+  --sw-glow-soft: rgba(16, 185, 129, 0.09);
+  --sw-danger: #ff4d5a;
+  --sw-promo: #34d399;
+  --sw-on-primary: #07140f;
+  --sw-on-accent: #07140f;
+  --sw-edge-hi: rgba(255, 255, 255, 0.06);
+  --sw-header-bg: rgba(13, 16, 15, 0.93);
+  --sw-subbar-bg: rgba(18, 22, 21, 0.85);
+  --sw-footer-bg: rgba(10, 13, 12, 0.9);
 }
 
 @layer base {
   html,
   body {
     background-color: var(--sw-bg);
-    /* Velvety GTA 6 Menu Plum-to-Orchid Diagonal Wash */
+    /* Matte Carbon-Fiber Broadcast Canvas with Subtle Racing Red Rim Sheen */
     background-image:
-      radial-gradient(ellipse 92% 78% at 82% 8%, rgba(154, 68, 139, 0.62), transparent 66%),
-      radial-gradient(ellipse 72% 68% at 14% 92%, rgba(34, 14, 52, 0.74), transparent 68%),
-      linear-gradient(128deg, #321847 0%, #4b215e 42%, #6b2e74 78%, #7d367d 100%);
+      repeating-linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.014) 0px,
+        rgba(255, 255, 255, 0.014) 2px,
+        transparent 2px,
+        transparent 8px
+      ),
+      radial-gradient(ellipse 68% 52% at 86% 0%, rgba(225, 6, 0, 0.14), transparent 64%),
+      radial-gradient(ellipse 60% 55% at 10% 100%, rgba(255, 255, 255, 0.03), transparent 65%),
+      linear-gradient(180deg, #0e1017 0%, #0b0c10 55%, #08090d 100%);
     background-attachment: fixed;
     color: var(--sw-bright);
     font-family: "Plus Jakarta Sans", sans-serif;
@@ -132,20 +140,34 @@
     font-family: inherit;
   }
 
-  /* Ocean Night */
+  /* Night Circuit */
   [data-theme="holonet"] body {
     background-image:
-      radial-gradient(ellipse 88% 72% at 84% 10%, rgba(72, 66, 152, 0.56), transparent 66%),
-      radial-gradient(ellipse 70% 64% at 12% 94%, rgba(12, 14, 38, 0.78), transparent 68%),
-      linear-gradient(132deg, #131433 0%, #1f204e 46%, #2f2868 82%, #3a3077 100%);
+      repeating-linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.013) 0px,
+        rgba(255, 255, 255, 0.013) 2px,
+        transparent 2px,
+        transparent 8px
+      ),
+      radial-gradient(ellipse 68% 52% at 86% 0%, rgba(34, 211, 238, 0.13), transparent 64%),
+      radial-gradient(ellipse 60% 55% at 12% 100%, rgba(245, 158, 11, 0.06), transparent 65%),
+      linear-gradient(180deg, #0b111e 0%, #080c14 55%, #05080f 100%);
   }
 
-  /* Sunset Dusk */
+  /* Silverstone Slate */
   [data-theme="empire"] body {
     background-image:
-      radial-gradient(ellipse 88% 72% at 84% 10%, rgba(168, 72, 98, 0.56), transparent 66%),
-      radial-gradient(ellipse 70% 64% at 12% 94%, rgba(36, 11, 28, 0.78), transparent 68%),
-      linear-gradient(132deg, #2b1224 0%, #4a1c38 46%, #6a2847 82%, #7d3250 100%);
+      repeating-linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.014) 0px,
+        rgba(255, 255, 255, 0.014) 2px,
+        transparent 2px,
+        transparent 8px
+      ),
+      radial-gradient(ellipse 68% 52% at 86% 0%, rgba(16, 185, 129, 0.13), transparent 64%),
+      radial-gradient(ellipse 60% 55% at 12% 100%, rgba(245, 197, 66, 0.05), transparent 65%),
+      linear-gradient(180deg, #121715 0%, #0d100f 55%, #080a09 100%);
   }
 
   * {
@@ -153,22 +175,22 @@
   }
 
   :focus-visible {
-    outline: 2px solid #ffffff;
+    outline: 2px solid var(--sw-primary);
     outline-offset: 2px;
   }
 }
 
-/* Typography — Authentic GTA 6 Condensed Sans + Clean Geometric Body */
+/* Typography — Authentic F1 Broadcast Display + Clean Body + Tabular Timing */
 .font-display {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Titillium Web", sans-serif;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-wrap: balance;
 }
 
 .font-script {
-  font-family: "Barlow Condensed", sans-serif;
-  font-weight: 600;
+  font-family: "Titillium Web", sans-serif;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -187,7 +209,7 @@
 }
 
 .sw-text-glow {
-  text-shadow: 0 1px 8px rgba(18, 6, 28, 0.35);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
 }
 
 .sw-num {
@@ -197,14 +219,13 @@
   font-weight: 600;
 }
 
-/* Crisp GTA Bold White Cash Display ($1227 / $14.5M) */
+/* Crisp Motorsport Valuation / Payout Display */
 .sw-cash {
   color: #ffffff;
-  font-family: "Barlow Condensed", "JetBrains Mono", sans-serif;
+  font-family: "Titillium Web", "JetBrains Mono", sans-serif;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.03em;
-  text-shadow: 0 2px 10px rgba(16, 6, 26, 0.45);
+  letter-spacing: 0.02em;
 }
 
 /* ==========================================================================
@@ -212,7 +233,7 @@
    ========================================================================== */
 @keyframes vc-mood-flash {
   0% {
-    opacity: 0.24;
+    opacity: 0.2;
   }
   100% {
     opacity: 0;
@@ -220,20 +241,18 @@
 }
 
 .sw-bridge-pulse {
-  animation: vc-mood-flash 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: vc-mood-flash 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* ==========================================================================
-   GTA 6 MENU SURFACES
-   Sharp architectural dark-plum translucent rectangles (2px corners)
-   with hairline borders — matching the Minimap Blip Size preview frame.
+   F1 PIT-WALL CARBON SURFACES (Single-Elevation, Crisp 1px Hairlines)
    ========================================================================== */
 .sw-panel {
   position: relative;
   background: var(--sw-surface);
   border: 1px solid var(--sw-border);
-  backdrop-filter: blur(12px);
-  border-radius: 2px;
+  backdrop-filter: blur(10px);
+  border-radius: 3px;
 }
 
 .sw-panel-elevated {
@@ -241,15 +260,15 @@
   overflow: hidden;
   background: var(--sw-surface-elevated);
   border: 1px solid var(--sw-border-strong);
-  box-shadow: 0 14px 36px rgba(14, 5, 24, 0.34);
-  backdrop-filter: blur(16px);
-  border-radius: 2px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(14px);
+  border-radius: 3px;
 }
 
 .sw-holo-stage {
   position: relative;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: 3px;
 }
 
 .sw-title-cartridge {
@@ -259,16 +278,15 @@
 }
 
 /* ==========================================================================
-   GTA 6 MENU BUTTONS & CONTROLS
-   Sharp 2px corners, high-contrast crisp solid white primary actions,
-   subtle translucent hairline secondary buttons.
+   F1 BROADCAST BUTTONS & CONTROLS
+   Sharp 2px architectural corners, FIA scarlet primary accent, titanium borders
    ========================================================================== */
 .sw-btn {
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 2px;
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.05);
   font-weight: 600;
   transition:
     color 130ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -278,83 +296,82 @@
 }
 
 .sw-btn:hover:not(:disabled) {
-  color: var(--sw-on-primary);
-  background: linear-gradient(
-    90deg,
-    #ffffff 0%,
-    #ffffff 65%,
-    rgba(255, 255, 255, 0.85) 100%
-  );
-  border-color: #ffffff;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.38);
 }
 
 .sw-btn:active:not(:disabled) {
   transform: scale(0.985);
 }
 
-/* Signature GTA 6 Solid White Primary CTA with Deep Plum Ink */
+/* FIA Scarlet Primary CTA */
 .sw-btn-primary {
   position: relative;
-  border: 1px solid #ffffff;
+  border: 1px solid var(--sw-primary);
   border-radius: 2px;
-  color: var(--sw-on-primary);
-  background: #ffffff;
+  color: #ffffff;
+  background: var(--sw-primary);
   font-weight: 700;
   transition:
-    background-color 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 130ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 130ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 100ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+[data-theme="holonet"] .sw-btn-primary,
+[data-theme="empire"] .sw-btn-primary {
+  color: var(--sw-on-primary);
+}
+
 .sw-btn-primary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.88);
+  filter: brightness(1.1);
 }
 
 .sw-btn-primary:active:not(:disabled) {
   transform: scale(0.985);
 }
 
-/* Sprunk Mint Confirm CTA */
+/* Sector Green Confirm CTA */
 .sw-btn-confirm {
   position: relative;
-  border: 1px solid rgba(134, 249, 198, 0.7);
+  border: 1px solid rgba(0, 210, 133, 0.72);
   border-radius: 2px;
-  color: #092418;
-  background: #5ef2b3;
+  color: #061c14;
+  background: var(--sw-promo);
   font-weight: 700;
   transition: filter 130ms ease, transform 100ms ease;
 }
 
 .sw-btn-confirm:hover:not(:disabled) {
-  filter: brightness(1.06);
+  filter: brightness(1.08);
 }
 
-/* Danger CTA */
+/* Red Flag / Danger CTA */
 .sw-btn-danger {
   position: relative;
-  border: 1px solid rgba(255, 148, 170, 0.55);
+  border: 1px solid rgba(255, 69, 58, 0.6);
   border-radius: 2px;
   color: #ffffff;
-  background: #d92d57;
+  background: #c9181c;
   font-weight: 700;
   transition: filter 130ms ease, transform 100ms ease;
 }
 
 .sw-btn-danger:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.1);
 }
 
 @layer components {
-  /* Sharp Square Icon Button */
   .sw-circle-btn {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.05);
     transition:
       color 130ms ease,
       border-color 130ms ease,
@@ -363,15 +380,15 @@
   }
 
   .sw-circle-btn:hover:not(:disabled) {
-    border-color: #ffffff;
-    background: #ffffff;
-    color: var(--sw-on-primary);
+    border-color: var(--sw-primary);
+    background: var(--sw-primary);
+    color: #ffffff;
   }
 }
 
 /* ==========================================================================
-   GTA 6 HORIZONTAL MENU TABS (Exact "CONTROL SCHEME | CONTROLLER | UI" bar)
-   Sharp solid white active block with deep plum text; clean translucent strip
+   F1 BROADCAST NAVIGATION TABS
+   Crisp Titillium Web category switches with FIA Scarlet active block
    ========================================================================== */
 .vc-pause-tab {
   position: relative;
@@ -379,12 +396,12 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 5px 15px;
-  border-radius: 1px;
-  font-family: "Barlow Condensed", sans-serif;
+  padding: 6px 16px;
+  border-radius: 2px;
+  font-family: "Titillium Web", sans-serif;
   font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.05em;
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   line-height: 1.15;
   white-space: nowrap;
@@ -395,28 +412,33 @@
 }
 
 .vc-pause-tab-idle {
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(248, 250, 252, 0.72);
   background: transparent;
 }
 
 .vc-pause-tab-idle:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .vc-pause-tab-active {
-  color: var(--sw-on-primary);
-  background: #ffffff;
+  color: #ffffff;
+  background: var(--sw-primary);
 }
 
-/* GTA 6 Contextual Sub-Tab Item */
+[data-theme="holonet"] .vc-pause-tab-active,
+[data-theme="empire"] .vc-pause-tab-active {
+  color: var(--sw-on-primary);
+}
+
+/* Contextual Sub-View Strip */
 .vc-subtab {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 1px;
+  border-radius: 2px;
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 12.5px;
   font-weight: 600;
@@ -424,78 +446,61 @@
   flex-shrink: 0;
   transition:
     color 120ms ease,
-    background 120ms ease;
+    background-color 120ms ease,
+    border-color 120ms ease;
 }
 
 .vc-subtab-idle {
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(248, 250, 252, 0.68);
   background: transparent;
 }
 
 .vc-subtab-idle:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .vc-subtab-active {
-  color: var(--sw-on-primary);
-  background: linear-gradient(
-    90deg,
-    #ffffff 0%,
-    #ffffff 62%,
-    rgba(255, 255, 255, 0.82) 100%
-  );
+  color: #0b0c10;
+  background: #f8fafc;
   font-weight: 700;
 }
 
-/* Signature GTA 6 White-to-Fade Focus Bar (Mobile Drawer & Interactive List Rows) */
 .sw-nav-item {
   position: relative;
-  border-radius: 1px;
+  border-radius: 2px;
   transition: color 120ms ease, background 120ms ease;
 }
 
 .sw-nav-item-idle {
   background: transparent;
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(248, 250, 252, 0.8);
 }
 
 .sw-nav-item-idle:hover {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.08) 70%,
-    rgba(255, 255, 255, 0.02) 100%
-  );
+  background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
 }
 
 .sw-nav-item-active {
-  background: linear-gradient(
-    90deg,
-    #ffffff 0%,
-    #ffffff 58%,
-    rgba(255, 255, 255, 0.72) 86%,
-    rgba(255, 255, 255, 0.34) 100%
-  );
-  color: var(--sw-on-primary);
+  background: var(--sw-primary);
+  color: #ffffff;
   font-weight: 700;
 }
 
-/* Signature GTA 6 Settings-Style List Row */
+[data-theme="holonet"] .sw-nav-item-active,
+[data-theme="empire"] .sw-nav-item-active {
+  color: var(--sw-on-primary);
+}
+
 .gta-menu-row {
   position: relative;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  transition: background 120ms ease, color 120ms ease;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .gta-menu-row:hover {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.07) 68%,
-    rgba(255, 255, 255, 0.02) 100%
-  );
+  background-color: rgba(255, 255, 255, 0.045);
 }
 
 /* Modal Header Tag */
@@ -504,28 +509,29 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 14px;
-  border-radius: 2px;
+  padding: 5px 16px;
+  border-radius: 2px 2px 0 0;
   border: 1px solid var(--sw-border-strong);
+  border-top: 2px solid var(--sw-primary);
   background: var(--sw-surface-elevated);
 }
 
-/* Inputs & Editable Data Cells */
+/* Inputs & Editable Timing Cells */
 .sw-input {
-  background-color: rgba(24, 10, 36, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: rgba(11, 13, 19, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #ffffff;
   border-radius: 2px;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .sw-input:hover {
-  border-color: rgba(255, 255, 255, 0.44);
+  border-color: rgba(255, 255, 255, 0.32);
 }
 
 .sw-input:focus {
-  border-color: #ffffff;
-  background-color: rgba(24, 10, 36, 0.85);
+  border-color: var(--sw-primary);
+  background-color: rgba(11, 13, 19, 0.96);
   outline: none;
 }
 
@@ -550,16 +556,16 @@ select.sw-input option {
 }
 
 .sw-cell-input:hover {
-  background-color: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.18);
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .sw-cell-input:focus {
   background-color: #ffffff;
-  color: var(--sw-on-primary) !important;
+  color: #0b0c10 !important;
   font-weight: 700;
   outline: none;
-  border-color: #ffffff;
+  border-color: var(--sw-primary);
 }
 
 .sw-cell-num {
@@ -576,7 +582,6 @@ select.sw-input option {
   }
 }
 
-/* Hidden scrollbar utility for clean horizontal tab strips on narrow screens */
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -586,30 +591,28 @@ select.sw-input option {
   display: none;
 }
 
-/* Slim GTA 6 Vertical Scrollbar (matches the thin white-translucent bar in the screenshot) */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.22);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.65);
+  background: var(--sw-primary);
 }
 
-/* Range scrubber */
 .sw-scrubber {
   -webkit-appearance: none;
   appearance: none;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.16);
   height: 5px;
   border: none;
   border-radius: 2px;
@@ -622,8 +625,8 @@ select.sw-input option {
   width: 14px;
   height: 14px;
   border-radius: 2px;
-  border: 1px solid rgba(28, 13, 41, 0.5);
-  background: #ffffff;
+  border: 1px solid rgba(11, 12, 16, 0.7);
+  background: var(--sw-primary);
   cursor: pointer;
 }
 
@@ -631,15 +634,13 @@ select.sw-input option {
   width: 14px;
   height: 14px;
   border-radius: 2px;
-  border: 1px solid rgba(28, 13, 41, 0.5);
-  background: #ffffff;
+  border: 1px solid rgba(11, 12, 16, 0.7);
+  background: var(--sw-primary);
   cursor: pointer;
 }
 
 /* ==========================================================================
-   COMPACT / MOBILE-SCREENSHOT TABLE MODE
-   Tightens cell padding and keeps every table crisp, dense, and phone-legible
-   when captured as a vertical screenshot.
+   COMPACT / SCREENSHOT TABLE MODE
    ========================================================================== */
 [data-compact-tables="true"] table th,
 [data-compact-tables="true"] table td {
@@ -684,5 +685,3 @@ select.sw-input option {
 [data-mobile-ui="true"] .sw-panel {
   border-radius: 4px;
 }
-
-

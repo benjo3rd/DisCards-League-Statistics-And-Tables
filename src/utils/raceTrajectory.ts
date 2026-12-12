@@ -32,12 +32,12 @@ import {
 export type RaceTrajectoryYAxis = 'value' | 'rank';
 
 export const RACE_TRAJECTORY_COLORS = [
-  '#ffffff', // Crisp White
-  '#5ef2b3', // Vice Mint
-  '#fbbf24', // Championship Gold
-  '#f472b6', // Flamingo Pink
-  '#38bdf8', // Ocean Cyan
-  '#fb923c', // Sunset Coral
+  '#ffffff', // Broadcast White
+  '#00d285', // Sector Green
+  '#f5c542', // Championship Gold
+  '#e10600', // FIA Scarlet
+  '#38bdf8', // Telemetry Cyan
+  '#fb923c', // Track Amber
 ] as const;
 
 export const MAX_RACE_TRAJECTORY_CLUBS = 6;
@@ -671,14 +671,16 @@ export async function exportRaceTrajectoryGif(
   // 1. Top Header Band
   bctx.fillStyle = c.headerBg;
   bctx.fillRect(0, 0, w, topBarH);
+  bctx.fillStyle = c.primary;
+  bctx.fillRect(0, 0, w, 2);
   bctx.fillStyle = c.border;
   bctx.fillRect(0, topBarH - 1, w, 1);
 
   bctx.textBaseline = 'middle';
   bctx.textAlign = 'left';
   bctx.fillStyle = '#ffffff';
-  bctx.font = '700 22px "Barlow Condensed", sans-serif';
-  const brandTitle = 'VICE CITY ARCHIVES';
+  bctx.font = '700 22px "Titillium Web", sans-serif';
+  const brandTitle = 'FIA MOTORSPORT ARCHIVES';
   bctx.fillText(brandTitle, 24, topBarH / 2 + 0.5);
   const brandW = bctx.measureText(brandTitle).width;
 
@@ -687,7 +689,7 @@ export async function exportRaceTrajectoryGif(
 
   bctx.fillStyle = c.muted;
   bctx.font = '600 11px "JetBrains Mono", monospace';
-  bctx.fillText('BAR CHART RACE · TRAJECTORY', 24 + brandW + 28, topBarH / 2 + 0.5);
+  bctx.fillText('CONSTRUCTOR RACE · TRAJECTORY', 24 + brandW + 28, topBarH / 2 + 0.5);
 
   // 2. Sharp 2px .sw-panel Container
   traceSharpRect(bctx, panelX, panelY, panelW, panelH, 2);
@@ -728,7 +730,7 @@ export async function exportRaceTrajectoryGif(
   bctx.textBaseline = 'middle';
   bctx.textAlign = 'left';
   bctx.fillStyle = '#ffffff';
-  bctx.font = '700 16px "Barlow Condensed", sans-serif';
+  bctx.font = '700 16px "Titillium Web", sans-serif';
   const heroTitle = metricLabel.toUpperCase();
   bctx.fillText(heroTitle, panelX + 18, panelY + panelHeaderH / 2 + 0.5);
   const heroTitleW = bctx.measureText(heroTitle).width;
@@ -736,7 +738,7 @@ export async function exportRaceTrajectoryGif(
   bctx.fillStyle = c.muted;
   bctx.font = '500 11px "JetBrains Mono", monospace';
   bctx.fillText(
-    `S${startSzn + 1}–S${endSzn + 1} · ${compiledSeries.length}/${MAX_RACE_TRAJECTORY_CLUBS} Clubs`,
+    `S${startSzn + 1}–S${endSzn + 1} · ${compiledSeries.length}/${MAX_RACE_TRAJECTORY_CLUBS} Constructors`,
     panelX + 18 + heroTitleW + 12,
     panelY + panelHeaderH / 2 + 0.5
   );
@@ -887,7 +889,7 @@ export async function exportRaceTrajectoryGif(
   bctx.fillStyle = c.muted;
   bctx.font = '600 10px "JetBrains Mono", monospace';
   bctx.textAlign = 'left';
-  bctx.fillText('VICE CITY ARCHIVES · RACE TRAJECTORY STUDIO', 24, h - 14);
+  bctx.fillText('FIA MOTORSPORT ARCHIVES · RACE TRAJECTORY STUDIO', 24, h - 14);
   bctx.textAlign = 'right';
   bctx.fillText(`SZN ${startSzn + 1} — SZN ${endSzn + 1}`, w - 24, h - 14);
 
@@ -907,7 +909,7 @@ export async function exportRaceTrajectoryGif(
     // A. Live solid-white SZN badge in Top Header Bar
     ctx.save();
     const badgeText = `SZN ${displaySznIdx + 1}`;
-    ctx.font = '700 16px "Barlow Condensed", sans-serif';
+    ctx.font = '700 16px "Titillium Web", sans-serif';
     const badgeW = Math.max(70, Math.ceil(ctx.measureText(badgeText).width) + 22);
     const badgeH = 26;
     const badgeX = w - 24 - badgeW;
@@ -921,11 +923,11 @@ export async function exportRaceTrajectoryGif(
     ctx.fillText(badgeText, badgeX + badgeW / 2, badgeY + badgeH / 2 + 1);
     ctx.restore();
 
-    // B. Subtle oversized GTA condensed season watermark inside stage
+    // B. Subtle oversized condensed season watermark inside stage
     ctx.save();
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    ctx.font = '700 84px "Barlow Condensed", sans-serif';
+    ctx.font = '700 84px "Titillium Web", sans-serif';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.065)';
     ctx.fillText(`S${displaySznIdx + 1}`, plotRight - 4, plotBottom - 4);
     ctx.restore();
@@ -1068,7 +1070,7 @@ export async function exportRaceTrajectoryGif(
         ctx.fillStyle = pt.isLeader ? '#fbbf24' : cs.color;
         ctx.fill();
         ctx.lineWidth = 1;
-        ctx.strokeStyle = 'rgba(15, 10, 26, 0.85)';
+        ctx.strokeStyle = 'rgba(11, 12, 16, 0.90)';
         ctx.stroke();
         ctx.restore();
       }
@@ -1088,10 +1090,10 @@ export async function exportRaceTrajectoryGif(
       ctx.save();
       ctx.beginPath();
       ctx.arc(tip.tipX, tip.tipY, 12.5, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(18, 10, 32, 0.92)';
+      ctx.fillStyle = 'rgba(11, 12, 16, 0.94)';
       ctx.fill();
       ctx.lineWidth = tip.isLeaderNow ? 2.2 : 1.7;
-      ctx.strokeStyle = tip.isLeaderNow ? '#fbbf24' : tip.color;
+      ctx.strokeStyle = tip.isLeaderNow ? '#f5c542' : tip.color;
       ctx.stroke();
       ctx.restore();
 
@@ -1114,7 +1116,7 @@ export async function exportRaceTrajectoryGif(
         const ty = (tagYMap.get(tip.club) ?? tip.tipY) - th / 2;
 
         traceSharpRect(ctx, tx, ty, tw, th, 2);
-        ctx.fillStyle = 'rgba(20, 10, 34, 0.92)';
+        ctx.fillStyle = 'rgba(11, 12, 16, 0.94)';
         ctx.fill();
         ctx.strokeStyle = tip.color;
         ctx.globalAlpha = 0.72;
@@ -1225,10 +1227,10 @@ export async function exportRaceTrajectoryGif(
 
   const pinnedHexColors: string[] = [
     '#ffffff',
-    '#fbbf24',
-    '#5ef2b3',
-    '#ff6b8b',
-    '#160b24',
+    '#f5c542',
+    '#00d285',
+    '#e10600',
+    '#0b0c10',
     ...compiledSeries.map((s) => s.color),
   ];
   for (const s of compiledSeries) {
@@ -1269,10 +1271,10 @@ export async function exportRaceTrajectoryGif(
   const clubsSlug =
     compiledSeries.length === 1
       ? compiledSeries[0].club.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-      : `${compiledSeries.length}-clubs`;
+      : `${compiledSeries.length}-constructors`;
   downloadBlob(
     blob,
-    `vice-city-race-trajectory-${metric}-${yAxis}-${clubsSlug}-s${startSzn + 1}-to-s${endSzn + 1}.gif`
+    `fia-race-trajectory-${metric}-${yAxis}-${clubsSlug}-s${startSzn + 1}-to-s${endSzn + 1}.gif`
   );
 }
 

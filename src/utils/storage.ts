@@ -434,7 +434,7 @@ export function normalizeParsedState(parsed: Record<string, unknown>): AppState 
         typeof obj.secondaryColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(obj.secondaryColor)
           ? obj.secondaryColor
           : '#38d9ff';
-      const planet = typeof obj.planet === 'string' && obj.planet.trim() ? obj.planet.trim() : 'Ocean Beach';
+      const planet = typeof obj.planet === 'string' && obj.planet.trim() ? obj.planet.trim() : 'Silverstone';
       const customImage =
         typeof obj.customImage === 'string' &&
         /^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(obj.customImage) &&

@@ -69,41 +69,41 @@ import {
 function getPageMeta(tab: TabId, summarySeason: number): { section: string; title: string } {
   switch (tab) {
     case 'premier':
-      return { section: 'Leonida Pyramid · Vice City', title: 'Vice City Elite Division' };
+      return { section: 'FIA Championship · 1st Tier', title: 'FIA Formula One World Championship' };
     case 'relegation':
-      return { section: 'Leonida Pyramid · Vice City', title: 'Vice City Elite Relegation' };
+      return { section: 'FIA Championship · Drop Zone', title: 'FIA Formula One Drop Zone' };
     case 'championship':
-      return { section: 'Leonida Pyramid · Port Gellhorn', title: 'Port Gellhorn Regional Division' };
+      return { section: 'FIA Championship · 2nd Tier', title: 'FIA Formula Two Championship' };
     case 'fulltables':
-      return { section: 'Leonida Pyramid · Scanner', title: 'Full Season Tables & OCR Scanner' };
+      return { section: 'FIA Championship · Scanner', title: 'Full Season Standings & OCR Scanner' };
     case 'ucl':
-      return { section: 'Leonida Cups · Vice City', title: 'Leonida State Heist' };
+      return { section: 'FIA Trophies · World Cup', title: "FIA World Drivers' Championship Trophy" };
     case 'cup':
-      return { section: 'Leonida Cups · Domestic', title: 'Sprunk Cup' };
+      return { section: 'FIA Trophies · Endurance', title: 'The 24 Hours of Le Mans' };
     case 'summary':
       return {
-        section: 'Vice Analytics · Ocean Beach',
-        title: `Season ${summarySeason + 1} Leonida Summary`,
+        section: 'FIA Telemetry · Season Review',
+        title: `Season ${summarySeason + 1} FIA Motorsport Review`,
       };
     case 'misc':
-      return { section: 'Vice Analytics · Records', title: 'All-Time Records, Promotions & Infamy' };
+      return { section: 'FIA Telemetry · Records', title: 'All-Time Records, Promotions & Drop Zone' };
     case 'coefficient':
-      return { section: 'Vice Analytics · Payouts', title: 'Net Worth Rankings' };
+      return { section: 'FIA Telemetry · Valuation', title: 'Constructor Valuation Rankings' };
     case 'history':
-      return { section: 'Vice Analytics · Profiles', title: 'Club Dossier & Chronology' };
+      return { section: 'FIA Telemetry · Profiles', title: 'Constructor Dossier & Chronology' };
     case 'cabinet':
-      return { section: 'Vice Analytics · Silverware', title: 'Club Trophy Cabinet' };
+      return { section: 'FIA Telemetry · Silverware', title: 'Constructor Trophy Room' };
     case 'alltime':
     case 'race':
-      return { section: 'Vice Analytics · Visuals', title: 'All-Time Tables, Races & Archive Graphs' };
+      return { section: 'FIA Telemetry · Visuals', title: 'All-Time Standings, Races & Archive Graphs' };
     case 'h2h':
-      return { section: 'Vice Analytics · Rivalry Lab', title: 'Club Head-to-Head Comparison' };
+      return { section: 'FIA Telemetry · Rivalry Lab', title: 'Constructor Head-to-Head Comparison' };
     case 'dynasties':
-      return { section: 'Vice Analytics · History', title: 'Dynasties, Title Streaks & Era Dominance' };
+      return { section: 'FIA Telemetry · History', title: 'Dynasties, Title Streaks & Era Dominance' };
     case 'predictions':
-      return { section: 'Vice Analytics · Supercomputer', title: 'Pre-Season Expected Tables & Cup Favorites' };
+      return { section: 'FIA Telemetry · Race Strategy', title: 'Season Expected Standings & Trophy Odds' };
     case 'clubs':
-      return { section: 'Registry · Leonida', title: 'Master Club Registry' };
+      return { section: 'Paddock · FIA Grid', title: 'Paddock Constructor Registry' };
   }
 }
 
@@ -1076,7 +1076,7 @@ export default function App() {
         >
           <HolonetTitleCartridge
             section={pageMeta.section}
-            title={!canEdit && appState.activeTab === 'fulltables' ? 'Full Tables' : pageMeta.title}
+            title={!canEdit && appState.activeTab === 'fulltables' ? 'Full Standings' : pageMeta.title}
             theme={displayPrefs.theme}
           />
         </div>
@@ -1291,7 +1291,7 @@ export default function App() {
               className="font-display text-xs tracking-[0.06em] uppercase truncate"
               style={{ color: 'var(--sw-muted)' }}
             >
-              VICE CITY ELITE · PORT GELLHORN
+              FIA FORMULA ONE · FORMULA TWO · LE MANS
             </span>
           </div>
         </footer>
@@ -1302,7 +1302,7 @@ export default function App() {
         <ConfirmModal
           open={clearModalOpen}
           title="Clear All Archive Data"
-          description="Permanently clear all 100 seasons, rankings, clubs, full tables, and squad rosters? You can download a JSON backup from Backup / Restore first."
+          description="Permanently clear all 100 seasons, championship standings, constructors, full tables, and driver lineups? You can download a JSON backup from Cloud / Backup first."
           confirmLabel="Clear Everything"
           destructive
           onConfirm={handleClearAllData}
