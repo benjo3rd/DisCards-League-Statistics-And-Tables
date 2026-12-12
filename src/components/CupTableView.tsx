@@ -428,15 +428,15 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
             <colgroup>
               <col className="w-[96px]" />
               <col />
-              <col className="w-[58px]" />
-              <col className="w-[22px]" />
-              <col className="w-[58px]" />
-              <col />
+              <col className="w-[52px]" />
+              <col className="w-[18px]" />
+              <col className="w-[52px]" />
               <col className="w-[96px]" />
+              <col />
             </colgroup>
             <thead>
               <tr className="f1-carbon-weave border-b border-[var(--sw-border)]">
-                <th className="py-3 px-3 text-left text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
+                <th className="py-3 px-4 text-left text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
                   SZN
                 </th>
                 <th className="py-3 px-3 text-right text-xs font-bold" style={{ color: 'var(--sw-primary)' }}>
@@ -454,18 +454,18 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                 <th className="py-3 px-1 text-center text-xs font-bold" style={{ color: 'var(--sw-num)' }}>
                   SCORE
                 </th>
+                <th
+                  className="py-3 px-1 text-center text-xs font-bold"
+                  style={{ color: 'var(--sw-holo)' }}
+                  title="Optional Penalty Shootout Score (Winner - Runner-Up)"
+                >
+                  PEN
+                </th>
                 <th className="py-3 px-3 text-left text-xs font-bold" style={{ color: 'var(--sw-bright)' }}>
                   <span className="inline-flex items-center gap-2 pl-[40px]">
                     <F1PosBadge label="P2" variant="silver" />
                     <span>RUNNER-UP</span>
                   </span>
-                </th>
-                <th
-                  className="py-3 px-3 text-center text-xs font-bold"
-                  style={{ color: 'var(--sw-holo)' }}
-                  title="Optional Penalty Shootout Score (Winner - Runner-Up)"
-                >
-                  PEN
                 </th>
               </tr>
             </thead>
@@ -491,7 +491,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                       key={seasonIdx}
                       className="gta-menu-row last:border-b-0"
                     >
-                      <td className="py-2.5 px-3 whitespace-nowrap">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
                         {canEdit ? (
                           <input
                             type="text"
@@ -502,7 +502,7 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                           />
                         ) : (
                           <span
-                            className="inline-block px-1.5 py-1 text-xs font-bold text-left"
+                            className="inline-block px-1 py-1 text-xs font-bold text-left"
                             style={{ color: 'var(--sw-primary)' }}
                           >
                             {row[0] || `S${seasonIdx + 1}`}
@@ -602,6 +602,74 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                         )}
                       </td>
 
+                      <td className="py-2.5 px-1 text-center">
+                        {canEdit ? (
+                          <div
+                            className="inline-flex items-center justify-center gap-0.5 rounded-[3px] px-1.5 py-0.5 border min-w-[74px]"
+                            style={{
+                              borderColor: hasPen ? 'var(--sw-holo)' : 'rgba(255, 255, 255, 0.14)',
+                              backgroundColor: hasPen
+                                ? 'rgba(245, 197, 66, 0.12)'
+                                : 'rgba(255, 255, 255, 0.025)',
+                            }}
+                          >
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={row[5] ?? ''}
+                              onChange={(e) => handleCellChange(seasonIdx, 5, e.target.value)}
+                              placeholder="-"
+                              aria-label="Winner penalty score"
+                              className="sw-cell-input w-6 py-0.5 text-center text-xs font-bold"
+                              style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}
+                            />
+                            <span
+                              className="text-[11px] font-bold"
+                              style={{ color: hasPen ? 'var(--sw-holo)' : 'rgba(255, 255, 255, 0.35)' }}
+                            >
+                              -
+                            </span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={row[6] ?? ''}
+                              onChange={(e) => handleCellChange(seasonIdx, 6, e.target.value)}
+                              placeholder="-"
+                              aria-label="Runner-up penalty score"
+                              className="sw-cell-input w-6 py-0.5 text-center text-xs font-bold"
+                              style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}
+                            />
+                          </div>
+                        ) : hasPen ? (
+                          <span
+                            className="inline-flex items-center justify-center gap-1.5 rounded-[3px] px-2 py-1 border min-w-[74px] text-xs font-bold tabular-nums leading-none"
+                            style={{
+                              borderColor: 'var(--sw-holo)',
+                              backgroundColor: 'rgba(245, 197, 66, 0.12)',
+                              color: 'var(--sw-holo)',
+                            }}
+                          >
+                            <span>{(row[5] ?? '').trim() || '-'}</span>
+                            <span>-</span>
+                            <span>{(row[6] ?? '').trim() || '-'}</span>
+                          </span>
+                        ) : (
+                          <span
+                            className="inline-flex items-center justify-center gap-2 rounded-[3px] px-2 py-1 border min-w-[74px] text-xs font-bold tabular-nums leading-none"
+                            style={{
+                              borderColor: 'rgba(255, 255, 255, 0.14)',
+                              backgroundColor: 'rgba(255, 255, 255, 0.025)',
+                              color: 'rgba(255, 255, 255, 0.35)',
+                            }}
+                            aria-label="No penalty shootout"
+                          >
+                            <span>-</span>
+                            <span>-</span>
+                            <span>-</span>
+                          </span>
+                        )}
+                      </td>
+
                       <td className="py-2.5 px-3">
                         <div className="flex items-center justify-start gap-2 min-w-0">
                           {runnerName ? (
@@ -653,63 +721,6 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
                           )}
                         </div>
                       </td>
-
-                      <td className="py-2.5 px-2 text-center">
-                        {canEdit ? (
-                          <div
-                            className="inline-flex items-center justify-center gap-0.5 rounded px-1 py-0.5 border"
-                            style={{
-                              borderColor: hasPen ? 'var(--sw-holo)' : 'var(--sw-dim)',
-                              backgroundColor: hasPen ? 'rgba(56, 217, 255, 0.08)' : 'transparent',
-                            }}
-                          >
-                            <span className="text-[11px]" style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}>
-                              (
-                            </span>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={row[5] ?? ''}
-                              onChange={(e) => handleCellChange(seasonIdx, 5, e.target.value)}
-                              placeholder="-"
-                              aria-label="Winner penalty score"
-                              className="sw-cell-input w-6 py-0.5 text-center text-xs font-bold"
-                              style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}
-                            />
-                            <span className="text-[10px]" style={{ color: 'var(--sw-muted)' }}>
-                              -
-                            </span>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={row[6] ?? ''}
-                              onChange={(e) => handleCellChange(seasonIdx, 6, e.target.value)}
-                              placeholder="-"
-                              aria-label="Runner-up penalty score"
-                              className="sw-cell-input w-6 py-0.5 text-center text-xs font-bold"
-                              style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}
-                            />
-                            <span className="text-[11px]" style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}>
-                              )
-                            </span>
-                          </div>
-                        ) : hasPen ? (
-                          <span
-                            className="inline-flex items-center justify-center rounded px-1.5 py-0.5 border text-xs font-bold tabular-nums"
-                            style={{
-                              borderColor: 'var(--sw-holo)',
-                              backgroundColor: 'rgba(56, 217, 255, 0.08)',
-                              color: 'var(--sw-holo)',
-                            }}
-                          >
-                            ({(row[5] ?? '').trim() || '-'}-{(row[6] ?? '').trim() || '-'})
-                          </span>
-                        ) : (
-                          <span className="text-xs" style={{ color: 'var(--sw-muted)' }}>
-                            —
-                          </span>
-                        )}
-                      </td>
                     </tr>
                   );
                 })
@@ -723,11 +734,11 @@ export const CupTableView: React.FC<CupTableViewProps> = ({
       <p className="text-xs" style={{ color: 'var(--sw-muted)' }}>
         {canEdit ? (
           <>
-            If a final was decided by tiebreaker/penalties, enter the shootout score in the <span style={{ color: 'var(--sw-holo)' }}>PEN</span> column (e.g. 2 - 2 with (5-4)). It automatically syncs across Season Review, Constructor Dossiers, and Trophy Odds.
+            If a final was decided by penalties, enter the shootout score in the <span style={{ color: 'var(--sw-holo)' }}>PEN</span> column (e.g. 2 - 2 with (5-4)). It automatically syncs across Season Review, Constructor Dossiers, and Trophy Odds.
           </>
         ) : (
           <>
-            Tiebreaker scores appear in the <span style={{ color: 'var(--sw-holo)' }}>PEN</span> column when a final went to penalties. Click any constructor to inspect its full dossier.
+            Penalty shootout scores appear in the <span style={{ color: 'var(--sw-holo)' }}>PEN</span> column when a final went to penalties. Click any constructor to inspect its full dossier.
           </>
         )}
       </p>

@@ -374,7 +374,7 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
             {title}
           </h3>
           {canEdit ? (
-            <div className="flex items-center gap-1.5 font-mono-tech text-[11px]">
+            <div className="flex items-center gap-1.5 font-mono-tech text-[11px] shrink-0">
               <span style={{ color: hasPen ? 'var(--sw-holo)' : 'var(--sw-muted)' }}>PEN</span>
               <input
                 type="text"
@@ -406,7 +406,7 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
             </div>
           ) : hasPen ? (
             <span
-              className="font-mono-tech text-[11px] font-bold tabular-nums"
+              className="font-mono-tech text-[11px] font-bold tabular-nums shrink-0"
               style={{ color: 'var(--sw-holo)' }}
             >
               PEN {row[5] || '0'} - {row[6] || '0'}
@@ -522,7 +522,7 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
           </div>
         ) : (
         <div className="p-3.5 flex-1 flex items-center">
-          <div className="w-full grid grid-cols-[1fr_44px_14px_44px_1fr] items-center gap-1.5 font-mono-tech tabular-nums">
+          <div className="w-full grid grid-cols-[1fr_92px_1fr] items-center gap-1.5 font-mono-tech tabular-nums">
             <div className="flex items-center justify-end gap-1.5 min-w-0">
               {canEdit ? (
                 <input
@@ -530,7 +530,7 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                   list="clubsDatalist"
                   value={row[1] ?? ''}
                   onChange={(e) => onUpdateField(dataset, idx, 1, e.target.value)}
-                  placeholder="WINNER"
+                  placeholder="CHAMPION"
                   className="sw-cell-input w-full min-w-0 px-1.5 py-1.5 text-xs text-right uppercase font-bold"
                   style={{ color: accentColor }}
                 />
@@ -563,45 +563,51 @@ export const SeasonSummaryView: React.FC<SeasonSummaryViewProps> = ({
                 <span aria-hidden="true" className="w-[3px] h-[20px] shrink-0" />
               )}
             </div>
+
             {canEdit ? (
-              <input
-                type="text"
-                inputMode="numeric"
-                value={row[2] ?? ''}
-                onChange={(e) => onUpdateField(dataset, idx, 2, e.target.value)}
-                placeholder="0"
-                aria-label={`${title} winner score`}
-                className="sw-cell-input sw-cell-num w-full px-1 py-1 text-center text-base font-bold"
-              />
+              <div className="inline-flex items-center justify-center gap-1">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={row[2] ?? ''}
+                  onChange={(e) => onUpdateField(dataset, idx, 2, e.target.value)}
+                  placeholder="0"
+                  aria-label={`${title} winner score`}
+                  className="sw-cell-input sw-cell-num w-9 px-1 py-1 text-center text-base font-bold"
+                />
+                <span className="text-center font-bold text-sm" style={{ color: 'var(--sw-muted)' }}>
+                  -
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={row[3] ?? ''}
+                  onChange={(e) => onUpdateField(dataset, idx, 3, e.target.value)}
+                  placeholder="0"
+                  aria-label={`${title} runner-up score`}
+                  className="sw-cell-input sw-cell-num w-9 px-1 py-1 text-center text-base font-bold"
+                />
+              </div>
             ) : (
-              <span
-                className="w-full px-1 py-1 text-center text-base font-bold"
-                style={{ color: 'var(--sw-num)' }}
-              >
-                {row[2] || '—'}
-              </span>
+              <div className="inline-flex items-center justify-center gap-2">
+                <span
+                  className="min-w-[16px] text-right text-base font-bold"
+                  style={{ color: 'var(--sw-num)' }}
+                >
+                  {row[2] || '—'}
+                </span>
+                <span className="text-center font-bold text-sm" style={{ color: 'var(--sw-muted)' }}>
+                  -
+                </span>
+                <span
+                  className="min-w-[16px] text-left text-base font-bold"
+                  style={{ color: 'var(--sw-num)' }}
+                >
+                  {row[3] || '—'}
+                </span>
+              </div>
             )}
-            <span className="text-center font-bold text-sm" style={{ color: 'var(--sw-muted)' }}>
-              -
-            </span>
-            {canEdit ? (
-              <input
-                type="text"
-                inputMode="numeric"
-                value={row[3] ?? ''}
-                onChange={(e) => onUpdateField(dataset, idx, 3, e.target.value)}
-                placeholder="0"
-                aria-label={`${title} runner-up score`}
-                className="sw-cell-input sw-cell-num w-full px-1 py-1 text-center text-base font-bold"
-              />
-            ) : (
-              <span
-                className="w-full px-1 py-1 text-center text-base font-bold"
-                style={{ color: 'var(--sw-num)' }}
-              >
-                {row[3] || '—'}
-              </span>
-            )}
+
             <div className="flex items-center justify-start gap-1.5 min-w-0">
               {runnerUpName ? (
                 <F1LiveryBar clubName={runnerUpName} clubMeta={state.clubMeta} height={20} />
