@@ -51,7 +51,9 @@ import { AllTimeHubView } from './components/AllTimeHubView';
 import { HeadToHeadView } from './components/HeadToHeadView';
 import { DynastiesView } from './components/DynastiesView';
 import { PredictionsView } from './components/PredictionsView';
+import { StatMuseView } from './components/StatMuseView';
 import { ClubsDatabaseView } from './components/ClubsDatabaseView';
+import { TweetStudioView } from './components/TweetStudioView';
 import { ConfirmModal } from './components/ConfirmModal';
 import { DataSyncModal } from './components/DataSyncModal';
 import { OwnerLoginModal } from './components/OwnerLoginModal';
@@ -102,8 +104,12 @@ function getPageMeta(tab: TabId, summarySeason: number): { section: string; titl
       return { section: 'FIA Telemetry · History', title: 'Dynasties, Title Streaks & Era Dominance' };
     case 'predictions':
       return { section: 'FIA Telemetry · Race Strategy', title: 'Season Expected Standings & Trophy Odds' };
+    case 'statmuse':
+      return { section: 'FIA Telemetry · Query Lab', title: 'StatMuse Weird & Funny Stats' };
     case 'clubs':
       return { section: 'Paddock · FIA Grid', title: 'Paddock Constructor Registry' };
+    case 'tweets':
+      return { section: 'Paddock · Media Desk', title: 'X / Tweet Studio' };
   }
 }
 
@@ -979,6 +985,8 @@ export default function App() {
       'h2h',
       'dynasties',
       'predictions',
+      'statmuse',
+      'tweets',
     ].includes(appState.activeTab);
 
   return (
@@ -1237,6 +1245,16 @@ export default function App() {
               />
             )}
 
+            {appState.activeTab === 'statmuse' && (
+              <StatMuseView
+                state={appState}
+                theme={displayPrefs.theme}
+                isMobile={isMobileUI}
+                onInspectClub={handleInspectClub}
+                onOpenSeasonSummary={handleOpenSeasonSummary}
+              />
+            )}
+
             {appState.activeTab === 'clubs' && (
               <ClubsDatabaseView
                 clubsData={appState.clubsData}
@@ -1249,6 +1267,10 @@ export default function App() {
                 onUpdateClubMeta={handleUpdateClubMeta}
                 onRemoveClub={handleRemoveClub}
               />
+            )}
+
+            {appState.activeTab === 'tweets' && (
+              <TweetStudioView state={appState} isMobile={isMobileUI} />
             )}
           </div>
         </main>

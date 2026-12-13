@@ -14,8 +14,10 @@ import {
   LogIn,
   LogOut,
   Medal,
+  MessageSquareText,
   Monitor,
   ScanLine,
+  Search,
   SlidersHorizontal,
   Smartphone,
   Swords,
@@ -78,13 +80,17 @@ export const NAV_GROUPS: NavGroup[] = [
       { tab: 'h2h', label: 'Head-to-Head', icon: Swords },
       { tab: 'dynasties', label: 'Dynasties & Eras', icon: Flame },
       { tab: 'predictions', label: 'Season Odds', icon: Target },
+      { tab: 'statmuse', label: 'StatMuse', icon: Search },
     ],
   },
   {
     category: 'clubs',
     label: 'Paddock',
     icon: Users,
-    items: [{ tab: 'clubs', label: 'Constructors', icon: Users }],
+    items: [
+      { tab: 'clubs', label: 'Constructors', icon: Users },
+      { tab: 'tweets', label: 'Tweet Studio', icon: MessageSquareText },
+    ],
   },
 ];
 

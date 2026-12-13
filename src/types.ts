@@ -24,8 +24,10 @@ export type TabId =
   | 'h2h'
   | 'dynasties'
   | 'predictions'
+  | 'statmuse'
   | 'race'
-  | 'clubs';
+  | 'clubs'
+  | 'tweets';
 
 export type StarWarsTheme = 'republic' | 'holonet' | 'empire';
 export type LayoutMode = 'auto' | 'mobile' | 'desktop';

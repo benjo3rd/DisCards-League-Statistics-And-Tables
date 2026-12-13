@@ -310,8 +310,10 @@ const VALID_TABS: TabId[] = [
   'h2h',
   'dynasties',
   'predictions',
+  'statmuse',
   'race',
   'clubs',
+  'tweets',
 ];
 
 export function normalizeParsedState(parsed: Record<string, unknown>): AppState {
